@@ -52,12 +52,12 @@ ratings, safety or performance.
   maturity `usable`)
 - Developer: Fulong Li
 - Organisation: Spirit Connect / AIPE Labs
-- License: `LicenseRef-AIPE-Sketcher-Personal-NonCommercial-0.1 AND CC0-1.0`: free for personal,
-  non-commercial use; commercial use requires prior written permission from the copyright holder
-  ([LICENSE](LICENSE), a source-available licence - not open source - marked as a draft for legal review).
-  The bundled symbol sheet is CC0 1.0 from
-  [UPB-LEA](https://github.com/upb-lea/Inkscape_electric_Symbols); see
-  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- License: `MIT AND CC0-1.0`: the project's code and documentation are under the MIT License
+  ([LICENSE](LICENSE)). The bundled symbol sheet is CC0 1.0 from
+  [UPB-LEA](https://github.com/upb-lea/Inkscape_electric_Symbols). Third-party logos and the AIPE name
+  and logo are not covered by the MIT License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- Licence history: 2026-12-12 - licence changed from the draft personal non-commercial licence to MIT
+  ([details](docs/licence-history.md))
 
 ## Documentation
 

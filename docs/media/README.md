@@ -113,6 +113,6 @@ Runs on your computer with Python 3.9 or newer; no API key needed. The
 connectivity check confirms the drawing matches the circuit; it does not
 verify ratings, safety or performance.
 
-Free for personal, non-commercial use.
+Open source under the MIT License.
 https://github.com/FulongLi/AIPE-Sketcher · https://aipel.co.uk
 AIPE Labs

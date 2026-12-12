@@ -9,14 +9,14 @@
   },
   "homepage": "https://github.com/FulongLi/AIPE-Sketcher",
   "repository": "https://github.com/FulongLi/AIPE-Sketcher",
-  "license": "LicenseRef-AIPE-Sketcher-Personal-NonCommercial-0.1 AND CC0-1.0",
+  "license": "MIT AND CC0-1.0",
   "keywords": ["schematic", "circuit", "power-electronics", "netlist", "svg", "dc-dc", "inverter", "aipe"],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "AIPE Sketcher",
         "shortDescription": "Connectivity-checked SVG circuit schematics",
-        "longDescription": "AIPE Sketcher generates electrical schematics for power electronics and general circuits. Describe a circuit, name a reference converter (buck, boost, half or full bridge, dual active bridge, LLC resonant, three-phase inverter) or supply Circuit IR JSON; the skill writes explicit Circuit IR, validates components, ports and nets, renders an SVG with a standard symbol library and reads the drawing back to prove it matches the circuit. It reports assumptions and limitations: connectivity checks do not establish ratings, safety or performance. Runs locally with Python 3.9+; no API key and no packages to install. Free for personal, non-commercial use.",
+        "longDescription": "AIPE Sketcher generates electrical schematics for power electronics and general circuits. Describe a circuit, name a reference converter (buck, boost, half or full bridge, dual active bridge, LLC resonant, three-phase inverter) or supply Circuit IR JSON; the skill writes explicit Circuit IR, validates components, ports and nets, renders an SVG with a standard symbol library and reads the drawing back to prove it matches the circuit. It reports assumptions and limitations: connectivity checks do not establish ratings, safety or performance. Runs locally with Python 3.9+; no API key and no packages to install. Open source under the MIT License.",
         "developerName": "AIPE Labs / Spirit Connect",
         "category": "Engineering",
         "capabilities": ["Read", "Write"],
