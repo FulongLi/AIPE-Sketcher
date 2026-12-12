@@ -1,8 +1,9 @@
 # Third-party notices
 
-AIPE Sketcher's own code and documentation are covered by [LICENSE](LICENSE).
-The material below belongs to others, keeps its own licence, and is **not**
-restricted by the AIPE Sketcher licence.
+AIPE Sketcher's own code and documentation are under the MIT License
+([LICENSE](LICENSE)). The material below is not covered by that licence: it
+either belongs to others and keeps its own terms, or is a name or logo that is
+not licensed at all.
 
 ## Electric Symbols for Inkscape (UPB-LEA)
 
@@ -20,13 +21,13 @@ to a specific upstream revision and may have been re-saved or edited; it is
 treated as a CC0-derived copy.
 
 CC0 places no conditions on use. This notice is a courtesy credit and a record
-of provenance, not a licence condition, and nothing in the AIPE Sketcher licence
+of provenance, not a licence condition, and nothing in the MIT License for AIPE Sketcher
 restricts, revokes or conditions anyone's rights in this sheet.
 
 ### Material derived from the sheet
 
 These files reproduce symbol geometry or metadata taken from the sheet. The
-symbol geometry inside them remains CC0; the AIPE Sketcher licence applies only
+symbol geometry inside them remains CC0; the MIT License applies only
 to the original selection, arrangement, port maps and tooling that produced them.
 
 - `assets/symbol_registry.json` — index of the sheet's symbols with provenance.
@@ -35,6 +36,22 @@ to the original selection, arrangement, port maps and tooling that produced them
 - `out/*.svg`, `out/transformer_candidates/*.svg` — reference schematics and
   review catalogues rendered from the sheet.
 - Every SVG schematic that AIPE Sketcher generates embeds symbols from the sheet.
+
+## Logos and names (not covered by the MIT License)
+
+These files are in the repository only as sources for the tutorial video
+(`docs/media/video/`). They are not part of the Python package or the plugin
+skills, and the MIT License does not grant any right in them.
+
+| Files | What it is | Terms |
+| --- | --- | --- |
+| `docs/media/video/public/apps/claude.png` | Application icon of Anthropic's Claude | Third-party logo and trademark of its owner; origin of this copy not verified; not licensed by this project |
+| `docs/media/video/public/apps/codex.png` | Application icon of OpenAI Codex | Third-party logo and trademark of its owner; origin of this copy not verified; not licensed by this project |
+| `docs/media/video/public/brand/AIPE_logo_black.svg` | AIPE logo | The names "AIPE", "AIPE Sketcher" and "AIPE Labs" and the AIPE logo are not licensed; all rights reserved by their owner |
+
+The MIT License grants no trademark rights. Using the name or logo to refer to
+this project is fine; using them to name or brand another product is not
+granted.
 
 ## Not distributed with AIPE Sketcher
 

@@ -16,7 +16,7 @@ sys.path.insert(0, ROOT)
 from aipe_sketch import __version__
 
 NAME = 'aipe-sketcher'
-LICENSE_ID = 'LicenseRef-AIPE-Sketcher-Personal-NonCommercial-0.1 AND CC0-1.0'
+LICENSE_ID = 'MIT AND CC0-1.0'
 REPOSITORY = 'https://github.com/FulongLi/AIPE-Sketcher'
 
 
@@ -183,11 +183,18 @@ class TestPackagedFiles(unittest.TestCase):
 
     def test_licence_files(self):
         licence = text('LICENSE')
-        self.assertIn('NOT an open-source license', licence)
-        self.assertIn('LicenseRef-AIPE-Sketcher-Personal-NonCommercial-0.1', licence)
+        self.assertTrue(licence.startswith('MIT License\n'))
+        self.assertIn('Copyright (c) 2026 Fulong Li', licence)
+        self.assertIn('Permission is hereby granted, free of charge', licence)
+        self.assertNotIn('NonCommercial', licence)
         notices = text('THIRD_PARTY_NOTICES.md')
         self.assertIn('CC0 1.0', notices)
         self.assertIn('https://github.com/upb-lea/Inkscape_electric_Symbols', notices)
+        for excluded in ('docs/media/video/public/apps/claude.png',
+                         'docs/media/video/public/apps/codex.png',
+                         'docs/media/video/public/brand/AIPE_logo_black.svg'):
+            self.assertIn(excluded, notices)
+            self.assertTrue(os.path.exists(os.path.join(ROOT, excluded)), excluded)
 
     def test_capability_manifest(self):
         manifest = text('aipe.yaml')

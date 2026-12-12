@@ -9,6 +9,6 @@
   },
   "homepage": "https://github.com/FulongLi/AIPE-Sketcher",
   "repository": "https://github.com/FulongLi/AIPE-Sketcher",
-  "license": "LicenseRef-AIPE-Sketcher-Personal-NonCommercial-0.1 AND CC0-1.0",
+  "license": "MIT AND CC0-1.0",
   "keywords": ["schematic", "circuit", "power-electronics", "netlist", "svg", "dc-dc", "inverter", "aipe"]
 }

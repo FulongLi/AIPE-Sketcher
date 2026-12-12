@@ -8,10 +8,9 @@ dynamic = ["version"]
 description = "AI-powered electrical schematic generation for power electronics and circuit engineering."
 readme = "README.md"
 requires-python = ">=3.9"
-# Project code: the AIPE Sketcher personal, non-commercial licence (LICENSE).
-# The bundled master symbol sheet is third-party CC0-1.0 material
-# (THIRD_PARTY_NOTICES.md). Not an OSI-approved open-source licence.
-license = "LicenseRef-AIPE-Sketcher-Personal-NonCommercial-0.1 AND CC0-1.0"
+# Project code: MIT (LICENSE). The bundled master symbol sheet is third-party
+# CC0-1.0 material (THIRD_PARTY_NOTICES.md).
+license = "MIT AND CC0-1.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "Fulong Li" }]
 keywords = ["schematic", "power-electronics", "circuit", "svg", "netlist", "aipe"]

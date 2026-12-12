@@ -52,8 +52,8 @@ The renderer checks drawing connectivity. It does **not** establish device ratin
 safe clearances, control stability, losses, efficiency, thermal performance or a
 manufacturable PCB. No simulation or measurement evidence is fabricated. Python
 and the existing SVG implementation form the default local path; Inkscape is an
-optional editor. Licensing: project code is under the AIPE Sketcher personal,
-non-commercial licence ([LICENSE](../LICENSE)); the master symbol sheet keeps its
+optional editor. Licensing: project code is under the MIT License
+([LICENSE](../LICENSE)); the master symbol sheet keeps its
 upstream CC0 1.0 dedication ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)).
 
 ## Identifiers after the rename

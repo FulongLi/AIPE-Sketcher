@@ -9,7 +9,7 @@ description: AI-powered electrical schematic generation for power electronics an
 status: active
 maturity: usable
 repository: https://github.com/FulongLi/AIPE-Sketcher
-license: LicenseRef-AIPE-Sketcher-Personal-NonCommercial-0.1 AND CC0-1.0
+license: MIT AND CC0-1.0
 capabilities: [schematic-generation, circuit-connectivity-validation]
 inputs:
   - {name: circuit-ir, description: Explicit versioned Netlist electrical graph (Circuit IR JSON version 1).}
