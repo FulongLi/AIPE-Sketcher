@@ -1,0 +1,49 @@
+{
+ "buses": [
+  {
+   "name": "A"
+  },
+  {
+   "name": "B"
+  },
+  {
+   "name": "C"
+  }
+ ],
+ "elements": [
+  {
+   "name": "N",
+   "kind": "grid",
+   "at": "A"
+  },
+  {
+   "name": "L1",
+   "kind": "line",
+   "between": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "name": "L2",
+   "kind": "line",
+   "between": [
+    "B",
+    "C"
+   ]
+  },
+  {
+   "name": "D1",
+   "kind": "load",
+   "at": "B"
+  },
+  {
+   "name": "D2",
+   "kind": "load",
+   "at": "C"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "radial"
+}

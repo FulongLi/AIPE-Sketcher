@@ -1,0 +1,76 @@
+{
+ "buses": [
+  {
+   "name": "pcc",
+   "label": "PCC"
+  },
+  {
+   "name": "mg",
+   "label": "microgrid bus"
+  },
+  {
+   "name": "dc",
+   "label": "DC link"
+  }
+ ],
+ "elements": [
+  {
+   "name": "U",
+   "kind": "grid",
+   "at": "pcc",
+   "label": "utility"
+  },
+  {
+   "name": "T",
+   "kind": "transformer",
+   "between": [
+    "pcc",
+    "mg"
+   ]
+  },
+  {
+   "name": "S",
+   "kind": "breaker",
+   "in": "T",
+   "side": "mg",
+   "label": "island switch"
+  },
+  {
+   "name": "DG",
+   "kind": "generator",
+   "at": "mg",
+   "label": "diesel"
+  },
+  {
+   "name": "C",
+   "kind": "converter",
+   "between": [
+    "mg",
+    "dc"
+   ],
+   "supply": [
+    "3~",
+    "="
+   ]
+  },
+  {
+   "name": "PV",
+   "kind": "pv",
+   "at": "dc"
+  },
+  {
+   "name": "B",
+   "kind": "battery",
+   "at": "dc"
+  },
+  {
+   "name": "Ld",
+   "kind": "load",
+   "at": "mg",
+   "label": "loads"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "microgrid"
+}

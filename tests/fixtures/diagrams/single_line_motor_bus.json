@@ -1,0 +1,65 @@
+{
+ "buses": [
+  {
+   "name": "mcc",
+   "label": "MCC 400 V"
+  }
+ ],
+ "elements": [
+  {
+   "name": "In",
+   "kind": "grid",
+   "at": "mcc",
+   "label": "incomer"
+  },
+  {
+   "name": "Q0",
+   "kind": "breaker",
+   "in": "In"
+  },
+  {
+   "name": "M1",
+   "kind": "motor",
+   "at": "mcc",
+   "label": "M_1",
+   "note": "75 kW"
+  },
+  {
+   "name": "M2",
+   "kind": "motor",
+   "at": "mcc",
+   "label": "M_2",
+   "note": "45 kW"
+  },
+  {
+   "name": "M3",
+   "kind": "motor",
+   "at": "mcc",
+   "label": "M_3",
+   "note": "11 kW"
+  },
+  {
+   "name": "K1",
+   "kind": "breaker",
+   "in": "M1"
+  },
+  {
+   "name": "K2",
+   "kind": "breaker",
+   "in": "M2"
+  },
+  {
+   "name": "K3",
+   "kind": "breaker",
+   "in": "M3"
+  },
+  {
+   "name": "X",
+   "kind": "disconnector",
+   "in": "M1"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "motor_bus"
+}

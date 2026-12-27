@@ -1,0 +1,57 @@
+{
+ "buses": [
+  {
+   "name": "ac1",
+   "label": "AC system 1"
+  },
+  {
+   "name": "dcp",
+   "label": "DC line"
+  },
+  {
+   "name": "ac2",
+   "label": "AC system 2"
+  }
+ ],
+ "elements": [
+  {
+   "name": "N1",
+   "kind": "grid",
+   "at": "ac1"
+  },
+  {
+   "name": "R",
+   "kind": "converter",
+   "between": [
+    "ac1",
+    "dcp"
+   ],
+   "supply": [
+    "3~",
+    "="
+   ],
+   "label": "rectifier"
+  },
+  {
+   "name": "I",
+   "kind": "converter",
+   "between": [
+    "dcp",
+    "ac2"
+   ],
+   "supply": [
+    "=",
+    "3~"
+   ],
+   "label": "inverter"
+  },
+  {
+   "name": "N2",
+   "kind": "grid",
+   "at": "ac2"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "hvdc_link"
+}

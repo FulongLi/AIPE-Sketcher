@@ -1,0 +1,73 @@
+{
+ "version": 1,
+ "diagram": "single_line",
+ "name": "A three-bus network",
+ "buses": [
+  {
+   "name": "1",
+   "label": "Bus 1",
+   "note": "slack"
+  },
+  {
+   "name": "2",
+   "label": "Bus 2"
+  },
+  {
+   "name": "3",
+   "label": "Bus 3"
+  }
+ ],
+ "elements": [
+  {
+   "name": "G1",
+   "kind": "generator",
+   "at": "1",
+   "label": "G_1"
+  },
+  {
+   "name": "G2",
+   "kind": "generator",
+   "at": "2",
+   "label": "G_2"
+  },
+  {
+   "name": "L12",
+   "kind": "line",
+   "between": [
+    "1",
+    "2"
+   ],
+   "label": "line 1-2"
+  },
+  {
+   "name": "L13",
+   "kind": "line",
+   "between": [
+    "1",
+    "3"
+   ],
+   "label": "line 1-3"
+  },
+  {
+   "name": "L23",
+   "kind": "line",
+   "between": [
+    "2",
+    "3"
+   ],
+   "label": "line 2-3"
+  },
+  {
+   "name": "D2",
+   "kind": "load",
+   "at": "2",
+   "label": "load 2"
+  },
+  {
+   "name": "D3",
+   "kind": "load",
+   "at": "3",
+   "label": "load 3"
+  }
+ ]
+}

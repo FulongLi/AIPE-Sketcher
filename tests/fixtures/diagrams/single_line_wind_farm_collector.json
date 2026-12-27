@@ -1,0 +1,56 @@
+{
+ "buses": [
+  {
+   "name": "col",
+   "label": "33 kV collector"
+  },
+  {
+   "name": "exp",
+   "label": "132 kV"
+  }
+ ],
+ "elements": [
+  {
+   "name": "W1",
+   "kind": "generator",
+   "at": "col",
+   "label": "WT 1"
+  },
+  {
+   "name": "W2",
+   "kind": "generator",
+   "at": "col",
+   "label": "WT 2"
+  },
+  {
+   "name": "W3",
+   "kind": "generator",
+   "at": "col",
+   "label": "WT 3"
+  },
+  {
+   "name": "T",
+   "kind": "transformer",
+   "between": [
+    "col",
+    "exp"
+   ],
+   "label": "park transformer"
+  },
+  {
+   "name": "E",
+   "kind": "grid",
+   "at": "exp",
+   "label": "export"
+  },
+  {
+   "name": "St",
+   "kind": "battery",
+   "at": "col",
+   "label": "storage"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "wind_farm_collector"
+}

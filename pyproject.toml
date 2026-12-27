@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "aipe-sketcher"
 dynamic = ["version"]
-description = "AI-powered electrical schematic generation for power electronics and circuit engineering."
+description = "AI-powered electrical drawings for power electronics and power engineering: schematics, single-line, block and phasor diagrams, each read back from the drawing."
 readme = "README.md"
 requires-python = ">=3.9"
 # Project code: MIT (LICENSE). The bundled master symbol sheet is third-party

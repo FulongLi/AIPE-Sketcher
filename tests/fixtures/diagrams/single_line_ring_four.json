@@ -1,0 +1,63 @@
+{
+ "buses": [
+  {
+   "name": "1"
+  },
+  {
+   "name": "2"
+  },
+  {
+   "name": "3"
+  },
+  {
+   "name": "4"
+  }
+ ],
+ "elements": [
+  {
+   "name": "G",
+   "kind": "generator",
+   "at": "1"
+  },
+  {
+   "name": "a",
+   "kind": "line",
+   "between": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "line",
+   "between": [
+    "2",
+    "3"
+   ]
+  },
+  {
+   "name": "c",
+   "kind": "line",
+   "between": [
+    "3",
+    "4"
+   ]
+  },
+  {
+   "name": "d",
+   "kind": "line",
+   "between": [
+    "4",
+    "1"
+   ]
+  },
+  {
+   "name": "x",
+   "kind": "load",
+   "at": "3"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "ring_four"
+}

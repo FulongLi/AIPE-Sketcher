@@ -56,6 +56,14 @@ owner. The drawing conventions of block diagrams
 (`aipe_sketch/diagrams/block.py`: forward path left to right, returns
 below, signs beside their arrowhead, one block height) follow
 `scripts/block_kit.py` of the same repository; its code is not copied.
+The symbols of single-line diagrams
+(`aipe_sketch/diagrams/single_line.py`) are adapted from the single-line
+symbols of `scripts/schematic_kit.py` of the same repository, which are
+that repository's own drawings; the hatched network square, the load
+arrow, the breaker, the disconnector, the two-circle transformer, the
+machine circle, the converter square, the battery plates and the PV
+rectangle are redrawn here as plain strokes. They are in common usage and
+are not taken from the figure or the symbol table of any standard.
 No lesson content is copied and nothing here imports the Academy.
 
 ## Logos and names (not covered by the MIT License)

@@ -1,17 +1,21 @@
 # AIPE — Sketcher
 
-AIPE Sketcher is the schematic tool of **AI for Power Engineering** (Registry id `aipe.sketch`). It turns
-a circuit description - a plain-language request to your AI agent, a named reference converter or explicit
-Circuit IR JSON - into a clean SVG schematic drawn with a standard symbol library, and proves the drawing
-is electrically faithful by reading the connectivity back from the wires. It also renders circuits carried
+AIPE Sketcher is the drawing tool of **AI for Power Engineering** (Registry id `aipe.sketch`). It turns
+a description - a plain-language request to your AI agent, a named reference converter or an explicit JSON
+document - into a clean SVG: a circuit schematic drawn with a standard symbol library, a single-line
+diagram, a control block diagram or a phasor diagram. The description says what, never where; the engine
+places everything and proves the drawing faithful by reading it back: the connectivity from the wires of a
+schematic or a single-line diagram, the signals and signs from the arrows of a block diagram, the complex
+values from the arrows of a phasor diagram. A drawing that does not read back is not written. It also renders circuits carried
 in an AIPE-Core Engineering State with hash-linked provenance.
 
 ## Features
 
 - Explicit, validated Circuit IR input; 24 reference circuits from buck, boost and flyback to dual active
   bridge, LLC resonant, totem-pole PFC and three-phase inverter
-- Phasor diagrams from complex values and control block diagrams from signals, each read back from its
-  drawing (single-line diagrams are on the way to 0.4.0; see [docs/design-0.4.0.md](docs/design-0.4.0.md))
+- Three further kinds of diagram, each with its own read-back: single-line diagrams (busbars, branches,
+  switchgear), control block diagrams (signals and signs) and phasor diagrams (complex values);
+  13 examples; see [docs/design-0.4.0.md](docs/design-0.4.0.md)
 - SVG output with the CC0 UPB-LEA symbol library and conventional layout rules
 - JSON report: electrical validation, connectivity read back from the wires, layout quality, assumptions
   and limitations
@@ -49,7 +53,7 @@ ratings, safety or performance.
 
 ## Project Information
 
-- Version: 0.3.0 (`aipe_sketch/__init__.py`, `plugin.json`, `.claude-plugin/plugin.json`, `aipe.yaml`);
+- Version: 0.4.0 (`aipe_sketch/__init__.py`, `plugin.json`, `.claude-plugin/plugin.json`, `aipe.yaml`);
   [changelog](CHANGELOG.md)
 - Status: Beta (package classifier `Development Status :: 4 - Beta`; `aipe.yaml`: status `active`,
   maturity `usable`)
@@ -70,7 +74,8 @@ ratings, safety or performance.
 - [Circuit IR format](skills/schematic/references/circuit-ir.md) ·
   [Reference circuits](skills/schematic/references/reference-circuits.md) ·
   [Phasor diagram description](skills/schematic/references/phasor-diagram.md) ·
-  [Block diagram description](skills/schematic/references/block-diagram.md)
+  [Block diagram description](skills/schematic/references/block-diagram.md) ·
+  [Single-line diagram description](skills/schematic/references/single-line-diagram.md)
 - [Architecture, validation and known limits](docs/architecture.md) · [Layout rules](docs/layout-rules.md) ·
   [Symbol library](docs/symbol-library.md)
 - [Engineering State integration](docs/engineering-state.md) ·

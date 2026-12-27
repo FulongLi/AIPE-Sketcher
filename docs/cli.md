@@ -66,14 +66,17 @@ connectivity validation: a drawing whose wires do not reproduce the Circuit IR
 is never written.
 
 A document names its kind of diagram in a top-level `diagram` field:
-`schematic` (the default when the field is absent), `phasor` or `block`. `validate`
+`schematic` (the default when the field is absent), `phasor`, `block` or
+`single_line`. `validate`
 and `render` dispatch on it; `--narrow`, `--width-px`, `--style` and
 `--force-layout` apply to every kind, the other `render` options to
 schematics only. A phasor description is documented in
 [skills/schematic/references/phasor-diagram.md](../skills/schematic/references/phasor-diagram.md),
 its drawing rules in [phasor-diagram.md](phasor-diagram.md); a block diagram
 in [block-diagram.md](../skills/schematic/references/block-diagram.md) and
-[block-diagram.md](block-diagram.md).
+[block-diagram.md](block-diagram.md); a single-line diagram in
+[single-line-diagram.md](../skills/schematic/references/single-line-diagram.md)
+and [single-line-diagram.md](single-line-diagram.md).
 
 The Circuit IR format, the kind table and the modelling conventions are in
 [skills/schematic/references/circuit-ir.md](../skills/schematic/references/circuit-ir.md).

@@ -1,0 +1,51 @@
+{
+ "buses": [
+  {
+   "name": "gen",
+   "label": "15 kV"
+  },
+  {
+   "name": "hv",
+   "label": "400 kV"
+  }
+ ],
+ "elements": [
+  {
+   "name": "G",
+   "kind": "generator",
+   "at": "gen"
+  },
+  {
+   "name": "GT",
+   "kind": "transformer",
+   "between": [
+    "gen",
+    "hv"
+   ],
+   "label": "GSU",
+   "note": "600 MVA"
+  },
+  {
+   "name": "CB",
+   "kind": "breaker",
+   "in": "GT",
+   "side": "hv",
+   "label": "52"
+  },
+  {
+   "name": "Sys",
+   "kind": "grid",
+   "at": "hv",
+   "label": "system"
+  },
+  {
+   "name": "Aux",
+   "kind": "load",
+   "at": "gen",
+   "label": "unit auxiliaries"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "generator_step_up"
+}

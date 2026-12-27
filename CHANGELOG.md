@@ -4,7 +4,7 @@ What a user of AIPE Sketcher would notice, newest first. Version numbers are
 those of the package, the two plugin manifests, `aipe.yaml` and the README,
 which a test keeps in step.
 
-## Unreleased (to be 0.4.0)
+## 0.4.0
 
 ### Added
 
@@ -31,6 +31,18 @@ which a test keeps in step.
   described. The narrow edition runs a long path top to bottom. Four
   examples (`examples --diagram block`). The conventions are those of the
   block kit of AIPE Academy; placement, routing and read-back are new.
+- Single-line diagrams (`"diagram": "single_line"`): busbars, elements at
+  one bus or between two, and switching devices in each branch. The
+  engine lays the bars out level under level from the infeed and leads
+  ring branches round the others. The drawing is read back from its SVG
+  with every busbar as one node and written only if its connectivity
+  equals the description. The symbols are this project's own drawings in
+  common usage, most adapted from AIPE Academy's kit; none follows or
+  copies a standard's symbol table. Four examples
+  (`examples --diagram single_line`).
+- The README, `aipe.yaml`, the plugin manifests and the package
+  description now say what the tool draws: schematics, single-line, block
+  and phasor diagrams. The Registry id `aipe.sketch` is unchanged.
 - `examples --list` now also lists the examples of other kinds, each row
   with its `diagram`; `examples --all` renders them too.
 

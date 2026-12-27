@@ -1,6 +1,6 @@
 ---
 name: schematic
-description: Generate connectivity-checked SVG electrical schematics with AIPE Sketcher. Use when the user asks to draw, sketch, generate, render or export a circuit schematic or circuit diagram - power converters (buck, boost, half bridge, full bridge, dual active bridge / DAB, LLC resonant, three-phase inverter) or any custom circuit described as components and connections, a netlist or Circuit IR JSON - or asks to validate a circuit's electrical connections. Converts the request into explicit Circuit IR, runs the bundled AIPE Sketcher Python engine, and reports validation results, assumptions and limitations.
+description: Generate SVG electrical drawings with AIPE Sketcher, each read back and checked against its description - circuit schematics, single-line (one-line) diagrams, control block diagrams and phasor diagrams. Use when the user asks to draw, sketch, generate, render or export a circuit schematic or circuit diagram, a single-line diagram of a network or substation, a control block diagram, or a phasor diagram - power converters (buck, boost, half bridge, full bridge, dual active bridge / DAB, LLC resonant, three-phase inverter) or any custom circuit described as components and connections, a netlist or Circuit IR JSON - or asks to validate a circuit's electrical connections. Converts the request into explicit Circuit IR, runs the bundled AIPE Sketcher Python engine, and reports validation results, assumptions and limitations.
 ---
 
 # AIPE Sketcher: electrical schematic generation
@@ -51,7 +51,16 @@ must be `passed`.
 description with `"diagram": "block"`: the blocks and summing points, and
 for every signal its source, its sinks and its sign at each summing point.
 Every block, signal and sign must come from the user's description; ask
-when a sign or a feedback point is not determined. The steps below are for
+when a sign or a feedback point is not determined.
+
+**Single-line diagrams.** When the user asks for a single-line (one-line)
+diagram of a network, substation or plant, read
+[references/single-line-diagram.md](references/single-line-diagram.md) and
+write a description with `"diagram": "single_line"`: the buses, what
+stands at each, what lies between two, and the breakers and disconnectors
+in each branch. Every bus, element and device must come from the user's
+description. Tell the user the symbols are AIPE Sketcher's own drawings in
+common usage, not those of a named standard. The steps below are for
 schematics.
 
 1. **Choose the source of connectivity.**

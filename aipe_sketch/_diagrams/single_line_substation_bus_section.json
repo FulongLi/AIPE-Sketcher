@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "diagram": "single_line",
+ "name": "Two infeeds to a substation with a bus section",
+ "buses": [
+  {
+   "name": "HV",
+   "label": "110 kV"
+  },
+  {
+   "name": "A",
+   "label": "20 kV",
+   "note": "section A"
+  },
+  {
+   "name": "B",
+   "label": "20 kV",
+   "note": "section B"
+  }
+ ],
+ "elements": [
+  {
+   "name": "Grid",
+   "kind": "grid",
+   "at": "HV",
+   "label": "network"
+  },
+  {
+   "name": "T1",
+   "kind": "transformer",
+   "between": [
+    "HV",
+    "A"
+   ],
+   "label": "T1"
+  },
+  {
+   "name": "QA",
+   "kind": "breaker",
+   "in": "T1",
+   "side": "A"
+  },
+  {
+   "name": "T2",
+   "kind": "transformer",
+   "between": [
+    "HV",
+    "B"
+   ],
+   "label": "T2"
+  },
+  {
+   "name": "QB",
+   "kind": "breaker",
+   "in": "T2",
+   "side": "B"
+  },
+  {
+   "name": "Tie",
+   "kind": "impedance",
+   "between": [
+    "A",
+    "B"
+   ],
+   "label": "section reactor"
+  },
+  {
+   "name": "QT",
+   "kind": "breaker",
+   "in": "Tie",
+   "side": "A",
+   "label": "bus tie"
+  },
+  {
+   "name": "FA",
+   "kind": "load",
+   "at": "A",
+   "label": "feeders A"
+  },
+  {
+   "name": "FB",
+   "kind": "load",
+   "at": "B",
+   "label": "feeders B"
+  },
+  {
+   "name": "G",
+   "kind": "generator",
+   "at": "B",
+   "label": "G"
+  }
+ ]
+}

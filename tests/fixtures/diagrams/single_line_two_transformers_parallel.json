@@ -1,0 +1,68 @@
+{
+ "buses": [
+  {
+   "name": "H",
+   "label": "33 kV"
+  },
+  {
+   "name": "L",
+   "label": "11 kV"
+  }
+ ],
+ "elements": [
+  {
+   "name": "S",
+   "kind": "grid",
+   "at": "H"
+  },
+  {
+   "name": "T1",
+   "kind": "transformer",
+   "between": [
+    "H",
+    "L"
+   ]
+  },
+  {
+   "name": "T2",
+   "kind": "transformer",
+   "between": [
+    "H",
+    "L"
+   ]
+  },
+  {
+   "name": "Q1",
+   "kind": "breaker",
+   "in": "T1",
+   "side": "H"
+  },
+  {
+   "name": "Q2",
+   "kind": "breaker",
+   "in": "T1",
+   "side": "L"
+  },
+  {
+   "name": "Q3",
+   "kind": "breaker",
+   "in": "T2",
+   "side": "H"
+  },
+  {
+   "name": "Q4",
+   "kind": "breaker",
+   "in": "T2",
+   "side": "L"
+  },
+  {
+   "name": "F",
+   "kind": "load",
+   "at": "L",
+   "label": "feeders"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "two_transformers_parallel"
+}

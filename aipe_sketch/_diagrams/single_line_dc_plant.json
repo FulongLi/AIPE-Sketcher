@@ -1,0 +1,73 @@
+{
+ "version": 1,
+ "diagram": "single_line",
+ "name": "A plant on a DC bus",
+ "buses": [
+  {
+   "name": "AC",
+   "label": "400 V",
+   "note": "AC bus"
+  },
+  {
+   "name": "DC",
+   "label": "750 V",
+   "note": "DC bus"
+  }
+ ],
+ "elements": [
+  {
+   "name": "Grid",
+   "kind": "grid",
+   "at": "AC",
+   "label": "network"
+  },
+  {
+   "name": "Inv",
+   "kind": "converter",
+   "between": [
+    "AC",
+    "DC"
+   ],
+   "supply": [
+    "3~",
+    "="
+   ],
+   "label": "grid converter"
+  },
+  {
+   "name": "Q1",
+   "kind": "breaker",
+   "in": "Inv",
+   "side": "AC"
+  },
+  {
+   "name": "PV",
+   "kind": "pv",
+   "at": "DC",
+   "label": "PV array"
+  },
+  {
+   "name": "Bat",
+   "kind": "battery",
+   "at": "DC",
+   "label": "battery"
+  },
+  {
+   "name": "QB",
+   "kind": "disconnector",
+   "in": "Bat"
+  },
+  {
+   "name": "Ld",
+   "kind": "load",
+   "at": "DC",
+   "label": "DC loads"
+  },
+  {
+   "name": "Aux",
+   "kind": "load",
+   "at": "AC",
+   "label": "auxiliaries"
+  }
+ ]
+}

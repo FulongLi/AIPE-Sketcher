@@ -1,0 +1,54 @@
+{
+ "buses": [
+  {
+   "name": "a",
+   "label": "A"
+  },
+  {
+   "name": "b",
+   "label": "B"
+  }
+ ],
+ "elements": [
+  {
+   "name": "G",
+   "kind": "generator",
+   "at": "a"
+  },
+  {
+   "name": "X",
+   "kind": "impedance",
+   "between": [
+    "a",
+    "b"
+   ],
+   "label": "X_L"
+  },
+  {
+   "name": "D",
+   "kind": "load",
+   "at": "b"
+  },
+  {
+   "name": "Q",
+   "kind": "breaker",
+   "in": "X",
+   "side": "a"
+  },
+  {
+   "name": "I",
+   "kind": "disconnector",
+   "in": "X",
+   "side": "a"
+  },
+  {
+   "name": "J",
+   "kind": "disconnector",
+   "in": "X",
+   "side": "b"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "series_reactor_line"
+}
