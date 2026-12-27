@@ -3,8 +3,8 @@
 0.4.0 adds phasor diagrams, control block diagrams and single-line
 diagrams beside the schematic. This page fixes what the kinds share and
 the form of each description, so that the forms can be read before code
-depends on them. The phasor form is implemented; the other two are the
-intended forms and may change in their pull requests.
+depends on them. The phasor and block forms are implemented; the single-line form is the
+intended form and may change in its pull request.
 
 ## What every kind shares
 
@@ -34,7 +34,9 @@ See [phasor-diagram.md](phasor-diagram.md). Read-back: every drawn tip
 equals its complex value at the stated scale; every sum said to close
 closes.
 
-## Block diagram (intended form)
+## Block diagram (implemented)
+
+See [block-diagram.md](block-diagram.md).
 
 ```json
 {"version": 1, "diagram": "block", "name": "Speed control with an inner current loop",
@@ -57,8 +59,8 @@ closes.
 
 A signal has one source (`null`: it enters the diagram) and one or more
 sinks (`null`: it leaves the diagram); a sink at a summing point carries a
-sign. The engine finds the forward path, puts returns in lanes below it,
-nested returns in nested lanes. Read-back, from the drawn arrows: every
+sign. The first listed sink continues the forward path. The engine puts
+each forward path on a line and leads returns and links round them. Read-back, from the drawn arrows: every
 signal's source and set of sinks, and every sign at every summing point,
 equal the description.
 

@@ -1,0 +1,50 @@
+{
+ "phasors": [
+  {
+   "name": "V_an",
+   "value": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "name": "V_bn",
+   "value": [
+    -0.5,
+    -0.866025
+   ]
+  },
+  {
+   "name": "V_cn",
+   "value": [
+    -0.5,
+    0.866025
+   ]
+  },
+  {
+   "name": "V_ab",
+   "value": [
+    1.5,
+    0.866025
+   ]
+  },
+  {
+   "name": "-V_bn",
+   "value": [
+    0.5,
+    0.866025
+   ],
+   "on": "V_an"
+  }
+ ],
+ "angles": [
+  {
+   "from": "V_an",
+   "to": "V_ab",
+   "label": "30\u00b0"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "line_to_line"
+}

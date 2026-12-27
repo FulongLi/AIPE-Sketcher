@@ -1,0 +1,56 @@
+{
+ "blocks": [
+  {
+   "name": "s",
+   "kind": "sum"
+  },
+  {
+   "name": "C",
+   "label": "C(s)"
+  },
+  {
+   "name": "G",
+   "label": "G(s)"
+  }
+ ],
+ "signals": [
+  {
+   "name": "r",
+   "from": null,
+   "to": [
+    {
+     "block": "s",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "name": "e",
+   "from": "s",
+   "to": [
+    "C"
+   ]
+  },
+  {
+   "name": "u",
+   "from": "C",
+   "to": [
+    "G"
+   ]
+  },
+  {
+   "name": "y",
+   "from": "G",
+   "to": [
+    null,
+    {
+     "block": "s",
+     "sign": "-"
+    }
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "plain_loop"
+}

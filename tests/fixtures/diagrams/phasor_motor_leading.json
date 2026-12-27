@@ -1,0 +1,52 @@
+{
+ "phasors": [
+  {
+   "name": "V",
+   "value": 400
+  },
+  {
+   "name": "I",
+   "value": [
+    27.189234,
+    12.678548
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "jX_s I",
+   "value": [
+    -50.714191,
+    108.756934
+   ]
+  },
+  {
+   "name": "E_f",
+   "value": [
+    450.714191,
+    -108.756934
+   ]
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "E_f",
+    "jX_s I"
+   ],
+   "equals": "V"
+  }
+ ],
+ "angles": [
+  {
+   "from": "E_f",
+   "to": "V",
+   "label": "delta"
+  }
+ ],
+ "axis": {
+  "label": "reference"
+ },
+ "version": 1,
+ "diagram": "phasor",
+ "name": "motor_leading"
+}

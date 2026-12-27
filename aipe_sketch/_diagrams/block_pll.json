@@ -1,0 +1,74 @@
+{
+ "version": 1,
+ "diagram": "block",
+ "name": "Phase-locked loop in the synchronous frame",
+ "blocks": [
+  {
+   "name": "park",
+   "label": "abc / dq"
+  },
+  {
+   "name": "pi",
+   "label": "PI"
+  },
+  {
+   "name": "sum_w",
+   "kind": "sum"
+  },
+  {
+   "name": "int",
+   "label": "1/s"
+  }
+ ],
+ "signals": [
+  {
+   "name": "v_abc",
+   "from": null,
+   "to": [
+    "park"
+   ]
+  },
+  {
+   "name": "v_q",
+   "from": "park",
+   "to": [
+    "pi"
+   ]
+  },
+  {
+   "name": "Delta omega",
+   "from": "pi",
+   "to": [
+    {
+     "block": "sum_w",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "name": "omega_0",
+   "from": null,
+   "to": [
+    {
+     "block": "sum_w",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "name": "omega",
+   "from": "sum_w",
+   "to": [
+    "int"
+   ]
+  },
+  {
+   "name": "theta",
+   "from": "int",
+   "to": [
+    null,
+    "park"
+   ]
+  }
+ ]
+}

@@ -44,7 +44,15 @@ description with `"diagram": "phasor"`: the complex value of each phasor,
 which sums close, which angles to mark. Compute the values yourself from
 what the user gave and state them; never adjust a value to get a drawing.
 `validate` and `render` work as for a circuit, and the report's `read_back`
-must be `passed`. The steps below are for schematics.
+must be `passed`.
+
+**Block diagrams.** When the user asks for a control block diagram, read
+[references/block-diagram.md](references/block-diagram.md) and write a
+description with `"diagram": "block"`: the blocks and summing points, and
+for every signal its source, its sinks and its sign at each summing point.
+Every block, signal and sign must come from the user's description; ask
+when a sign or a feedback point is not determined. The steps below are for
+schematics.
 
 1. **Choose the source of connectivity.**
    - *Named reference topology* (buck, boost, half_bridge, full_bridge,

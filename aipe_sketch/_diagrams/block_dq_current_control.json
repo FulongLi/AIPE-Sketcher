@@ -1,0 +1,157 @@
+{
+ "version": 1,
+ "diagram": "block",
+ "name": "Current control in two axes with cross-coupling",
+ "blocks": [
+  {
+   "name": "sum_d",
+   "kind": "sum"
+  },
+  {
+   "name": "pi_d",
+   "label": "PI"
+  },
+  {
+   "name": "dec_d",
+   "kind": "sum"
+  },
+  {
+   "name": "plant_d",
+   "label": "1/(R + sL)"
+  },
+  {
+   "name": "sum_q",
+   "kind": "sum"
+  },
+  {
+   "name": "pi_q",
+   "label": "PI"
+  },
+  {
+   "name": "dec_q",
+   "kind": "sum"
+  },
+  {
+   "name": "plant_q",
+   "label": "1/(R + sL)"
+  },
+  {
+   "name": "wl_q",
+   "label": "omega L"
+  },
+  {
+   "name": "wl_d",
+   "label": "omega L"
+  }
+ ],
+ "signals": [
+  {
+   "name": "i_d_ref",
+   "label": "i_d *",
+   "from": null,
+   "to": [
+    {
+     "block": "sum_d",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sum_d",
+   "to": [
+    "pi_d"
+   ]
+  },
+  {
+   "from": "pi_d",
+   "to": [
+    {
+     "block": "dec_d",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "name": "u_d",
+   "from": "dec_d",
+   "to": [
+    "plant_d"
+   ]
+  },
+  {
+   "name": "i_d",
+   "from": "plant_d",
+   "to": [
+    null,
+    {
+     "block": "sum_d",
+     "sign": "-"
+    },
+    "wl_d"
+   ]
+  },
+  {
+   "name": "i_q_ref",
+   "label": "i_q *",
+   "from": null,
+   "to": [
+    {
+     "block": "sum_q",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sum_q",
+   "to": [
+    "pi_q"
+   ]
+  },
+  {
+   "from": "pi_q",
+   "to": [
+    {
+     "block": "dec_q",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "name": "u_q",
+   "from": "dec_q",
+   "to": [
+    "plant_q"
+   ]
+  },
+  {
+   "name": "i_q",
+   "from": "plant_q",
+   "to": [
+    null,
+    {
+     "block": "sum_q",
+     "sign": "-"
+    },
+    "wl_q"
+   ]
+  },
+  {
+   "from": "wl_q",
+   "to": [
+    {
+     "block": "dec_d",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "from": "wl_d",
+   "to": [
+    {
+     "block": "dec_q",
+     "sign": "+"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "blocks": [
+  {
+   "name": "src",
+   "label": "reference"
+  },
+  {
+   "name": "a",
+   "label": "A"
+  },
+  {
+   "name": "b",
+   "label": "B"
+  },
+  {
+   "name": "c",
+   "label": "C"
+  },
+  {
+   "name": "s",
+   "kind": "sum"
+  }
+ ],
+ "signals": [
+  {
+   "name": "t",
+   "from": null,
+   "to": [
+    "src"
+   ]
+  },
+  {
+   "name": "r",
+   "from": "src",
+   "to": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "from": "a",
+   "to": [
+    {
+     "block": "s",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "b",
+   "to": [
+    {
+     "block": "s",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "c",
+   "to": [
+    {
+     "block": "s",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "name": "y",
+   "from": "s",
+   "to": [
+    null
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "fanout"
+}

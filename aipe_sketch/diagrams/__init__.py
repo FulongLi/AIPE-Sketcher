@@ -21,7 +21,7 @@ touched by anything here; each kind's check lives beside its module.
 import importlib
 
 SCHEMATIC = 'schematic'
-_MODULES = {'phasor': 'phasor'}
+_MODULES = {'phasor': 'phasor', 'block': 'block'}
 KINDS = (SCHEMATIC,) + tuple(_MODULES)
 
 

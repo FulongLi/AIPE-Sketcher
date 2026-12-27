@@ -1,0 +1,98 @@
+{
+ "version": 1,
+ "diagram": "block",
+ "name": "Speed control with an inner current loop",
+ "blocks": [
+  {
+   "name": "sum_w",
+   "kind": "sum"
+  },
+  {
+   "name": "pi_w",
+   "label": "PI",
+   "sub": "speed"
+  },
+  {
+   "name": "sum_i",
+   "kind": "sum"
+  },
+  {
+   "name": "pi_i",
+   "label": "PI",
+   "sub": "current"
+  },
+  {
+   "name": "plant_e",
+   "label": "1/(R + sL)"
+  },
+  {
+   "name": "plant_m",
+   "label": "K_t/(Js)"
+  }
+ ],
+ "signals": [
+  {
+   "name": "omega_ref",
+   "label": "omega *",
+   "from": null,
+   "to": [
+    {
+     "block": "sum_w",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sum_w",
+   "to": [
+    "pi_w"
+   ]
+  },
+  {
+   "name": "i_ref",
+   "label": "i *",
+   "from": "pi_w",
+   "to": [
+    {
+     "block": "sum_i",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sum_i",
+   "to": [
+    "pi_i"
+   ]
+  },
+  {
+   "name": "u",
+   "from": "pi_i",
+   "to": [
+    "plant_e"
+   ]
+  },
+  {
+   "name": "i",
+   "from": "plant_e",
+   "to": [
+    "plant_m",
+    {
+     "block": "sum_i",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "name": "omega",
+   "from": "plant_m",
+   "to": [
+    null,
+    {
+     "block": "sum_w",
+     "sign": "-"
+    }
+   ]
+  }
+ ]
+}

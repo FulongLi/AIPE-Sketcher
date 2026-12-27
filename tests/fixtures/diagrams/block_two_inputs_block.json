@@ -1,0 +1,45 @@
+{
+ "blocks": [
+  {
+   "name": "mul",
+   "label": "x"
+  },
+  {
+   "name": "lpf",
+   "label": "LPF"
+  }
+ ],
+ "signals": [
+  {
+   "name": "v",
+   "from": null,
+   "to": [
+    "mul"
+   ]
+  },
+  {
+   "name": "i",
+   "from": null,
+   "to": [
+    "mul"
+   ]
+  },
+  {
+   "name": "p",
+   "from": "mul",
+   "to": [
+    "lpf"
+   ]
+  },
+  {
+   "name": "P",
+   "from": "lpf",
+   "to": [
+    null
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "two_inputs_block"
+}

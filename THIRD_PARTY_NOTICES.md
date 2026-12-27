@@ -52,7 +52,11 @@ MIT License.
 The placement of names and angle arcs in phasor diagrams
 (`aipe_sketch/diagrams/phasor.py`) is adapted from `scripts/phasor_kit.py`
 of AIPE Academy (github.com/FulongLi/AIPE-Academy), MIT License, same
-owner. No lesson content is copied and nothing here imports the Academy.
+owner. The drawing conventions of block diagrams
+(`aipe_sketch/diagrams/block.py`: forward path left to right, returns
+below, signs beside their arrowhead, one block height) follow
+`scripts/block_kit.py` of the same repository; its code is not copied.
+No lesson content is copied and nothing here imports the Academy.
 
 ## Logos and names (not covered by the MIT License)
 

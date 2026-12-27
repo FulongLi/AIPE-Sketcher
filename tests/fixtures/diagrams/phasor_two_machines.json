@@ -1,0 +1,59 @@
+{
+ "phasors": [
+  {
+   "name": "E_1",
+   "value": [
+    0.986677,
+    0.359121
+   ]
+  },
+  {
+   "name": "E_2",
+   "value": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "name": "jXI",
+   "label": "jX I",
+   "value": [
+    -0.013323,
+    0.359121
+   ],
+   "on": "E_2"
+  },
+  {
+   "name": "I",
+   "value": [
+    0.718242,
+    0.026645
+   ],
+   "scale": "current"
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "E_2",
+    "jXI"
+   ],
+   "equals": "E_1"
+  }
+ ],
+ "angles": [
+  {
+   "from": "E_2",
+   "to": "E_1",
+   "label": "delta"
+  },
+  {
+   "from": "I",
+   "to": "E_2",
+   "label": "phi"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "two_machines"
+}

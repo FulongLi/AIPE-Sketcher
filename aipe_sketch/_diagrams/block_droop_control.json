@@ -1,0 +1,105 @@
+{
+ "version": 1,
+ "diagram": "block",
+ "name": "Frequency droop of a grid-forming converter",
+ "blocks": [
+  {
+   "name": "sum_p",
+   "kind": "sum"
+  },
+  {
+   "name": "droop",
+   "label": "m_p",
+   "sub": "droop"
+  },
+  {
+   "name": "sum_w",
+   "kind": "sum"
+  },
+  {
+   "name": "int",
+   "label": "1/s"
+  },
+  {
+   "name": "grid",
+   "label": "converter",
+   "sub": "and grid"
+  },
+  {
+   "name": "lpf",
+   "label": "1/(1 + s\u03c4)",
+   "sub": "power filter"
+  }
+ ],
+ "signals": [
+  {
+   "name": "P_ref",
+   "label": "P *",
+   "from": null,
+   "to": [
+    {
+     "block": "sum_p",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sum_p",
+   "to": [
+    "droop"
+   ]
+  },
+  {
+   "name": "Delta omega",
+   "from": "droop",
+   "to": [
+    {
+     "block": "sum_w",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "name": "omega_0",
+   "from": null,
+   "to": [
+    {
+     "block": "sum_w",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "name": "omega",
+   "from": "sum_w",
+   "to": [
+    "int"
+   ]
+  },
+  {
+   "name": "theta",
+   "from": "int",
+   "to": [
+    "grid"
+   ]
+  },
+  {
+   "name": "p",
+   "from": "grid",
+   "to": [
+    null,
+    "lpf"
+   ]
+  },
+  {
+   "name": "P",
+   "from": "lpf",
+   "to": [
+    {
+     "block": "sum_p",
+     "sign": "-"
+    }
+   ]
+  }
+ ]
+}

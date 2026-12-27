@@ -1,0 +1,23 @@
+{
+ "phasors": [
+  {
+   "name": "E",
+   "value": 100
+  },
+  {
+   "name": "V",
+   "value": -95
+  },
+  {
+   "name": "I",
+   "value": [
+    0,
+    2
+   ],
+   "scale": "current"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "opposed"
+}

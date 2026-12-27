@@ -1,0 +1,29 @@
+{
+ "phasors": [
+  {
+   "name": "V_1",
+   "value": 10
+  },
+  {
+   "name": "V_2",
+   "value": 6,
+   "on": "V_1"
+  },
+  {
+   "name": "V",
+   "value": 16
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "V_1",
+    "V_2"
+   ],
+   "equals": "V"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "purely_real"
+}

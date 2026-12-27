@@ -1,0 +1,63 @@
+{
+ "phasors": [
+  {
+   "name": "V",
+   "value": [
+    86.60254,
+    50.0
+   ]
+  },
+  {
+   "name": "I_R",
+   "value": [
+    1.732051,
+    1.0
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "I_L",
+   "value": [
+    1.25,
+    -2.165064
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "I_C",
+   "value": [
+    -2.0,
+    3.464102
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "I",
+   "value": [
+    0.982051,
+    2.299038
+   ],
+   "scale": "current"
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "I_R",
+    "I_L",
+    "I_C"
+   ],
+   "equals": "I"
+  }
+ ],
+ "angles": [
+  {
+   "from": "V",
+   "to": "I",
+   "label": "phi"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "admittance"
+}

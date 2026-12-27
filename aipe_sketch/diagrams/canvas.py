@@ -31,20 +31,44 @@ def runs_of(label):
     letter may be written by its name: ``phi_1``, ``delta``."""
     out = []
     for word in str(label).split():
-        base, _, sub = word.partition('_')
-        out.append((GREEK.get(base, base), GREEK.get(sub, sub) or None))
-    return out
+        rest, first = word, True
+        while rest:
+            base, sep, tail = rest.partition('_')
+            sub = _SUB.match(tail).group(0) if sep and _SUB.match(tail) else ''
+            # a run is glued to the one before it unless it starts a word
+            out.append((GREEK.get(base, base), GREEK.get(sub, sub) or None, first))
+            rest, first = tail[len(sub):] if sep else '', False
+    return [(base, sub) for base, sub, _ in out] if not _starts else out
+
+
+_SUB = re.compile(r'[A-Za-z0-9*\u0370-\u03ff]+')
+_starts = False
+
+
+def _runs(label):
+    """Runs as (text, subscript, starts a word)."""
+    global _starts
+    _starts = True
+    try:
+        return runs_of(label)
+    finally:
+        _starts = False
 
 
 def plain(label):
-    return ' '.join(base + (sub or '') for base, sub in runs_of(label))
+    out = ''
+    for index, (base, sub, starts) in enumerate(_runs(label)):
+        out += (' ' if starts and index else '') + base + (sub or '')
+    return out
 
 
 def label_size(label, size=LABEL_SIZE):
     """Width and height of a name in millimetres."""
-    runs = runs_of(label)
-    width = sum(text_size(base, sub, size)[0] for base, sub in runs)
-    return width + 0.28 * size * (len(runs) - 1), size
+    runs = _runs(label)
+    width = sum(text_size(base, sub, size)[0] if base or sub else 0.0
+                for base, sub, _ in runs)
+    words = sum(1 for _, _, starts in runs if starts)
+    return width + 0.28 * size * (words - 1), size
 
 
 class Canvas:
@@ -101,15 +125,15 @@ class Canvas:
         if gid:
             attrs['id'] = gid
         element = ET.SubElement(parent if parent is not None else self.layer, NS + 'text', attrs)
-        runs = runs_of(label)
-        for index, (base, sub) in enumerate(runs):
+        runs = _runs(label)
+        for index, (base, sub, _) in enumerate(runs):
             span = ET.SubElement(element, NS + 'tspan')
             span.text = base
             if sub:
                 ET.SubElement(span, NS + 'tspan', {
                     'style': f'font-size:{round(size * 0.72, 4)}px;'
                              'baseline-shift:sub;font-style:normal'}).text = sub
-            if index < len(runs) - 1:
+            if index < len(runs) - 1 and runs[index + 1][2]:
                 span.tail = '\u2009'
         return element
 

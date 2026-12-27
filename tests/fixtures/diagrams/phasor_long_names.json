@@ -1,0 +1,36 @@
+{
+ "phasors": [
+  {
+   "name": "V_grid",
+   "value": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "name": "V_conv",
+   "value": [
+    1.062518,
+    0.284701
+   ]
+  },
+  {
+   "name": "I_grid",
+   "value": [
+    0.796956,
+    -0.069725
+   ],
+   "scale": "current"
+  }
+ ],
+ "angles": [
+  {
+   "from": "V_grid",
+   "to": "V_conv",
+   "label": "theta"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "long_names"
+}
