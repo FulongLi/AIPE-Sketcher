@@ -23,19 +23,29 @@ FIXTURES = os.path.join(ROOT, 'tests', 'fixtures', 'circuits')
 
 # Drawn by placement rules alone: no net needs the second routing pass.
 STRUCTURED = (
-    'boost_pfc', 'bridge_rectifier', 'buck_boost', 'chinese_designators',
-    'chinese_terminals', 'cuk', 'flyback', 'flyback_dot_at_drain',
-    'flyback_rcd_clamp', 'flyback_same_dots', 'forward', 'four_switch_buck_boost', 'full_bridge_llc',
-    'h_bridge_lc_filter', 'interleaved_boost', 'inverter_output_inductors',
-    'inverter_rl_load', 'llc_bridge_rectifier', 'long_labels', 'parallel_rlc',
-    'rc_ladder', 'sepic', 'six_parallel_branches', 'synchronous_buck_input_filter',
-    'three_phase_rectifier', 'three_phase_source_load', 'two_sources',
-    'voltage_divider', 'wheatstone_bridge',
+    'active_three_phase_rectifier', 'bidirectional_battery',
+    'boost_half_bridge_inverter', 'boost_pfc', 'boost_then_buck', 'bridge_rectifier',
+    'buck_boost', 'buck_damped_input_filter', 'buck_series_string',
+    'chinese_designators', 'chinese_terminals', 'cllc', 'cuk',
+    'current_fed_full_bridge', 'current_source_network', 'current_source_two_branches',
+    'dab_series_inductor', 'flyback', 'flyback_dot_at_drain', 'flyback_rcd_clamp',
+    'flyback_same_dots', 'forward', 'four_switch_buck_boost', 'full_bridge_lcl_filter',
+    'full_bridge_llc', 'h_bridge_lc_filter', 'half_bridge_isolated',
+    'half_bridge_split_link', 'half_wave_rectifier', 'igbt_buck_battery',
+    'interleaved_boost', 'interleaved_buck', 'inverter_output_inductors',
+    'inverter_rl_load', 'lcc_resonant_inverter', 'llc_bridge_rectifier',
+    'llc_split_capacitors', 'long_labels', 'parallel_rlc', 'phase_shifted_full_bridge',
+    'pi_filter', 'rc_ladder', 'sepic', 'series_resonant_full_bridge',
+    'six_parallel_branches', 'synchronous_boost', 'synchronous_buck_input_filter',
+    't_network', 'three_phase_rectifier', 'three_phase_source_load', 'totem_pole_pfc',
+    'two_mesh_resistive', 'two_sources', 'two_switch_forward', 'voltage_divider',
+    'voltage_doubler', 'wheatstone_bridge', 'zeta',
 )
 # Electrically right only with the second routing pass, and therefore not
 # acceptable: no layout rule places these yet.
 REROUTED = ()
-NOT_ACCEPTABLE = ('npc_leg',)
+NOT_ACCEPTABLE = ('flying_capacitor_leg', 'inverter_delta_load', 'inverter_lc_filter',
+                  'lcl_three_terminals', 'npc_leg', 'two_bucks_one_supply')
 
 
 def circuit(name):
@@ -197,6 +207,168 @@ class LayoutRules(unittest.TestCase):
         sides = {schematic.placed[r].label_side for r in ('C1', 'C2', 'L1', 'R1', 'R2', 'R3')}
         self.assertEqual(sides, {'right'})
         self.assertEqual(schematic.homeless_labels, [])
+
+
+class MoreLayoutRules(unittest.TestCase):
+    """Rules found on circuits that were not used to develop the first ones."""
+
+    def blocks(self, name):
+        return [(b.motif, b.members) for b in graph_analysis(circuit(name)).blocks]
+
+    def test_first_source_is_the_input_and_another_is_drawn_as_a_load(self):
+        blocks = self.blocks('bidirectional_battery')
+        self.assertEqual(blocks[0], ('source', ('V1', 'C1')))
+        self.assertIn(('parallel_block', ('B1', 'C2')), blocks)
+        placed = drawn('bidirectional_battery')[0].placed
+        self.assertGreater(placed['B1'].x, placed['L1'].x)
+        self.assertEqual((placed['B1'].label, placed['B1'].sub), ('B', '1'))
+
+    def test_like_passives_across_the_rails_are_a_leg_of_the_bridge(self):
+        for name, legs in (('half_bridge_split_link', {('C1', 'C2', 'M'), ('Q1', 'Q2', 'A')}),
+                           ('llc_split_capacitors', {('Ca', 'Cb', 'M'), ('Q1', 'Q2', 'A')}),
+                           ('wheatstone_bridge', {('R1', 'R2', 'L'), ('R3', 'R4', 'R')})):
+            with self.subTest(name):
+                plan = graph_analysis(circuit(name))
+                self.assertEqual({leg for b in plan.blocks for leg in b.legs}, legs)
+        placed = drawn('wheatstone_bridge')[0].placed
+        self.assertAlmostEqual(placed['R1'].x, placed['R2'].x, places=3)
+        self.assertLess(placed['R1'].y, placed['R2'].y)
+        self.assertEqual(placed['R5'].rot % 180, 90)                  # across, between the legs
+        self.assertLess(placed['R1'].x, placed['R5'].x)
+        self.assertLess(placed['R5'].x, placed['R3'].x)
+
+    def test_one_passive_pair_alone_is_a_divider_not_a_leg(self):
+        self.assertNotIn('bridge', [m for m, _ in self.blocks('voltage_divider')])
+        self.assertNotIn('bridge', [m for m, _ in self.blocks('two_sources')])
+        self.assertNotIn('bridge', [m for m, _ in self.blocks('flyback_rcd_clamp')])
+
+    def test_unlike_legs_are_one_bridge_only_when_a_branch_joins_them(self):
+        # boost stage and buck stage on one bus: two stages
+        cascade = self.blocks('boost_then_buck')
+        self.assertEqual([refs for motif, refs in cascade if motif == 'bridge'], [('Q2', 'D2')])
+        self.assertIn(('shunt_branch', ('Q1',)), cascade)
+        # the two legs of a two-switch forward carry its primary winding
+        forward = self.blocks('two_switch_forward')
+        self.assertEqual([set(refs) for motif, refs in forward if motif == 'bridge'],
+                         [{'Q1', 'D1', 'D2', 'Q2'}])
+
+    def test_bridge_waits_for_the_series_path_into_its_midpoint(self):
+        placed = drawn('cllc')[0].placed
+        self.assertLess(placed['T1'].x, placed['Lr2'].x)
+        self.assertLess(placed['Lr2'].x, placed['Cr2'].x)
+        self.assertLess(placed['Cr2'].x, placed['Q5'].x)
+        self.assertAlmostEqual(placed['Cr2'].y, placed['T1'].port('s1')[1], places=3)
+
+    def test_sources_through_series_parts_are_level_with_the_bridge(self):
+        schematic, _ = drawn('active_three_phase_rectifier')
+        placed = schematic.placed
+        for phase, upper, lower in (('a', 'Q1', 'Q2'), ('b', 'Q3', 'Q4'), ('c', 'Q5', 'Q6')):
+            row = placed['V' + phase].y
+            self.assertAlmostEqual(placed['L' + phase].y, row, places=3)
+            self.assertGreater(row, placed[upper].port('e')[1])
+            self.assertLess(row, placed[lower].port('c')[1])
+        totem = drawn('totem_pole_pfc')[0].placed
+        self.assertAlmostEqual(totem['L1'].y, totem['V1'].port('p')[1], places=3)
+        self.assertGreater(totem['V1'].port('n')[1], totem['Q3'].port('s')[1])
+        self.assertLess(totem['V1'].port('n')[1], totem['Q4'].port('d')[1])
+
+    def test_last_part_of_a_path_between_two_midpoints_stands_between_their_lanes(self):
+        for name, chain, closing in (('series_resonant_full_bridge', ('Lr', 'Cr'), 'R1'),
+                                     ('half_bridge_split_link', ('L1',), 'R1')):
+            with self.subTest(name):
+                placed = drawn(name)[0].placed
+                part = placed[closing]
+                self.assertEqual(part.rot % 180, 0)                   # upright
+                top = min(pt[1] for pt in part.ports.values())
+                for ref in chain:
+                    self.assertAlmostEqual(placed[ref].y, top, places=3)
+                    self.assertLess(placed[ref].x, part.x)
+
+    def test_part_feeding_a_midpoint_from_a_rail_row_is_on_the_middle_row(self):
+        schematic, _ = drawn('boost_then_buck')
+        l2, q2, d2 = (schematic.placed[r] for r in ('L2', 'Q2', 'D2'))
+        self.assertGreater(l2.y, q2.port('s')[1])
+        self.assertLess(l2.y, d2.port('k')[1])
+        self.assertLess(schematic.placed['C1'].x, q2.x)               # DC link before its leg
+
+    def test_split_link_supports_its_leg_and_is_a_leg_itself(self):
+        plan = graph_analysis(circuit('boost_half_bridge_inverter'))
+        self.assertEqual({leg for b in plan.blocks for leg in b.legs},
+                         {('Q2', 'Q3', 'A'), ('C1', 'C2', 'M')})
+        # the boost stage in front of it is a shunt switch and a series diode
+        self.assertIn(('shunt_branch', ('Q1',)), [(b.motif, b.members) for b in plan.blocks])
+
+    def test_doubler_capacitors_are_a_leg_fed_at_their_tap(self):
+        plan = graph_analysis(circuit('voltage_doubler'))
+        self.assertEqual({leg for b in plan.blocks for leg in b.legs},
+                         {('D1', 'D2', 'A'), ('C1', 'C2', 'B')})
+        placed = drawn('voltage_doubler')[0].placed
+        self.assertAlmostEqual(placed['C1'].x, placed['C2'].x, places=3)
+        self.assertLess(placed['V1'].x, placed['D1'].x)
+
+    def test_a_tap_at_a_supply_terminal_is_not_a_leg(self):
+        # Cc from the clamp node to the supply, C1 from the supply to the
+        # return: in series across a rail pair, but tapped at the supply
+        plan = graph_analysis(circuit('flyback_rcd_clamp'))
+        self.assertFalse([b for b in plan.blocks if b.legs])
+
+    def test_several_branches_between_two_midpoints_each_stand_in_order(self):
+        placed = drawn('full_bridge_lcl_filter')[0].placed
+        self.assertLess(placed['L1'].x, placed['C2'].x)
+        self.assertLess(placed['C2'].x, placed['L2'].x)
+        self.assertLess(placed['L2'].x, placed['R1'].x)
+        row = placed['L1'].y
+        self.assertAlmostEqual(placed['L2'].y, row, places=3)
+        for ref in ('C2', 'R1'):
+            self.assertEqual(placed[ref].rot % 180, 0)
+            self.assertAlmostEqual(min(pt[1] for pt in placed[ref].ports.values()), row, places=3)
+        self.assertAlmostEqual(placed['C2'].port('b')[1], placed['R1'].port('b')[1], places=3)
+
+    def test_load_network_follows_the_whole_series_path(self):
+        placed = drawn('lcc_resonant_inverter')[0].placed
+        self.assertLess(placed['Ls'].x, placed['Cs'].x)
+        self.assertLess(placed['Cs'].x, placed['Cp'].x)
+        self.assertLess(placed['Cs'].x, placed['R1'].x)
+        self.assertAlmostEqual(placed['Cp'].port('a')[1], placed['Cs'].y, places=3)
+
+    def test_inductors_joined_at_the_supply_are_not_a_path_between_midpoints(self):
+        placed = drawn('interleaved_boost')[0].placed
+        self.assertEqual(placed['L1'].rot % 180, 90)
+        self.assertEqual(placed['L2'].rot % 180, 90)
+
+    def test_two_part_branch_to_the_return_is_one_stack_before_the_leg(self):
+        schematic, _ = drawn('buck_damped_input_filter')
+        placed = schematic.placed
+        self.assertAlmostEqual(placed['Rd'].x, placed['Cd'].x, places=3)
+        self.assertLess(placed['Rd'].y, placed['Cd'].y)
+        self.assertLess(placed['Rd'].x, placed['Q1'].x)
+        self.assertGreater(placed['Rd'].x, placed['Cf'].x)
+        # joined by one straight wire down the stack
+        points = {tuple(round(v, 3) for v in pt) for pts in schematic.paths['d'] for pt in pts}
+        self.assertEqual(points, {tuple(round(v, 3) for v in placed['Rd'].port('b')),
+                                  tuple(round(v, 3) for v in placed['Cd'].port('a'))})
+
+    def test_parts_in_line_are_not_taken_for_a_stack(self):
+        from aipe_sketch.synthetic import CIRCUITS as SYNTHETIC
+        placed = Schematic.from_netlist(SYNTHETIC['series_rlc']()).placed
+        self.assertEqual(placed['L1'].rot % 180, 90)                  # still in line
+
+    def test_circuit_without_a_source_is_entered_from_its_interface(self):
+        schematic, card = drawn('t_network')
+        placed = schematic.placed
+        self.assertLess(placed['IN'].x, placed['R1'].x)
+        self.assertEqual(placed['R1'].port('a')[1], placed['IN'].port('t')[1])
+        self.assertTrue(card.acceptable)
+
+    def test_two_interfaces_never_stand_on_one_point(self):
+        placed = drawn('lcl_three_terminals')[0].placed
+        points = [placed[r].port('t') for r in ('IN', 'OUT', 'RET')]
+        self.assertEqual(len(set(points)), 3)
+
+    def test_battery_leads_end_on_the_wires(self):
+        schematic, card = drawn('igbt_buck_battery')
+        self.assertEqual(card.raw['wire_component_collision'], 0)
+        self.assertTrue(card.acceptable)
 
 
 class FlybackTransformer(unittest.TestCase):

@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "name": "Current source with two branches",
+ "components": [
+  {
+   "ref": "I1",
+   "kind": "isource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "I1.p",
+   "R1.a",
+   "R2.a"
+  ],
+  "B": [
+   "R2.b",
+   "L1.a"
+  ],
+  "N": [
+   "I1.n",
+   "R1.b",
+   "L1.b",
+   "GND1.t"
+  ]
+ }
+}

@@ -17,7 +17,7 @@ def specs_offset(kind, port, rot=0):
 
 def lower(plan, netlist):
     repeated_legs = max((len(b.legs) for b in plan.blocks), default=0)
-    seeds, centred, standing = _winding_rows(plan, netlist)
+    seeds, centred, standing, late = _winding_rows(plan, netlist)
     all_mids = {mid for b in plan.blocks for _, _, mid in b.legs}
     rows = dict(ROWS_TALL if repeated_legs > 2 or centred or
                 sum(b.motif == 'bridge' for b in plan.blocks) > 1 else ROWS)
@@ -67,14 +67,25 @@ def lower(plan, netlist):
         return net_rows.get(net, level)
 
     blocks = list(plan.blocks)
-    for ref, (upper, _) in standing.items():
-        # a part that closes a series path is drawn after the part before it
-        # on that path, however early the other midpoint was reached
-        before = next((r for r, _ in netlist.nets[upper] if r != ref), None)
-        own = next(i for i, b in enumerate(blocks) if ref in b.members)
-        prior = next((i for i, b in enumerate(blocks) if before in b.members), own)
+    for members, upper in late.items():
+        # a branch that closes a series path is drawn after the parts before
+        # it on that path, however early the other midpoint was reached
+        own = next(i for i, b in enumerate(blocks) if set(members) <= set(b.members))
+        prior = min((i for i, b in enumerate(blocks) if i != own and any(
+            r in b.members for r, _ in netlist.nets[upper])), default=own)
         if own < prior:
             blocks.insert(prior, blocks.pop(own))
+    stacks = _shunt_stacks(blocks, netlist, plan.return_nets)
+    hung.update(stacks.values())
+    for upper in stacks:
+        # a stack across the rails of a bridge is part of its DC link and is
+        # drawn before the legs
+        own = next(i for i, b in enumerate(blocks) if b.members == (upper,))
+        bridge = next((i for i, b in enumerate(blocks) if b.legs and any(
+            netlist.net_of(hi, p) == blocks[own].incoming
+            for hi, _, _ in b.legs for p in power_ports(netlist.components[hi]))), None)
+        if bridge is not None and bridge < own:
+            blocks.insert(bridge, blocks.pop(own))
     for block in blocks:
         motif = block.motif
         if all(member in hung for member in block.members):
@@ -261,6 +272,21 @@ def lower(plan, netlist):
                     # ... and one that feeds a midpoint from a rail row is
                     # drawn on the middle row, where the leg's tap is
                     level = 'mid'
+                if r in stacks and level == 'dc_pos':
+                    # A two-part branch from the supply row to the return (a
+                    # damping or snubber branch) is one upright stack, like
+                    # the two devices of a leg.
+                    below = stacks[r]
+                    inner = next(iter(nets - {block.incoming}))
+                    flip = _upside_down(netlist, r, None, plan.return_nets, upper=block.incoming)
+                    stack = slot(r, 'high', rot=180 if flip else 0, mirror=flip)
+                    flip = _upside_down(netlist, below, None, plan.return_nets, upper=inner)
+                    stack.items.append(Item(below, 'low', rot=180 if flip else 0, mirror=flip))
+                    locations[below] = stack
+                    slots.append(stack)
+                    continue
+                if r in stacks:
+                    hung.discard(stacks[r])     # no room here: drawn the plain way
                 if r in standing:
                     # The last part of a series path between two midpoints
                     # stands between their two lanes and closes the path.
@@ -349,7 +375,13 @@ def lower(plan, netlist):
             inferred_input = bool(plan.blocks and net == plan.blocks[0].incoming
                                   and plan.blocks[0].motif != 'source')
             is_input = component.attrs.get('direction') == 'input' or component.role == 'source'
-            (inputs if is_input or inferred_input else slots).append(Item(ref, row))
+            column = inputs if is_input or inferred_input else slots
+            # two interfaces never stand on one point: a second one on the
+            # same row moves two steps down, however its net arrives
+            taken = {rows.get(item.row, item.row) for item in column}
+            while rows.get(row, row) in taken:
+                row = rows.get(row, row) + 2
+            column.append(Item(ref, row))
         if inputs:
             groups.insert(0, Group('inputs', 'source', [Slot(*inputs)]))
         if slots:
@@ -501,25 +533,37 @@ def _winding_rows(plan, netlist):
     from .electrical import ROLES
     bridges = [{mid for _, _, mid in b.legs} for b in plan.blocks if len(b.legs) == 2]
     seeds, centred, standing = {}, False, {}
-    closing = {}
-    for block in plan.blocks:
-        # a series path from one midpoint to the other: its last part, the
-        # one that is on a midpoint itself, stands between the two lanes
-        if block.motif != 'series_chain' or len(block.members) != 1:
+    order = {r: i for i, b in enumerate(plan.blocks) for r in b.members}
+    late = {}                       # block members -> net they are drawn after
+    for mids in bridges:
+        # Series parts between the two midpoints.  Those on one midpoint
+        # start the path and lie on the upper lane; those on the other close
+        # it and stand between the lanes.  The closing side is the one with
+        # more such parts, or the one reached later.
+        sides = {mid: [] for mid in mids}
+        for block in plan.blocks:
+            if block.motif != 'series_chain' or len(block.members) != 1:
+                continue
+            ref = block.members[0]
+            part = netlist.components[ref]
+            if len(part.ports) != 2 or part.kind in POLARITY or part.kind in SOURCES:
+                continue
+            nets = [net for net, _ in netlist.ports_of(ref)]
+            for direct, far in (nets, nets[::-1]):
+                if direct in mids and far not in mids and \
+                        _leads_to(netlist, plan, far, next(iter(mids - {direct})), direct, ref):
+                    sides[direct].append((ref, far))
+        first, second = sorted(mids)
+        if not sides[first] or not sides[second]:
             continue
-        ref = block.members[0]
-        part = netlist.components[ref]
-        if len(part.ports) != 2 or part.kind in POLARITY:
-            continue
-        nets = [net for net, _ in netlist.ports_of(ref)]
-        for direct, far in (nets, nets[::-1]):
-            origin = _trace(netlist, plan, far, ref)
-            if origin != far and any({direct, origin} == mids for mids in bridges):
-                closing[frozenset((direct, origin))] = (ref, far, direct, origin)
-    for ref, far, direct, origin in closing.values():
+        rank = lambda mid: (len(sides[mid]), max(order[r] for r, _ in sides[mid]))
+        lower = max(mids, key=rank)
+        upper = next(iter(mids - {lower}))
         centred = True
-        standing[ref] = (far, direct)
-        seeds[origin], seeds[direct] = -2, 2
+        seeds[upper], seeds[lower] = -2, 2
+        for ref, far in sides[lower]:
+            standing[ref] = (far, lower)
+            late[(ref,)] = far
     for block in plan.blocks:
         # a load network slung between the two midpoints, behind a series part
         if block.motif not in ('shunt_branch', 'parallel_block'):
@@ -536,6 +580,8 @@ def _winding_rows(plan, netlist):
                          block.incoming if block.incoming in ends else nets[0])
             for net in nets:
                 seeds[ends[net]] = -2 if net == upper else 2
+            if ends[upper] != upper:
+                late[block.members] = upper
     for ref, component in sorted(netlist.components.items()):
         if component.kind == 'transformer':
             nets = {p: netlist.net_of(ref, p) for p in ('p1', 'p2', 's1', 's2')}
@@ -558,7 +604,36 @@ def _winding_rows(plan, netlist):
                 for port, offset in (('p', -2), ('n', 2)):
                     if port in nets and ends[port] != nets[port]:
                         seeds[nets[port]] = offset
-    return seeds, centred, standing
+    return seeds, centred, standing, late
+
+
+def _leads_to(netlist, plan, start, goal, barred, came_from):
+    """Whether series parts lead from ``start`` to ``goal`` without ``barred``."""
+    from .electrical import CONTROL_PORTS, power_ports
+    seen, queue = {start}, [start]
+    used = {came_from}
+    while queue:
+        net = queue.pop()
+        if net == goal:
+            return True
+        # a node on a return or at a source terminal is a supply node, not a
+        # point on a path between the two midpoints
+        if net in plan.return_nets or any(
+                netlist.components[r].kind in SOURCES for r, _ in netlist.nets[net]):
+            continue
+        for ref, port in netlist.nets[net]:
+            component = netlist.components[ref]
+            ports = power_ports(component)
+            if ref in used or port in CONTROL_PORTS.get(component.kind, ()) \
+                    or len(ports) != 2 or component.kind in POLARITY \
+                    or component.kind in SOURCES or component.kind == 'terminal':
+                continue
+            used.add(ref)
+            other = netlist.net_of(ref, ports[1] if port == ports[0] else ports[0])
+            if other != barred and other not in seen:
+                seen.add(other)
+                queue.append(other)
+    return False
 
 
 def _switch_under_winding(plan, netlist):
@@ -664,3 +739,40 @@ def _winding_tops(netlist, ref, net_rows, returns):
             return second               # the dotted terminal is on the return
         return first
     return top('p1', 'p2'), top('s1', 's2')
+
+
+def _shunt_stacks(blocks, netlist, returns):
+    """{upper part: lower part} of two-part branches from a node to a return.
+
+    The upper part is a series part whose far node holds nothing but the
+    lower part, and the lower part goes straight to a return.
+    """
+    from .electrical import CONTROL_PORTS, power_ports
+    single = {b.members[0]: b for b in blocks if len(b.members) == 1}
+    out = {}
+    for ref, block in single.items():
+        part = netlist.components[ref]
+        if block.motif != 'series_chain' or len(part.ports) != 2 \
+                or part.kind in POLARITY or part.kind in SOURCES:
+            continue
+        nets = {net for net, _ in netlist.ports_of(ref)}
+        if block.incoming not in nets or len(nets) != 2:
+            continue
+        # a branch leaves a node that goes on elsewhere; two parts in line
+        # with nothing else on the node are simply in series
+        if len({r for r, p in netlist.nets[block.incoming]
+                if p not in CONTROL_PORTS.get(netlist.components[r].kind, ())}) < 3:
+            continue
+        inner = next(iter(nets - {block.incoming}))
+        others = [r for r, p in netlist.nets[inner] if r != ref
+                  and p not in CONTROL_PORTS.get(netlist.components[r].kind, ())]
+        if len(others) != 1 or others[0] not in single:
+            continue
+        below = others[0]
+        lower = netlist.components[below]
+        if single[below].motif != 'shunt_branch' or len(power_ports(lower)) != 2 \
+                or lower.kind in POLARITY or lower.kind in SOURCES:
+            continue
+        if {net for net, _ in netlist.ports_of(below)} - {inner} <= set(returns):
+            out[ref] = below
+    return out

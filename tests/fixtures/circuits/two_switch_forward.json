@@ -1,0 +1,126 @@
+{
+ "version": 1,
+ "name": "Two-switch forward",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "T1",
+   "kind": "transformer"
+  },
+  {
+   "ref": "D3",
+   "kind": "diode"
+  },
+  {
+   "ref": "D4",
+   "kind": "diode"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "GND2",
+   "kind": "gnd"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "C1.a",
+   "Q1.d",
+   "D2.k"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "Q2.s",
+   "D1.a",
+   "GND1.t"
+  ],
+  "A": [
+   "Q1.s",
+   "T1.p1",
+   "D1.k"
+  ],
+  "B": [
+   "Q2.d",
+   "T1.p2",
+   "D2.a"
+  ],
+  "s": [
+   "T1.s1",
+   "D3.a"
+  ],
+  "x": [
+   "D3.k",
+   "D4.k",
+   "L1.a"
+  ],
+  "O": [
+   "L1.b",
+   "C2.a",
+   "R1.a"
+  ],
+  "N2": [
+   "T1.s2",
+   "D4.a",
+   "C2.b",
+   "R1.b",
+   "GND2.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ]
+ }
+}

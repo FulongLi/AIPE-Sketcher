@@ -1,0 +1,38 @@
+{
+ "version": 1,
+ "name": "Half-wave rectifier with RC",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "D1.a"
+  ],
+  "B": [
+   "D1.k",
+   "R1.a",
+   "C1.a"
+  ],
+  "N": [
+   "V1.n",
+   "R1.b",
+   "C1.b"
+  ]
+ }
+}

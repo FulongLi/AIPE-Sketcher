@@ -139,6 +139,23 @@ def graph_analysis(netlist):
                     return True
         return False
 
+    def fed_tap(mid, top, bottom):
+        """A tap that is a source terminal is a leg's tap only when the
+        source's other terminal leads to the midpoint of a device leg on
+        the same rails (a voltage doubler)."""
+        mids = {leg.mid for leg in found if (leg.top_net, leg.bottom_net) == (top, bottom)}
+        for r in sources:
+            nets = [net for net, _ in n.ports_of(r)]
+            if mid in nets and len(nets) == 2:
+                other = nets[1] if nets[0] == mid else nets[0]
+                if series_end(other, {r}) in mids:
+                    return True
+        return False
+
+    source_nets = {net for r in sources for net, _ in n.ports_of(r)}
+    split_links = _passive_legs(n, {(leg.top_net, leg.bottom_net) for leg in legs},
+                                sources, source_nets, fed_tap, set())
+
     families = []
     for family in find_bridges(legs):
         alike = {}
@@ -158,7 +175,9 @@ def graph_analysis(netlist):
         pair = {leg.top_net, leg.bottom_net}
         support = any(set(net for net, p in n.ports_of(r)) == pair
                       and (r in sources or c.kind in ('cap', 'cap_pol', 'res'))
-                      for r, c in n.components.items())
+                      for r, c in n.components.items()) or any(
+            (link.top_net, link.bottom_net) == (leg.top_net, leg.bottom_net)
+            for link in split_links)        # a split DC link across the rails
         source_pair = any({net for net, p in n.ports_of(r)} == pair for r in sources)
         mixed_reverse = (n.components[leg.high].kind == 'diode' and
                          n.components[leg.low].kind != 'diode')
@@ -180,7 +199,7 @@ def graph_analysis(netlist):
     for family in bridges:
         rails.setdefault((family[0].top_net, family[0].bottom_net), family)
     passive = {}
-    for leg in _passive_legs(n, set(rails), sources, returns, occupied):
+    for leg in _passive_legs(n, set(rails), sources, source_nets, fed_tap, occupied):
         passive.setdefault((leg.top_net, leg.bottom_net), []).append(leg)
     for pair, members in sorted(passive.items()):
         if pair in rails:
@@ -400,14 +419,15 @@ def auto_plan(netlist, analysis=None):
 _PASSIVE_KINDS = {'res': 'res', 'cap': 'cap', 'cap_pol': 'cap', 'ind': 'ind', 'ind_core': 'ind'}
 
 
-def _passive_legs(n, rails, sources, returns, taken):
+def _passive_legs(n, rails, sources, source_nets, fed_tap, taken):
     """Two like passives in series across a rail pair, tapped between them.
 
     A split DC link, the capacitor leg of a half-bridge resonant converter
     and the arms of a measuring bridge are drawn as legs: one part above the
     other, the tap between them.  The rail pair must be known already, from a
     leg of devices or from the two terminals of a source; the tap must have
-    a third connection, or the two parts are merely in series.
+    a third connection, or the two parts are merely in series.  The tap is
+    never a reference node and, but for ``fed_tap``, never a source terminal.
     """
     rails = set(rails)
     for r in sorted(sources):
@@ -425,7 +445,11 @@ def _passive_legs(n, rails, sources, returns, taken):
             if len(ends) != 2 or top not in ends or ends[0] == ends[1]:
                 continue
             mid = ends[1] if ends[0] == top else ends[0]
-            if mid in (top, bottom) or mid in returns:
+            if mid in (top, bottom):
+                continue
+            if any(is_reference(n.components[r]) for r, _ in n.nets[mid]):
+                continue
+            if mid in source_nets and not fed_tap(mid, top, bottom):
                 continue
             members = {r for r, p in n.nets[mid]
                        if p not in CONTROL_PORTS.get(n.components[r].kind, ())}

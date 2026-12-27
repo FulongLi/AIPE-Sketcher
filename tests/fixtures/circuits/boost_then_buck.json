@@ -1,0 +1,103 @@
+{
+ "version": 1,
+ "name": "Boost followed by buck",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "L2",
+   "kind": "ind"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "L1.a"
+  ],
+  "S1": [
+   "L1.b",
+   "Q1.d",
+   "D1.a"
+  ],
+  "BUS": [
+   "D1.k",
+   "C1.a",
+   "Q2.d"
+  ],
+  "S2": [
+   "Q2.s",
+   "D2.k",
+   "L2.a"
+  ],
+  "OUT": [
+   "L2.b",
+   "C2.a",
+   "R1.a"
+  ],
+  "N": [
+   "V1.n",
+   "Q1.s",
+   "C1.b",
+   "D2.a",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ]
+ }
+}

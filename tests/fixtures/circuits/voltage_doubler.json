@@ -1,0 +1,52 @@
+{
+ "version": 1,
+ "name": "Voltage doubler",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "D1.a",
+   "D2.k"
+  ],
+  "B": [
+   "V1.n",
+   "C1.b",
+   "C2.a"
+  ],
+  "P": [
+   "D1.k",
+   "C1.a",
+   "R1.a"
+  ],
+  "M": [
+   "D2.a",
+   "C2.b",
+   "R1.b"
+  ]
+ }
+}

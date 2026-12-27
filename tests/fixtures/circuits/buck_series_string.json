@@ -1,0 +1,76 @@
+{
+ "version": 1,
+ "name": "Buck with series string",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "R3",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "Q1.d"
+  ],
+  "SW": [
+   "Q1.s",
+   "D1.k",
+   "L1.a"
+  ],
+  "OUT": [
+   "L1.b",
+   "R1.a"
+  ],
+  "x": [
+   "R1.b",
+   "R2.a"
+  ],
+  "y": [
+   "R2.b",
+   "R3.a"
+  ],
+  "N": [
+   "V1.n",
+   "D1.a",
+   "R3.b",
+   "GND1.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}

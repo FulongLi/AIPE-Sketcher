@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "name": "Two-mesh resistive circuit",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "R3",
+   "kind": "res"
+  },
+  {
+   "ref": "R4",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "R1.a"
+  ],
+  "B": [
+   "R1.b",
+   "R2.a",
+   "R3.a"
+  ],
+  "C": [
+   "R3.b",
+   "R4.a"
+  ],
+  "N": [
+   "V1.n",
+   "R2.b",
+   "R4.b",
+   "GND1.t"
+  ]
+ }
+}

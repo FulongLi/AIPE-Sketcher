@@ -1,0 +1,115 @@
+{
+ "version": 1,
+ "name": "Series resonant full bridge",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q3",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q4",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Lr",
+   "kind": "ind"
+  },
+  {
+   "ref": "Cr",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G3",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G4",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "C1.a",
+   "Q1.d",
+   "Q3.d"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "Q2.s",
+   "Q4.s",
+   "GND1.t"
+  ],
+  "A": [
+   "Q1.s",
+   "Q2.d",
+   "Lr.a"
+  ],
+  "x": [
+   "Lr.b",
+   "Cr.a"
+  ],
+  "y": [
+   "Cr.b",
+   "R1.a"
+  ],
+  "B": [
+   "Q3.s",
+   "Q4.d",
+   "R1.b"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ],
+  "g3": [
+   "Q3.g",
+   "G3.t"
+  ],
+  "g4": [
+   "Q4.g",
+   "G4.t"
+  ]
+ }
+}

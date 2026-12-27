@@ -94,20 +94,24 @@ crossing; it never lies along, touches the end of or ends on a wire of another
 net.
 
 The second pass decides nothing about correctness. Its result goes through
-`validate.check` like every other drawing, a net it cannot route is left as it
-was for that check to refuse, and a rerouted net that only reaches its
-terminals by a detour, or hard against another wire, makes the layout not
-acceptable (`layout.faults` names it, `layout.rerouted_nets` lists every net
-the pass placed). No reference circuit needs the second pass.
+`validate.check` like every other drawing, and a net it cannot route is left
+as it was for that check to refuse. Nor does it make a drawing good: a net it
+placed was placed by a search, not by a layout rule, so any such net makes the
+layout not acceptable (`layout.not_acceptable_because` says so,
+`layout.rerouted_nets` lists the nets). No reference circuit needs the second
+pass. Its use is that a circuit the rules cannot place is still drawn right
+when the caller forces the layout, instead of not at all.
 
 ## Regression coverage
 
 Seven reference converters and seven synthetic circuits exercise the default
-path, and 30 further circuits in `tests/fixtures/circuits` (flyback, forward,
-SEPIC, Cuk, bridge and three-phase rectifiers, PFC, interleaved boost,
-full-bridge LLC, inverters with filters and loads, passive networks) exercise
-the rules for circuits beyond the reference shapes
-(`tests/test_general_layout.py`). Tests also rename every component and net, reverse insertion order,
+path, and 64 further circuits in `tests/fixtures/circuits` (flyback, forward,
+SEPIC, Cuk, Zeta, bridge and three-phase rectifiers, PFC stages, interleaved
+converters, LLC, CLLC and LCC resonant converters, isolated full and half
+bridges, inverters with filters and loads, passive networks) exercise the
+rules for circuits beyond the reference shapes
+(`tests/test_general_layout.py`). 58 are drawn by the rules alone; 6 are kept
+as known limits and must be reported as not acceptable. Tests also rename every component and net, reverse insertion order,
 verify isolated net partitions, compare manual connectivity, and inject shorts.
 [Regression results](auto-planning-results.md) record automatic/manual
 scores and validity. A passing score is not a proof that every arbitrary graph
@@ -119,12 +123,14 @@ will have an acceptable layout; the renderer rejects invalid candidates.
   simulation. Multi-source, cyclic and disconnected graphs may have ambiguous
   ordering; deterministic tie-breaking is reported in plan diagnostics.
 * The current bridge grammar recognises two-device legs. Arbitrary multilevel
-  stacks (a three-level NPC leg), snubbers across a switch, and overlapping
-  motifs need additional grammar rules. Such circuits are drawn with the
-  second routing pass, electrically right, and reported as not acceptable
-  when their wires take detours; `tests/fixtures/circuits` keeps the NPC leg
-  as a known limit, and a Wheatstone bridge that is drawn right but not as
-  the textbook diamond.
+  stacks (a three-level NPC leg, a flying-capacitor leg), a delta load,
+  shunt branches from parallel lanes to a common star point, several
+  converters on one supply, snubbers across a switch, and overlapping motifs
+  need additional grammar rules. Such circuits are drawn with the second
+  routing pass, electrically right, and reported as not acceptable;
+  `tests/fixtures/circuits` keeps six of them as known limits.
+  [layout-rules.md](layout-rules.md#how-far-the-rules-reach) says how far
+  the rules have been tried.
 * Twelve candidates explore small adjacent/bridge spacing and shunt-position
   changes. They do not exhaust group permutations, routing corridors or every
   symmetric orientation. Some candidates may be identical for a simple graph.

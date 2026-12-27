@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "name": "Pi filter",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "C1.a",
+   "L1.a"
+  ],
+  "B": [
+   "L1.b",
+   "C2.a",
+   "R1.a"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ]
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "name": "Three-phase inverter with delta load",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "Q1",
+   "kind": "igbt"
+  },
+  {
+   "ref": "Q2",
+   "kind": "igbt"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "Q3",
+   "kind": "igbt"
+  },
+  {
+   "ref": "Q4",
+   "kind": "igbt"
+  },
+  {
+   "ref": "G3",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G4",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "Q5",
+   "kind": "igbt"
+  },
+  {
+   "ref": "Q6",
+   "kind": "igbt"
+  },
+  {
+   "ref": "G5",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G6",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "Rab",
+   "kind": "res"
+  },
+  {
+   "ref": "Rbc",
+   "kind": "res"
+  },
+  {
+   "ref": "Rca",
+   "kind": "res"
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "C1.a",
+   "Q1.c",
+   "Q3.c",
+   "Q5.c"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "GND1.t",
+   "Q2.e",
+   "Q4.e",
+   "Q6.e"
+  ],
+  "ma": [
+   "Q1.e",
+   "Q2.c",
+   "Rab.a",
+   "Rca.b"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ],
+  "mb": [
+   "Q3.e",
+   "Q4.c",
+   "Rab.b",
+   "Rbc.a"
+  ],
+  "g3": [
+   "Q3.g",
+   "G3.t"
+  ],
+  "g4": [
+   "Q4.g",
+   "G4.t"
+  ],
+  "mc": [
+   "Q5.e",
+   "Q6.c",
+   "Rbc.b",
+   "Rca.a"
+  ],
+  "g5": [
+   "Q5.g",
+   "G5.t"
+  ],
+  "g6": [
+   "Q6.g",
+   "G6.t"
+  ]
+ }
+}

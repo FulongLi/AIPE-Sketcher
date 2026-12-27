@@ -77,7 +77,12 @@ class Schematic:
                 part.label, part.sub, part.italic = style.label, style.sub, style.italic
 
         regularity = placement.check_regularity(self.placed, self.classes)
-        if regularity:
+        # A hand-made plan that breaks a repeated structure is a mistake in
+        # the plan.  The automatic plan may meet a circuit whose symmetry no
+        # conventional drawing shows (the three arms of a T network are
+        # equivalent, and two of them are still drawn in line and one
+        # upright); the scorer reports it, and the drawing goes on.
+        if regularity and getattr(plan, 'semantic', None) is None:
             raise ValueError('placement breaks a repeated structure:\n  ' +
                              '\n  '.join(regularity))
 

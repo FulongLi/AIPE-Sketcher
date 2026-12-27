@@ -85,16 +85,39 @@ pinned by a test in `tests/test_general_layout.py`.
 | a transformer winding with one terminal on the series path and one on a return | the path terminal is drawn on top. The symbol is turned over, or drawn with the dot of its secondary at the lower end, so the dots stay with `p1` and `s1` (a flyback) |
 | one switch closing a primary winding to the return | it hangs straight under the winding, in the transformer's column |
 | a clamp across a switched primary: a diode from the switched node into a network that returns to the supply end of the winding | the network stands beside the winding, between the supply row and the row of the winding's foot; the diode stands under the part nearest the winding and reaches the switched node between the winding and the switch |
+| several sources that are not equivalent | the first one named is the input; any other (a battery being charged, a second DC bus) is drawn where a load would be, and keeps its own name |
+| two like passives in series across a known rail pair, tapped between them (a split DC link, the capacitor leg of a half-bridge converter, the arms of a measuring bridge) | a leg of the bridge on those rails; two such legs across a source are a bridge of their own. One alone is a divider. The tap is never a reference node, and a source terminal only when the source's other terminal leads to another leg (a voltage doubler) |
+| unlike legs on the same rails (a diode over a switch, a switch over a diode) | one bridge only when a branch joins their midpoints (a two-switch forward converter); otherwise two stages (a boost followed by a buck) |
+| a bridge reached through one of its midpoints | drawn after the series path into its other midpoint (the secondary side of a CLLC converter) |
+| a series part that feeds a midpoint from a rail row | drawn on the middle row, where the leg's tap is |
+| series parts and branches between the two midpoints of a bridge (an LCL filter and its load, a resonant tank) | the parts on the midpoint where the path starts lie on the upper lane; every part on the other midpoint stands between the two lanes, in the order of the path |
+| a two-part branch from the supply row to the return (a damping branch) | one upright stack, like the devices of a leg; across the rails of a bridge it is drawn with the DC link, before the legs |
+| a circuit without a source | entered from the net that leads to its interface; two interfaces never stand on one point |
 | an upright part whose upper terminal as drawn belongs on the lower net | turned upside down about its own vertical axis (a diode with its cathode on the return) |
 | three or more parts in parallel | every label on the right of its part, and the next part keeps clear of it |
 
-When these rules do not place a circuit cleanly, the second routing pass
-(see [architecture.md](architecture.md)) leads the conflicting nets round the
-other wires. The drawing is then electrically right, but a net that takes a
-detour, with two or more bends in one wire or more than one and a half times
-the direct distance, or that runs less than one grid step beside another net,
-makes the layout **not acceptable**: `layout.faults` says which net, and the
-drawing is written only with `--force-layout`.
+When these rules do not place a circuit, the second routing pass (see
+[architecture.md](architecture.md)) leads the conflicting nets round the
+other wires. The drawing is then electrically right, and the read-back proves
+it, but those nets were placed by a search and not by a rule, and on the
+circuits tried such drawings read poorly more often than well. So any net the
+second pass had to place makes the layout **not acceptable**:
+`layout.not_acceptable_because` says so, `layout.rerouted_nets` and
+`layout.faults` name the nets, and the drawing is written only with
+`--force-layout`.
+
+### How far the rules reach
+
+The rules were written against one set of circuits and then tried, twice, on
+sets that had not been looked at before (18 and 16 everyday converters and
+networks). Each time about half were acceptable at the first attempt; the
+others were refused as above, and none was drawn wrongly. The rules those
+failures called for were then added. `tests/fixtures/circuits` holds all 64
+circuits: 58 are drawn by the rules alone, 6 are kept as known limits (a
+three-level NPC leg, a flying-capacitor leg, an inverter with a delta load,
+an inverter with an LC filter to a star point, two bucks on one supply, a
+three-terminal filter without a reference). Expect a circuit of a kind not
+tried yet to have a fair chance of being refused, with the reason.
 
 ## Main power path
 

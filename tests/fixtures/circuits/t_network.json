@@ -1,0 +1,61 @@
+{
+ "version": 1,
+ "name": "T network",
+ "components": [
+  {
+   "ref": "IN",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "IN"
+   }
+  },
+  {
+   "ref": "OUT",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "OUT"
+   }
+  },
+  {
+   "ref": "COM",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "COM"
+   }
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "R3",
+   "kind": "res"
+  }
+ ],
+ "nets": {
+  "i": [
+   "IN.t",
+   "R1.a"
+  ],
+  "m": [
+   "R1.b",
+   "R2.a",
+   "R3.a"
+  ],
+  "o": [
+   "R2.b",
+   "OUT.t"
+  ],
+  "c": [
+   "R3.b",
+   "COM.t"
+  ]
+ }
+}

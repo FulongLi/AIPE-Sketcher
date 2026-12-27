@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "name": "Current source network",
+ "components": [
+  {
+   "ref": "I1",
+   "kind": "isource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "I1.p",
+   "R1.a",
+   "L1.a",
+   "C1.a"
+  ],
+  "B": [
+   "C1.b",
+   "R2.a"
+  ],
+  "N": [
+   "I1.n",
+   "R1.b",
+   "L1.b",
+   "R2.b",
+   "GND1.t"
+  ]
+ }
+}
