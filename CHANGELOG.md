@@ -28,7 +28,10 @@ which a test keeps in step.
   paths, leads returns and links at right angles and places signs and
   names. The drawing is read back from its SVG as geometry and written
   only if every drawn arrow has exactly the source, sinks and signs
-  described. The narrow edition runs a long path top to bottom. Four
+  described. A layout score with a floor keeps a faithful but sprawling
+  drawing from being written. The narrow edition runs a long path top to
+  bottom and holds main text to 11 px. Kinds: block, summing point, gain,
+  limiter. Five
   examples (`examples --diagram block`). The conventions are those of the
   block kit of AIPE Academy; placement, routing and read-back are new.
 - `examples --list` now also lists the examples of other kinds, each row

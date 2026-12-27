@@ -47,8 +47,8 @@ class Description(unittest.TestCase):
         blocks, signals = LOOP['blocks'], LOOP['signals']
         cases = [
             (dict(blocks=blocks + [{'name': 'C'}]), "block 'C': the name is used twice"),
-            (dict(blocks=blocks + [{'name': 'X', 'kind': 'gain'}]),
-             "block 'X': kind must be \"block\" or \"sum\""),
+            (dict(blocks=blocks + [{'name': 'X', 'kind': 'delay'}]),
+             "block 'X': kind must be one of block, sum, gain, limiter"),
             (dict(blocks=blocks + [{'name': 'X'}]), "block 'X': drives no signal"),
             (dict(blocks=blocks + [{'name': 'X', 'x': 3}]), "unknown field(s) ['x']"),
             (dict(signals=signals + [{'name': 'z', 'from': 'G', 'to': [N]}]),
@@ -108,7 +108,7 @@ class Placement(unittest.TestCase):
     def test_all_blocks_have_one_height(self):
         for name, document in block.examples().items():
             _, layout, _ = drawn(document)
-            self.assertEqual(len({n.hh for n in layout.nodes.values() if n.kind == 'block'}), 1,
+            self.assertEqual(len({n.hh for n in layout.nodes.values() if n.kind != 'sum'}), 1,
                              name)
 
     def test_two_paths_lie_on_two_lines_with_the_links_between(self):
@@ -117,6 +117,45 @@ class Placement(unittest.TestCase):
         d, q = layout.nodes['sum_d'].y, layout.nodes['sum_q'].y
         for name in ('wl_d', 'wl_q'):
             self.assertTrue(d < layout.nodes[name].y < q)
+
+    def test_an_element_on_no_forward_path_stands_beside_what_it_connects(self):
+        import json
+        with open(os.path.join(ROOT, 'tests', 'fixtures', 'diagrams',
+                               'block_anti_windup.json'), encoding='utf-8') as fh:
+            _, layout, _ = drawn(json.load(fh))
+        self.assertEqual(layout.vias, ['s3', 'Kt'])              # a summing point among them
+        row = layout.nodes['I'].y
+        for name in ('s3', 'Kt'):
+            node = layout.nodes[name]
+            self.assertTrue(layout.nodes['s2'].x <= node.x <= layout.nodes['sat'].x + 6, name)
+            self.assertLess(node.y - row, 16, name)              # in the lane just below
+
+    def test_the_upper_of_two_paths_returns_above_itself(self):
+        _, layout, _ = drawn(block.examples()['block_dq_current_control'])
+        heads = {(h['to'], h['sign']): h for h in layout.heads}
+        self.assertEqual(heads[('sum_d', '\u2212')]['dir'], (0, 1))      # from above, downwards
+        self.assertEqual(heads[('sum_q', '\u2212')]['dir'], (0, -1))     # from below, upwards
+        top = layout.nodes['sum_d'].y
+        d_return = [p for route in layout.paths[4] for p in route]
+        self.assertLess(min(y for _, y in d_return), top - 2)
+
+    def test_gain_and_limiter_are_drawn_as_their_own_shapes(self):
+        model, layout, svg = drawn(block.examples()['block_limiter_and_gain'])
+        ids = canvas.by_id(canvas.parse(svg))
+        self.assertEqual(len(canvas.points_of(ids['block-4'])), 3)          # a triangle
+        tip = canvas.points_of(ids['block-4'])[2]
+        self.assertLess(tip[0], canvas.points_of(ids['block-4'])[0][0])     # pointing back
+        self.assertEqual(block_check.read_back(model, svg)[0], [])
+        self.assertIn("block 'k': a gain takes one signal, this one 2", '\n'.join(block.check({
+            'version': 1, 'diagram': 'block',
+            'blocks': [{'name': 'k', 'kind': 'gain'}],
+            'signals': [{'from': None, 'to': ['k']}, {'from': None, 'to': ['k']},
+                        {'from': 'k', 'to': [None]}]})[1]))
+
+    def test_ports_are_part_of_the_form_and_refused_in_this_version(self):
+        text = problems_of(signals=LOOP['signals'][:4] + [
+            {'from': {'block': 'H', 'port': 'q'}, 'to': [{'block': 's', 'sign': '-'}]}])
+        self.assertIn('names a port; ports of a block are not drawn in this version', text)
 
     def test_names_are_clear_of_blocks_lines_and_each_other(self):
         for name, document in block.examples().items():
@@ -236,13 +275,49 @@ class Editions(TempDir):
         status, report = run_json('render', path, '-o', self.dir, '--narrow')
         self.assertEqual(status, 0)
         self.assertEqual(report['narrow']['flow'], 'top to bottom')
-        self.assertGreaterEqual(report['narrow']['text_px'], 9.0)
+        self.assertGreaterEqual(report['narrow']['text_px'], 11.0)
         self.assertEqual(report['read_back']['status'], 'passed')
         model, layout, svg = drawn(block.examples()['block_cascaded_speed_current'],
                                    downwards=True)
         ys = [layout.nodes[n].y for n in layout.chains[0]]
         self.assertEqual(ys, sorted(ys))
         self.assertEqual(block_check.read_back(model, svg)[0], [])
+
+    def test_layout_score_is_reported_and_a_poor_layout_is_not_written(self):
+        from unittest import mock
+        path = self.write('b.json', LOOP)
+        _, report = run_json('render', path, '-o', self.dir)
+        layout = report['layout']
+        self.assertEqual(layout['overall_score'], 100)
+        self.assertEqual(set(layout['measured']), {'wire_to_forward_path', 'bends_per_arrow',
+                                                   'crossings', 'empty_share'})
+        total, parts, reasons = block.score({'wire_to_forward_path': 5.2, 'bends_per_arrow': 0.9,
+                                             'crossings': 3, 'empty_share': 0.7})
+        self.assertLess(total, block.SCORE_FLOOR)
+        self.assertIn('its arrows are 5.2 times as long as its forward paths', reasons[0])
+        self.assertIn('3 arrow(s) cross', reasons[0])
+        with mock.patch.object(block.Layout, 'measure', return_value={
+                'wire_to_forward_path': 5.2, 'bends_per_arrow': 0.9, 'crossings': 3,
+                'empty_share': 0.7}):
+            status, report = run_json('render', path, '-o', self.dir, '--name', 'poor')
+            self.assertEqual(status, 1)
+            self.assertFalse(report['layout']['acceptable'])
+            self.assertEqual(report['read_back']['status'], 'passed')
+            self.assertNotIn('poor.svg', os.listdir(self.dir))
+            status, report = run_json('render', path, '-o', self.dir, '--name', 'poor',
+                                      '--force-layout')
+            self.assertEqual(status, 0)
+            self.assertTrue(report['layout']['forced'])
+
+    def test_narrow_text_is_at_least_eleven_pixels_or_the_edition_is_refused(self):
+        for name, document in block.examples().items():
+            path = self.write(name + '.json', document)
+            status, report = run_json('render', path, '-o', self.dir, '--narrow')
+            self.assertEqual(status, 0, name)
+            self.assertGreaterEqual(report['narrow']['text_px'], 10.95, name)
+        status, report = run_json('render', path, '-o', self.dir, '--width-px', '120')
+        self.assertEqual(status, 1)
+        self.assertRegex(report['error'], 'under 11 px|no free place')
 
     def test_a_short_path_stays_left_to_right(self):
         path = self.write('b.json', LOOP)
@@ -274,7 +349,7 @@ class Editions(TempDir):
 class TrackedBlockDrawings(unittest.TestCase):
     def test_every_example_reads_back_and_matches_its_tracked_drawing(self):
         examples = block.examples()
-        self.assertEqual(len(examples), 4)
+        self.assertEqual(len(examples), 5)
         for name, document in examples.items():
             with self.subTest(name):
                 model, _, svg = drawn(document)

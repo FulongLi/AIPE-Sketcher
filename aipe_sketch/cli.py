@@ -281,7 +281,11 @@ def _human_diagram(report):
         lines += [f'  - {f}' for f in report['read_back']['faults']]
     layout = report.get('layout')
     if layout:
-        lines.append('layout:      ' + ('acceptable' if layout['acceptable'] else 'NOT acceptable'))
+        lines.append('layout:      ' + ('acceptable' if layout['acceptable'] else
+                                        'NOT acceptable (forced)' if layout.get('forced')
+                                        else 'NOT acceptable')
+                     + (f', score {layout["overall_score"]}/100'
+                        if 'overall_score' in layout else ''))
         if layout.get('not_acceptable_because'):
             lines.append('  because: ' + '; '.join(layout['not_acceptable_because']))
     elif report.get('error'):
