@@ -10,7 +10,8 @@
   },
   {
    "name": "dc",
-   "label": "DC link"
+   "label": "DC link",
+   "kind": "dc"
   }
  ],
  "elements": [

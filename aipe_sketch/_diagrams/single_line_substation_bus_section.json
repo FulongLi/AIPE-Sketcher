@@ -69,7 +69,8 @@
    "kind": "breaker",
    "in": "Tie",
    "side": "A",
-   "label": "bus tie"
+   "label": "bus tie",
+   "state": "open"
   },
   {
    "name": "FA",

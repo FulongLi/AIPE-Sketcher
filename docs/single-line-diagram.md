@@ -38,7 +38,9 @@ Every symbol is this project's own drawing, of plain strokes, circles and
 letters, in common usage: generator and motor (a circle with G or M and a
 tilde), transformer (two circles), line (a plain line), series impedance
 (a slim rectangle), converter (a square with a diagonal and the supply on
-each side), breaker (a small square), disconnector (a blade), load (an
+each side), breaker (a small square, filled when closed and hollow when open),
+disconnector (a blade across its gap when closed, swung aside when open),
+relay (a small circle on the line), load (an
 arrow), feeding network (a hatched square), battery (cell plates), PV (a
 rectangle with a notch). Most are adapted from the single-line symbols of
 AIPE Academy's schematic kit (MIT, same owner), which are that
@@ -57,15 +59,19 @@ two transformers in parallel, a microgrid with a DC link, a bus fed from
 two sides, a motor control centre, a series reactor with switchgear on
 both sides, two separate islands, a five-bus mesh, an HVDC link, a wind
 farm collector). They are kept in `tests/fixtures/diagrams`. All twelve
-were drawn and read back at the first attempt. Looking at them, none was
+were drawn and read back at the first attempt. (Buses were given a kind
+afterwards: three tries had their DC bus declared, and one, a battery
+straight at an AC collector bus, is now refused at validation, as it
+should be; its test expects that refusal.) Looking at them, none was
 wrong; the five-bus mesh is correct but small and its ring lines take
-long ways round. In the narrow edition twelve of the sixteen (tries and examples) fit a
-390 px column; four are refused as too wide (the five-bus mesh, the wind
-farm collector, and the examples of the DC plant and the substation with
-a bus section).
+long ways round. In the narrow edition twelve of the fifteen that draw fit a 390 px
+column; three are refused as too wide (the five-bus mesh, and the
+examples of the DC plant and the substation with a bus section).
 
-Not drawn: three-winding transformers, winding connections, instrument
-transformers, earthing switches, fuses, capacitor banks, double busbars
-drawn as one section with couplers, lines drawn between bars side by side.
+Not drawn, and refused by name where there is one: three-winding
+transformers, bus couplers, instrument transformers, earthing switches,
+fuses, capacitor banks, shunt reactors, surge arresters. Also not drawn:
+winding connections, trip lines from a relay to its breaker, double
+busbars, lines drawn between bars side by side. Rings are drawn.
 A bus fed from two networks puts the second network's bus at the bottom,
 which is faithful but not how one would draw it by hand.

@@ -25,16 +25,17 @@ connectivity equals the description.
 }
 ```
 
-A bus has `name` (unique), optional `label` (default the name) and `note`
-(a second, smaller line: a voltage, "slack").
+A bus has `name` (unique), optional `label` (default the name), `note`
+(a second, smaller line: a voltage, "slack") and `kind`: `"ac"` (the
+default) or `"dc"`. Every bus an element names must be declared.
 
 An element has `name` (unique among buses and elements), `kind`, and:
 
 | Kinds | Connection | Meaning |
 | --- | --- | --- |
-| `grid`, `generator`, `motor`, `load`, `battery`, `pv` | `"at": bus` | Stands at one bus. `grid` is the network that feeds the diagram |
-| `line`, `transformer`, `converter`, `impedance` | `"between": [bus, bus]` | Lies between two different buses. A `converter` may give `"supply": ["3~", "="]`, the kind of supply on each side in the order of `between` (`=`, `~` or `3~`) |
-| `breaker`, `disconnector` | `"in": element`, `"side": bus` | A device in the branch of that element, on the side of that bus (`side` may be left out for an element at one bus). Several devices on one side are listed from the bus towards the element |
+| `grid`, `generator`, `motor`, `load`, `battery`, `pv` | `"at": bus` | Stands at one bus. `grid` is the network that feeds the diagram. `grid`, `generator` and `motor` stand at an AC bus, `battery` and `pv` at a DC bus, a `load` at either |
+| `line`, `transformer`, `converter`, `impedance` | `"between": [bus, bus]` | Lies between two different buses. Only a `converter` joins an AC and a DC bus; a `transformer` joins two AC buses. A converter shows the supply on each side from the kinds of its buses; `"supply": ["3~", "="]` (in the order of `between`; `=`, `~` or `3~`) says it more exactly and must agree with them |
+| `breaker`, `disconnector`, `relay` | `"in": element`, `"side": bus` | A device in the branch of that element, on the side of that bus (`side` is left out for an element at one bus: the breaker of a generator or a load). Several devices on one side are listed from the bus towards the element. A `breaker` or `disconnector` has `"state": "closed"` (the default) or `"open"`. A `relay` is a small circle on the line, named by its label (`"I>"`); no trip lines are drawn |
 
 `label` (default the name; a device has none unless given) and `note` (a
 second line: a rating) are drawn beside the symbol. `G_1` is G with
@@ -55,6 +56,16 @@ that closes a ring is led round the others at right angles and ends on its
 second bar. Labels stand to the right of their symbol, a bus's label at the
 right end of its bar.
 
+A breaker is drawn filled when closed and hollow when open; a
+disconnector with its blade across the gap when closed and swung aside
+when open. The connectivity is that of the drawn conductors whatever the
+state: an open breaker still joins its two neighbours in the drawing.
+
+Not yet drawn, and refused by name: `transformer_3w`, `bus_coupler`,
+`fuse`, `ct`, `vt`, `earthing_switch`, `capacitor`, `reactor`,
+`surge_arrester`. Two bus sections with a tie are two buses with an
+`impedance` or a `line` and its breaker between them.
+
 ## What the engine refuses, and says why
 
 - A ring branch that cannot be led to its bus without running along
@@ -70,7 +81,9 @@ terminals of the symbols (the outer end of each lead a symbol draws). A
 line joins what its two ends touch. With every busbar as one node, the
 nodes of the drawing must be exactly those of the description: the same
 ends on each busbar, the same pairs joined between the symbols of a
-branch, with each two-ended symbol the right way round. Also: no line ends
+branch, with each two-ended symbol the right way round. Every breaker
+and disconnector must show the state described, read from its symbol.
+Also: no line ends
 in the open or on another line, crosses or lies on a bar, passes through
 a symbol or joins two bars directly; every label stands nearest its
 symbol. If any of this fails, no SVG is written.

@@ -57,7 +57,7 @@ class Description(unittest.TestCase):
     def test_problems_name_the_part_and_the_rule(self):
         elements = FEEDER['elements']
         cases = [
-            ([{'name': 'X', 'kind': 'fuse', 'at': 'B1'}], "element 'X': unknown kind 'fuse'"),
+            ([{'name': 'X', 'kind': 'widget', 'at': 'B1'}], "element 'X': unknown kind 'widget'"),
             ([{'name': 'X', 'kind': 'load', 'at': 'B9'}],
              "element 'X': a load stands at one bus; \"at\" names 'B9', which is not a bus"),
             ([{'name': 'X', 'kind': 'line', 'between': ['B1', 'B1']}],
@@ -75,6 +75,35 @@ class Description(unittest.TestCase):
             with self.subTest(sentence):
                 self.assertIn(sentence, problems_of(elements=elements + extra))
         self.assertIn("unknown field(s) ['where']", problems_of(where='top'))
+
+    def test_bus_kinds_say_what_may_stand_where(self):
+        buses = [{'name': 'B1'}, {'name': 'B2', 'kind': 'dc'}]
+        cases = [
+            ([{'name': 'L', 'kind': 'line', 'between': ['B1', 'B2']}],
+             "a line cannot lie between 'B1' (AC) and 'B2' (DC); only a converter joins"),
+            ([{'name': 'P', 'kind': 'pv', 'at': 'B1'}], "a pv stands at a DC bus; 'B1' is an AC bus"),
+            ([{'name': 'G', 'kind': 'generator', 'at': 'B2'}],
+             "a generator stands at an AC bus; 'B2' is a DC bus"),
+            ([{'name': 'C', 'kind': 'converter', 'between': ['B1', 'B2'], 'supply': ['=', '~']}],
+             'does not agree with its buses (AC, DC)'),
+            ([{'name': 'T', 'kind': 'transformer_3w', 'between': ['B1', 'B2']}],
+             'a three-winding transformer is not yet drawn in this version'),
+            ([{'name': 'Q', 'kind': 'breaker', 'in': 'N', 'state': 'tripped'}],
+             'state must be "closed" (the default) or "open"'),
+            ([{'name': 'X', 'kind': 'load', 'at': 'B3'}], "\"at\" names 'B3', which is not a bus"),
+        ]
+        base = [{'name': 'N', 'kind': 'grid', 'at': 'B1'}]
+        for extra, sentence in cases:
+            with self.subTest(sentence):
+                text = '\n'.join(single_line.check({
+                    'version': 1, 'diagram': 'single_line', 'buses': buses,
+                    'elements': base + extra})[1])
+                self.assertIn(sentence, text)
+        model, problems = single_line.check({
+            'version': 1, 'diagram': 'single_line', 'buses': buses,
+            'elements': base + [{'name': 'C', 'kind': 'converter', 'between': ['B1', 'B2']}]})
+        self.assertEqual(problems, [])
+        self.assertEqual(model['elements'][1]['supply'], ['~', '='])     # from the bus kinds
 
     def test_what_the_description_says_is_connected(self):
         model, _ = single_line.check(copy.deepcopy(FEEDER))
@@ -188,8 +217,30 @@ class ReadBack(unittest.TestCase):
         for name in names:
             with self.subTest(name):
                 with open(os.path.join(folder, name), encoding='utf-8') as fh:
-                    model, _, svg = drawn(json.load(fh))
+                    document = json.load(fh)
+                if name == 'single_line_wind_farm_collector.json':
+                    # written before buses had a kind: a battery straight at an AC bus
+                    self.assertIn("a battery stands at a DC bus; 'col' is an AC bus",
+                                  '\n'.join(single_line.check(document)[1]))
+                    continue
+                model, _, svg = drawn(document)
                 self.assertEqual(single_line_check.read_back(model, svg)[0], [])
+
+    def test_the_state_of_a_switch_is_drawn_and_read_back(self):
+        document = copy.deepcopy(FEEDER)
+        document['elements'][2]['state'] = 'open'             # Q1
+        document['elements'][5]['state'] = 'open'             # QS
+        model, _, svg = drawn(document)
+        self.assertEqual(single_line_check.read_back(model, svg)[0], [])
+        closed, _, closed_svg = drawn()
+        # the same drawing read against the other description: the states differ
+        text = '\n'.join(single_line_check.read_back(closed, svg)[0])
+        self.assertIn("element 'Q1' is described closed and drawn open", text)
+        self.assertIn("element 'QS' is described closed and drawn open", text)
+        text = '\n'.join(single_line_check.read_back(model, closed_svg)[0])
+        self.assertIn("element 'Q1' is described open and drawn closed", text)
+        # the conductors are the same whatever the state
+        self.assertEqual(single_line.connectivity(model), single_line.connectivity(closed))
 
 
 class Symbols(unittest.TestCase):
@@ -210,7 +261,7 @@ class Symbols(unittest.TestCase):
 
     def test_a_converter_shows_the_supply_on_each_side(self):
         document = {'version': 1, 'diagram': 'single_line',
-                    'buses': [{'name': 'ac'}, {'name': 'dc'}],
+                    'buses': [{'name': 'ac'}, {'name': 'dc', 'kind': 'dc'}],
                     'elements': [{'name': 'N', 'kind': 'grid', 'at': 'ac'},
                                  {'name': 'C', 'kind': 'converter', 'between': ['ac', 'dc'],
                                   'supply': ['3~', '=']},
@@ -254,6 +305,7 @@ class Editions(TempDir):
         _, rows = run_json('kinds', '--diagram', 'single_line')
         self.assertEqual(len(rows), 4)
         self.assertIn('breaker', rows[3]['meaning'])
+        self.assertIn('state', rows[3]['fields'])
 
 
 class TrackedSingleLineDrawings(unittest.TestCase):

@@ -11,7 +11,8 @@
   {
    "name": "DC",
    "label": "750 V",
-   "note": "DC bus"
+   "note": "DC bus",
+   "kind": "dc"
   }
  ],
  "elements": [

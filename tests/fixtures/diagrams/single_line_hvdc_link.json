@@ -6,7 +6,8 @@
   },
   {
    "name": "dcp",
-   "label": "DC line"
+   "label": "DC line",
+   "kind": "dc"
   },
   {
    "name": "ac2",

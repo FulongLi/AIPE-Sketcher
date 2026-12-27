@@ -34,7 +34,14 @@ LIMITATIONS = [
 ]
 SHUNT = ('grid', 'generator', 'motor', 'load', 'battery', 'pv')
 SERIES = ('line', 'transformer', 'converter', 'impedance')
-DEVICES = ('breaker', 'disconnector')
+DEVICES = ('breaker', 'disconnector', 'relay')
+SWITCHES = ('breaker', 'disconnector')     # devices with a state, drawn and read back
+STATES = ('closed', 'open')
+NEEDS = {'grid': 'ac', 'generator': 'ac', 'motor': 'ac', 'battery': 'dc', 'pv': 'dc'}
+NOT_YET = {'transformer_3w': 'a three-winding transformer', 'bus_coupler': 'a bus coupler',
+           'fuse': 'a fuse', 'ct': 'a current transformer', 'vt': 'a voltage transformer',
+           'earthing_switch': 'an earthing switch', 'capacitor': 'a capacitor bank',
+           'reactor': 'a shunt reactor', 'surge_arrester': 'a surge arrester'}
 ABOVE = ('grid', 'generator')         # what feeds a bus hangs above it
 SUPPLY = ('=', '~', '3~')
 FIELDS = {'version', 'diagram', 'name', 'buses', 'elements'}
@@ -87,9 +94,13 @@ SYMBOLS = {
     'breaker': dict(leads=[((0, -2), (0, -0.6)), ((0, 2), (0, 0.6))],
                     shapes=[_line((-0.6, -0.6), (0.6, -0.6), (0.6, 0.6), (-0.6, 0.6), (-0.6, -0.6))],
                     half=0.6),
+    # the blade is drawn by state: straight across the gap when closed, swung
+    # aside when open; a breaker is a filled square when closed, hollow when open
     'disconnector': dict(leads=[((0, -2), (0, -0.8)), ((0, 2), (0, 0.8))],
-                         shapes=[_line((-0.45, -0.8), (0.45, -0.8)), _line((0, 0.8), (0.85, -0.65))],
-                         half=0.9),
+                         shapes=[_line((-0.45, -0.8), (0.45, -0.8))], half=0.9),
+    # a protection relay in a branch: a small circle on the line, named by its label
+    'relay': dict(leads=[((0, -2), (0, -0.7)), ((0, 2), (0, 0.7))],
+                  shapes=[_circle(0, 0, 0.7)], half=0.7),
 }
 
 
@@ -116,12 +127,15 @@ def check(document):
             problems.append(f'{where}: the name is used twice')
             continue
         names.add(name)
-        if set(row) - {'name', 'label', 'note'}:
+        if set(row) - {'name', 'label', 'note', 'kind'}:
             problems.append(f'{where}: unknown field(s) '
-                            f'{sorted(set(row) - {"name", "label", "note"})}')
+                            f'{sorted(set(row) - {"name", "label", "note", "kind"})}')
+        if row.get('kind', 'ac') not in ('ac', 'dc'):
+            problems.append(f'{where}: kind must be "ac" (the default) or "dc"')
+            continue
         bus_index[name] = len(buses)
         buses.append(dict(name=name, label=row.get('label', name), note=row.get('note'),
-                          where=where))
+                          kind=row.get('kind', 'ac'), where=where))
     elements, devices, el_index = [], [], {}
     rows = document.get('elements')
     if not isinstance(rows, list) or not rows:
@@ -137,6 +151,9 @@ def check(document):
             problems.append(f'{where}: the name is used twice')
             continue
         names.add(name)
+        if kind in NOT_YET:
+            problems.append(f'{where}: {NOT_YET[kind]} is not yet drawn in this version')
+            continue
         if kind not in SHUNT + SERIES + DEVICES:
             problems.append(f'{where}: unknown kind {kind!r}; at one bus: {", ".join(SHUNT)}; '
                             f'between two: {", ".join(SERIES)}; in a branch: '
@@ -144,7 +161,8 @@ def check(document):
             continue
         allowed = {'name', 'kind', 'label', 'note'} | (
             {'at'} if kind in SHUNT else {'between', 'supply'} if kind == 'converter'
-            else {'between'} if kind in SERIES else {'in', 'side'})
+            else {'between'} if kind in SERIES
+            else {'in', 'side', 'state'} if kind in SWITCHES else {'in', 'side'})
         if set(row) - allowed:
             problems.append(f'{where}: unknown field(s) {sorted(set(row) - allowed)} for a '
                             f'{kind}')
@@ -159,6 +177,13 @@ def check(document):
                 problems.append(f'{where}: a {kind} stands at one bus; "at" names '
                                 f'{row.get("at")!r}, which is not a bus')
                 continue
+            need = NEEDS.get(kind)
+            have = buses[bus_index[row['at']]]['kind']
+            if need and need != have:
+                problems.append(f'{where}: a {kind} stands at {"an AC" if need == "ac" else "a DC"} '
+                                f'bus; {row["at"]!r} is {"an AC" if have == "ac" else "a DC"} bus '
+                                '(put a converter between)')
+                continue
             entry.update(buses=[row['at']], devices=[[]])
         elif kind in SERIES:
             pair = row.get('between')
@@ -168,6 +193,14 @@ def check(document):
                                 f'"between" is {pair!r}')
                 continue
             entry.update(buses=list(pair), devices=[[], []])
+            kinds = [buses[bus_index[b]]['kind'] for b in pair]
+            if kind != 'converter' and (kinds[0] != kinds[1] or
+                                        kind == 'transformer' and kinds[0] == 'dc'):
+                problems.append(f'{where}: a {kind} cannot lie between '
+                                f'{" and ".join(f"{b!r} ({k.upper()})" for b, k in zip(pair, kinds))}; '
+                                'only a converter joins an AC and a DC bus, and a transformer '
+                                'joins two AC buses')
+                continue
             if kind == 'converter':
                 supply = row.get('supply')
                 if supply is not None and not (isinstance(supply, list) and len(supply) == 2
@@ -176,7 +209,12 @@ def check(document):
                                     f'in the order of "between", each one of '
                                     f'{", ".join(SUPPLY)}')
                     continue
-                entry['supply'] = supply
+                if supply and any((s == '=') != (k == 'dc') for s, k in zip(supply, kinds)):
+                    problems.append(f'{where}: its supply {supply} does not agree with its '
+                                    f'buses ({", ".join(k.upper() for k in kinds)})')
+                    continue
+                # the supply on each side follows the kind of its bus when not given
+                entry['supply'] = supply or ['=' if k == 'dc' else '~' for k in kinds]
         else:
             pending.append((entry, row))
             continue
@@ -196,6 +234,11 @@ def check(document):
                             f'{element["buses"][-1]!r}; "side" must name one of them, not '
                             f'{side!r}')
             continue
+        if entry['kind'] in SWITCHES:
+            entry['state'] = row.get('state', 'closed')
+            if entry['state'] not in STATES:
+                problems.append(f'{where}: state must be "closed" (the default) or "open"')
+                continue
         entry.update(host=host, side=side)
         element['devices'][element['buses'].index(side)].append(len(devices))
         devices.append(entry)
@@ -207,13 +250,14 @@ def check(document):
 
 def canonical(model):
     return {'diagram': 'single_line',
-            'buses': [{k: b[k] for k in ('name', 'label', 'note')} for b in model['buses']],
+            'buses': [{k: b[k] for k in ('name', 'label', 'note', 'kind')}
+                      for b in model['buses']],
             'elements': [dict(name=e['name'], kind=e['kind'], label=e['label'], note=e['note'],
                               buses=e['buses'], supply=e.get('supply'),
                               devices=[[model['devices'][d]['name'] for d in side]
                                        for side in e['devices']])
                          for e in model['elements']],
-            'devices': [{k: d[k] for k in ('name', 'kind', 'label', 'note')}
+            'devices': [{k: d.get(k) for k in ('name', 'kind', 'label', 'note', 'state')}
                         for d in model['devices']]}
 
 
@@ -248,9 +292,9 @@ def connectivity(model):
 class Part:
     """One drawn symbol: an element or a device, upright, turned over or not."""
 
-    def __init__(self, ref, kind, x, y, turned, label, note, supply=None):
+    def __init__(self, ref, kind, x, y, turned, label, note, supply=None, state=None):
         self.ref, self.kind, self.x, self.y, self.turned = ref, kind, x, y, turned
-        self.label, self.note, self.supply = label, note, supply
+        self.label, self.note, self.supply, self.state = label, note, supply, state
         self.symbol = SYMBOLS[kind]
 
     def at(self, point):
@@ -433,7 +477,7 @@ class Layout:
                 centre = y + way * 3
                 turned = ref[2] != upwards
                 part = Part(ref[:2], entry['kind'], x, centre, turned, entry['label'],
-                            entry['note'], entry.get('supply'))
+                            entry['note'], entry.get('supply'), entry.get('state'))
                 self.parts.append(part)
                 near = (x, centre - way * 2)
                 self.wires.append([end, near])
@@ -603,8 +647,16 @@ def draw(layout, style='default'):
             elif shape[0] == 'fill':
                 canvas.path([layout.mm(part.at(p)) for p in shape[1:]], 0.1, parent=group,
                             closed=True, fill=INK)
+            elif part.kind == 'breaker':                 # filled when closed, hollow when open
+                canvas.path([layout.mm(part.at(p)) for p in shape[1:-1]], LINE, parent=group,
+                            closed=True, cls='contact',
+                            fill=INK if part.state == 'closed' else 'none')
             else:
                 canvas.path([layout.mm(part.at(p)) for p in shape[1:]], LINE, parent=group)
+        if part.kind == 'disconnector':                  # the blade, by state
+            end = (0, -0.8) if part.state == 'closed' else (0.85, -0.65)
+            canvas.path([layout.mm(part.at((0, 0.8))), layout.mm(part.at(end))], LINE,
+                        parent=group, cls='blade')
         for dx, dy, text, scale in part.symbol.get('texts', ()):
             cx, cy = part.at(part.symbol.get('centre', (0, 0)))  # letters stay upright
             x, y = layout.mm((cx + dx, cy + dy))
@@ -683,16 +735,18 @@ def examples():
 
 def elements():
     return [
-        {'element': 'buses[]', 'fields': ['name', 'label', 'note'],
-         'meaning': 'a busbar: one node however long it is drawn'},
+        {'element': 'buses[]', 'fields': ['name', 'label', 'note', 'kind'],
+         'meaning': 'a busbar: one node however long it is drawn; kind "ac" (default) or "dc"'},
         {'element': 'elements[] at a bus', 'fields': ['name', 'kind', 'at', 'label', 'note'],
          'meaning': 'kind ' + ', '.join(SHUNT)},
         {'element': 'elements[] between buses',
          'fields': ['name', 'kind', 'between', 'label', 'note', 'supply'],
          'meaning': 'kind ' + ', '.join(SERIES) + '; supply (converter only) names = , ~ or '
                     '3~ on each side'},
-        {'element': 'elements[] in a branch', 'fields': ['name', 'kind', 'in', 'side', 'label'],
+        {'element': 'elements[] in a branch',
+         'fields': ['name', 'kind', 'in', 'side', 'state', 'label'],
          'meaning': 'kind ' + ', '.join(DEVICES) + ': a device in the branch of the element '
                     'named by "in", on the side of the bus named by "side"; several on one '
-                    'side are listed from the bus towards the element'},
+                    'side are listed from the bus towards the element; a breaker or disconnector has '
+                    'state "closed" (default) or "open"'},
     ]

@@ -12,6 +12,10 @@ Checked:
 * with every busbar as one node, the nodes of the drawing are exactly those
   of the description: the same terminals on each busbar, the same pairs of
   terminals joined between two symbols of a branch, and nothing else
+* every breaker and disconnector shows the state the description gives it
+  (a breaker filled when closed and hollow when open, a disconnector's
+  blade across its gap or swung aside); the connectivity is that of the
+  drawn conductors whatever the state
 * every element and device is drawn once, and its ends are the right way
   round (the first end of a transformer or a converter towards its first
   bus, a device's first end towards its bus)
@@ -92,6 +96,24 @@ def read_back(model, svg_text):
             continue
         for k, lead in enumerate(leads):
             terminals[(kind, i, k)] = lead[0]
+        if kind == 'device' and entry.get('state'):          # the state, from the symbol
+            if entry['kind'] == 'breaker':
+                contact = [el for el in canvas.children(group, 'path')
+                           if el.get('class') == 'contact']
+                seen = None if len(contact) != 1 else \
+                    'open' if 'fill:none' in contact[0].get('style', '') else 'closed'
+            else:
+                blade = [canvas.points_of(el) for el in canvas.children(group, 'path')
+                         if el.get('class') == 'blade']
+                gap = sorted(leads, key=lambda lead: lead[0][1])
+                seen = None
+                if len(blade) == 1:
+                    ends = {_key(blade[0][0]), _key(blade[0][1])}
+                    inner = {_key(lead[1]) for lead in gap}
+                    seen = 'closed' if ends == inner else 'open'
+            if seen != entry['state']:
+                faults.append(f'{entry["where"]} is described {entry["state"]} and drawn '
+                              f'{seen or "without a state"}')
         xs, ys = [], []
         for el in group.iter():
             if el.tag == canvas.NS + 'path':

@@ -35,7 +35,9 @@ which a test keeps in step.
   examples (`examples --diagram block`). The conventions are those of the
   block kit of AIPE Academy; placement, routing and read-back are new.
 - Single-line diagrams (`"diagram": "single_line"`): busbars, elements at
-  one bus or between two, and switching devices in each branch. The
+  one bus or between two, and switching devices in each branch, each
+  breaker and disconnector with its state (closed or open), drawn and
+  read back. A bus is AC or DC; only a converter joins the two. The
   engine lays the bars out level under level from the infeed and leads
   ring branches round the others. The drawing is read back from its SVG
   with every busbar as one node and written only if its connectivity

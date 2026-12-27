@@ -69,7 +69,8 @@
    "name": "Q4",
    "kind": "breaker",
    "in": "F2",
-   "label": "Q4"
+   "label": "Q4",
+   "state": "open"
   },
   {
    "name": "M1",
@@ -82,6 +83,12 @@
    "kind": "breaker",
    "in": "M1",
    "label": "Q5"
+  },
+  {
+   "name": "R1",
+   "kind": "relay",
+   "in": "F1",
+   "label": "I>"
   }
  ]
 }
