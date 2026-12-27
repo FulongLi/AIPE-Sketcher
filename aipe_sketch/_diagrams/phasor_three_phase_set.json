@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "diagram": "phasor",
+ "name": "Balanced three-phase voltages and lagging currents",
+ "phasors": [
+  {
+   "name": "V_a",
+   "value": {
+    "mag": 230,
+    "deg": 0
+   },
+   "scale": "voltage"
+  },
+  {
+   "name": "V_b",
+   "value": {
+    "mag": 230,
+    "deg": -120
+   },
+   "scale": "voltage"
+  },
+  {
+   "name": "V_c",
+   "value": {
+    "mag": 230,
+    "deg": -240
+   },
+   "scale": "voltage"
+  },
+  {
+   "name": "I_a",
+   "value": {
+    "mag": 10,
+    "deg": -30
+   },
+   "scale": "current"
+  },
+  {
+   "name": "I_b",
+   "value": {
+    "mag": 10,
+    "deg": -150
+   },
+   "scale": "current"
+  },
+  {
+   "name": "I_c",
+   "value": {
+    "mag": 10,
+    "deg": -270
+   },
+   "scale": "current"
+  }
+ ],
+ "angles": [
+  {
+   "from": "I_a",
+   "to": "V_a",
+   "label": "phi"
+  }
+ ]
+}

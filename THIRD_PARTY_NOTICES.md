@@ -47,6 +47,13 @@ sine of the AC source, the winding dot of the transformer variant, terminal
 and gate rings, junction dots) are original to this project and under its
 MIT License.
 
+## Code adapted from AIPE Academy
+
+The placement of names and angle arcs in phasor diagrams
+(`aipe_sketch/diagrams/phasor.py`) is adapted from `scripts/phasor_kit.py`
+of AIPE Academy (github.com/FulongLi/AIPE-Academy), MIT License, same
+owner. No lesson content is copied and nothing here imports the Academy.
+
 ## Logos and names (not covered by the MIT License)
 
 These files are in the repository only as sources for the tutorial video

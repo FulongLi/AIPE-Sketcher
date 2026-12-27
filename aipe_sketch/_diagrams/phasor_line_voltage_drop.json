@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "diagram": "phasor",
+ "name": "Voltage drop along a line",
+ "phasors": [
+  {
+   "name": "V_r",
+   "value": 100.0
+  },
+  {
+   "name": "I",
+   "value": {
+    "mag": 20,
+    "deg": -30
+   },
+   "scale": "current"
+  },
+  {
+   "name": "RI",
+   "label": "R I",
+   "value": {
+    "re": 10.392305,
+    "im": -6.0
+   }
+  },
+  {
+   "name": "jXI",
+   "label": "jX I",
+   "value": {
+    "re": 12.0,
+    "im": 20.78461
+   }
+  },
+  {
+   "name": "V_s",
+   "value": {
+    "re": 122.392305,
+    "im": 14.78461
+   }
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "V_r",
+    "RI",
+    "jXI"
+   ],
+   "equals": "V_s"
+  }
+ ],
+ "angles": [
+  {
+   "from": "I",
+   "to": "V_r",
+   "label": "phi"
+  }
+ ],
+ "axis": true
+}

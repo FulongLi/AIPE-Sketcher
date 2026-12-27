@@ -115,7 +115,41 @@ def validate_document(data, symbols=True):
     ok = not problems and report.get('symbol_support', {}).get('status') != 'failed'
     report['status'] = 'ok' if ok else 'failed'
     report['limitations'] = LIMITATIONS
+    return _common_form(report)
+
+
+def _common_form(report):
+    """The keys every diagram kind's report has, beside a schematic's own."""
+    report['diagram'] = 'schematic'
+    if 'circuit' in report:
+        report['description'] = report['circuit']
+    if 'electrical_validation' in report:
+        report['validation'] = report['electrical_validation']
+    if 'drawing_connectivity' in report:
+        report['read_back'] = report['drawing_connectivity']
     return report
+
+
+def _other_kind(data):
+    """(kind, module, problem) for a document that is not a schematic."""
+    from . import diagrams
+    kind, problem = diagrams.kind_of(data)
+    if problem or kind == diagrams.SCHEMATIC:
+        return kind, None, problem
+    return kind, diagrams.module(kind), None
+
+
+def _validate_other(kind, module, data):
+    model, problems = module.check(data)
+    report = {'tool': TOOL, 'command': 'validate', 'diagram': kind,
+              'validation': {'status': 'failed' if problems else 'passed',
+                             'problems': problems},
+              'status': 'failed' if problems else 'ok',
+              'limitations': list(module.LIMITATIONS)}
+    if model is not None:
+        report['description'] = {'name': model['name'],
+                                 'sha256': _digest(module.canonical(model))}
+    return model, report
 
 
 def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
@@ -180,6 +214,7 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
             report['svg'] = {'sha256': digest, 'well_formed': _svg_is_wellformed(svg)}
     report['status'] = 'ok' if 'svg' in report['outputs'] else 'failed'
     report['limitations'] = LIMITATIONS
+    _common_form(report)
     _write_json(report_path, report)
     return report
 
@@ -236,7 +271,36 @@ def _emit(args, report, human):
         print(human(report))
 
 
+def _human_diagram(report):
+    """The same lines for every kind of diagram that is not a schematic."""
+    lines = [f'diagram:     {report.get("diagram", "?")}',
+             f'validation:  {report["validation"]["status"]}']
+    lines += [f'  - {p}' for p in report['validation']['problems']]
+    if 'read_back' in report:
+        lines.append(f'read-back:   {report["read_back"]["status"]}')
+        lines += [f'  - {f}' for f in report['read_back']['faults']]
+    layout = report.get('layout')
+    if layout:
+        lines.append('layout:      ' + ('acceptable' if layout['acceptable'] else 'NOT acceptable'))
+        if layout.get('not_acceptable_because'):
+            lines.append('  because: ' + '; '.join(layout['not_acceptable_because']))
+    elif report.get('error'):
+        lines.append('error: ' + report['error'])
+    if report.get('narrow'):
+        narrow = report['narrow']
+        lines.append(f'narrow edition: text {narrow["text_px"]} px at {narrow["width_px"]} px '
+                     f'wide (text scale {narrow["text_scale"]})'
+                     + ('' if narrow['fits'] else ' -- too small'))
+    for key in ('svg', 'report'):
+        if report.get('outputs', {}).get(key):
+            lines.append(f'{key + ":":<7} {report["outputs"][key]}')
+    lines.append(f'status: {report["status"]}')
+    return '\n'.join(lines)
+
+
 def _human_validation(report):
+    if report.get('diagram', 'schematic') != 'schematic' or 'electrical_validation' not in report:
+        return _human_diagram(report)
     lines = [f'electrical validation: {report["electrical_validation"]["status"]}']
     lines += [f'  - {p}' for p in report['electrical_validation']['problems']]
     if 'symbol_support' in report:
@@ -282,7 +346,18 @@ def _human_validation(report):
 
 # --------------------------------------------------------------- commands
 def cmd_validate(args):
-    report = validate_document(_read(args.circuit), symbols=not args.no_symbols)
+    data = _read(args.circuit)
+    kind, module, problem = _other_kind(data)
+    if problem:
+        from .diagrams import report as reports
+        report = reports.invalid(kind, [problem], 'validate')
+        _emit(args, report, _human_diagram)
+        return EXIT_INVALID
+    if module is not None:
+        _, report = _validate_other(kind, module, data)
+        _emit(args, report, _human_diagram)
+        return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
+    report = validate_document(data, symbols=not args.no_symbols)
     _emit(args, report, _human_validation)
     return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
 
@@ -290,9 +365,31 @@ def cmd_validate(args):
 def cmd_render(args):
     from .circuit_io import check_circuit
     data = _read(args.circuit)
-    circuit, problems = check_circuit(data)
     if args.output and not args.output.lower().endswith('.svg'):
         raise UsageError('--output must name a .svg file')
+    kind, module, problem = _other_kind(data)
+    if problem or module is not None:
+        from .diagrams import report as reports
+        model, report = (None, reports.invalid(kind, [problem])) if problem else \
+            _validate_other(kind, module, data)
+        if model is None:
+            report['command'] = 'render'
+            report.setdefault('read_back', {'status': 'not_run', 'faults': []})
+            _emit(args, report, _human_diagram)
+            return EXIT_INVALID
+        if args.output:
+            out_dir = _out_dir(os.path.dirname(os.path.abspath(args.output)))
+            stem = os.path.splitext(os.path.basename(args.output))[0]
+        else:
+            out_dir = _out_dir(args.out_dir)
+            stem = args.name or (_slug(os.path.splitext(os.path.basename(args.circuit))[0])
+                                 if args.circuit != '-' else _slug(model['name']))
+        report = module.render(model, out_dir, stem, style=args.style,
+                               force_layout=args.force_layout,
+                               width_px=args.width_px or (390 if args.narrow else None))
+        _emit(args, report, _human_diagram)
+        return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
+    circuit, problems = check_circuit(data)
     if args.output:
         out_dir = _out_dir(os.path.dirname(os.path.abspath(args.output)))
         stem = os.path.splitext(os.path.basename(args.output))[0]
@@ -302,10 +399,11 @@ def cmd_render(args):
                              if args.circuit != '-' else
                              _slug(circuit.name if circuit else 'circuit'))
     if problems:
-        report = {'tool': TOOL, 'command': 'render', 'status': 'failed',
-                  'electrical_validation': {'status': 'failed', 'problems': problems},
-                  'drawing_connectivity': {'status': 'not_run', 'faults': []},
-                  'limitations': LIMITATIONS}
+        report = _common_form({
+            'tool': TOOL, 'command': 'render', 'status': 'failed',
+            'electrical_validation': {'status': 'failed', 'problems': problems},
+            'drawing_connectivity': {'status': 'not_run', 'faults': []},
+            'limitations': LIMITATIONS})
         _emit(args, report, _human_validation)
         return EXIT_INVALID
     report = render_circuit(circuit, out_dir, stem, candidates=args.candidates,
@@ -319,12 +417,22 @@ def cmd_render(args):
 
 
 def cmd_examples(args):
+    from . import diagrams
     catalogue = _catalogue()
+    others = diagrams.all_examples()
+    wanted = getattr(args, 'diagram', None)
+    if wanted == 'schematic':
+        others = {}
+    elif wanted:
+        catalogue = {}
+        others = {n: v for n, v in others.items() if v[0] == wanted}
     if args.list or not (args.names or args.all):
         from .synthetic import CIRCUITS as SYNTHETIC
-        rows = [{'name': name, 'title': build().name,
+        rows = [{'name': name, 'title': build().name, 'diagram': 'schematic',
                  'group': 'synthetic' if name in SYNTHETIC else 'converter'}
                 for name, build in catalogue.items()]
+        rows += [{'name': name, 'title': document.get('name', name), 'diagram': kind,
+                  'group': kind} for name, (kind, document) in others.items()]
         if args.json:
             print(json.dumps(rows, indent=2))
         else:
@@ -333,14 +441,30 @@ def cmd_examples(args):
             if not args.list:
                 print('\nname circuits to render them, or pass --all')
         return EXIT_OK
-    names = list(catalogue) if args.all else args.names
-    unknown = [n for n in names if n not in catalogue]
+    names = list(catalogue) + list(others) if args.all else args.names
+    unknown = [n for n in names if n not in catalogue and n not in others]
     if unknown:
         raise UsageError(f'unknown example(s) {", ".join(unknown)}; '
-                         f'choose from {", ".join(catalogue)}')
+                         f'choose from {", ".join(list(catalogue) + list(others))}')
     out_dir = _out_dir(args.out_dir)
     results, failed = [], False
     for name in names:
+        if name in others:
+            kind, document = others[name]
+            if args.ir_only:
+                path = os.path.join(out_dir, f'{name}.json')
+                _write_json(path, document)
+                results.append({'name': name, 'status': 'ok', 'circuit_ir': path})
+                continue
+            module = diagrams.module(kind)
+            model, problems = module.check(document)
+            if model is None:
+                report = dict(diagrams.report.invalid(kind, problems), outputs={})
+            else:
+                report = module.render(model, out_dir, name)
+            failed |= report['status'] != 'ok'
+            results.append(dict(report, name=name))
+            continue
         circuit = catalogue[name]()
         if args.ir_only:
             path = os.path.join(out_dir, f'{name}.json')
@@ -359,6 +483,12 @@ def cmd_examples(args):
                 print(f'{r["name"]:<30} -> {r["circuit_ir"]}')
                 continue
             layout = r.get('layout', {})
+            if r.get('diagram', 'schematic') != 'schematic':
+                print(f'{r["name"]:<30} {r["status"]:<7} '
+                      f'read-back    {r["read_back"]["status"]:<7} '
+                      f'{r["diagram"]:<9} '
+                      f'-> {r["outputs"].get("svg", r.get("error", ""))}')
+                continue
             print(f'{r["name"]:<30} {r["status"]:<7} '
                   f'connectivity {r["drawing_connectivity"]["status"]:<7} '
                   f'score {layout.get("overall_score", "-")}  '
@@ -367,6 +497,15 @@ def cmd_examples(args):
 
 
 def cmd_kinds(args):
+    if getattr(args, 'diagram', None) not in (None, 'schematic'):
+        from . import diagrams
+        rows = diagrams.module(args.diagram).elements()
+        if args.json:
+            print(json.dumps(rows, indent=2, ensure_ascii=False))
+        else:
+            for r in rows:
+                print(f'{r["element"]:<12} {", ".join(r["fields"]):<34} {r["meaning"]}')
+        return EXIT_OK
     from . import electrical, symlib
     from .parts import port_table
     from .paths import master_path
@@ -413,6 +552,11 @@ def cmd_state(args):
 
 
 # ------------------------------------------------------------------ parser
+def _diagram_kinds():
+    from . import diagrams
+    return diagrams.KINDS
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog='aipe-sketcher', description='AIPE Sketcher: connectivity-checked SVG '
@@ -465,9 +609,14 @@ def build_parser():
     p.add_argument('--candidates', type=int, default=12, choices=range(1, 13), metavar='1-12')
     p.add_argument('--bare-gate-leads', action='store_true',
                    help='leave unconnected gate leads bare')
+    p.add_argument('--diagram', choices=_diagram_kinds(),
+                   help='only the examples of one kind of diagram')
     p.set_defaults(func=cmd_examples)
 
     p = sub.add_parser('kinds', parents=[common], help='list component kinds and ports')
+    p.add_argument('--diagram', choices=_diagram_kinds(),
+                   help='what a description of this kind of diagram may hold '
+                        '(default: the component kinds of a schematic)')
     p.set_defaults(func=cmd_kinds)
 
     p = sub.add_parser('state', parents=[common],

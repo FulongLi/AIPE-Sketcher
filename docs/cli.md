@@ -23,10 +23,10 @@ sheet as package data, so the CLI works from any directory. Set
 | --- | --- |
 | `aipe-sketcher validate FILE.json` | Electrical checks on Circuit IR plus a check that every kind can be drawn. Draws nothing. `--no-symbols` skips the symbol check |
 | `aipe-sketcher render FILE.json -o DIR` | Writes `DIR/<name>.svg` and `DIR/<name>.report.json`. `--output PATH.svg` names the file; `--name`, `--title`, `--candidates 1-12`, `--force-layout` |
-| `aipe-sketcher examples --list` | Lists the 24 reference circuits |
+| `aipe-sketcher examples --list` | Lists the 24 reference circuits and the examples of the other kinds of diagram; `--diagram KIND` lists one kind |
 | `aipe-sketcher examples NAME... -o DIR` | Renders reference circuits (`--all` for every one) |
 | `aipe-sketcher examples NAME --ir-only -o DIR` | Writes their Circuit IR JSON instead |
-| `aipe-sketcher kinds` | Component kinds, ports, aliases and whether each can be drawn |
+| `aipe-sketcher kinds` | Component kinds, ports, aliases and whether each can be drawn. `--diagram phasor` lists what a description of that kind may hold |
 | `aipe-sketcher state STATE.json OUT.svg` | Renders an AIPE Engineering State; see [engineering-state.md](engineering-state.md) |
 
 `FILE.json` may be `-` to read standard input. Every command accepts `--json`.
@@ -65,6 +65,14 @@ unplaced label) and marks it `forced` in the report. It never bypasses
 connectivity validation: a drawing whose wires do not reproduce the Circuit IR
 is never written.
 
+A document names its kind of diagram in a top-level `diagram` field:
+`schematic` (the default when the field is absent) or `phasor`. `validate`
+and `render` dispatch on it; `--narrow`, `--width-px`, `--style` and
+`--force-layout` apply to every kind, the other `render` options to
+schematics only. A phasor description is documented in
+[skills/schematic/references/phasor-diagram.md](../skills/schematic/references/phasor-diagram.md),
+its drawing rules in [phasor-diagram.md](phasor-diagram.md).
+
 The Circuit IR format, the kind table and the modelling conventions are in
 [skills/schematic/references/circuit-ir.md](../skills/schematic/references/circuit-ir.md).
 
@@ -82,6 +90,14 @@ The Circuit IR format, the kind table and the modelling conventions are in
 | `layout` | `acceptable`, `forced`, `not_acceptable_because` (the gates the layout failed, as sentences; empty when acceptable), `overall_score` (0-100), per-metric `scores`, `faults` (every measured departure from the layout rules, including ones an acceptable drawing may have), `checklist_attention`, the selected geometry candidate, `annotations` (how many notes were given and which found no place), and `rerouted_nets`: the nets the second routing pass had to lead round other wires (empty for a drawing that placement alone got right) |
 | `outputs`, `svg` | file paths, SVG SHA-256 and an XML well-formedness check |
 | `limitations` | what the checks do not establish |
+
+Every kind of diagram reports the same keys: `diagram`, `description` (name,
+SHA-256, counts), `validation`, `read_back` (`passed`, `failed` with its
+faults, or `not_run`; for a phasor diagram also what was `checked`),
+`layout` (`acceptable`, `not_acceptable_because`), `outputs`, `svg`,
+`status`, `limitations`. A schematic's report carries them beside the keys
+above: `description` is its `circuit`, `validation` its
+`electrical_validation`, `read_back` its `drawing_connectivity`.
 
 Connectivity validation proves that the drawing matches the circuit it was
 given. It does not show that the circuit is correct, safe, rated or that it

@@ -1,0 +1,59 @@
+{
+ "version": 1,
+ "diagram": "phasor",
+ "name": "Generator feeding a lagging current",
+ "phasors": [
+  {
+   "name": "V",
+   "value": 230,
+   "scale": "voltage"
+  },
+  {
+   "name": "I",
+   "value": {
+    "mag": 10,
+    "deg": -36.87
+   },
+   "scale": "current"
+  },
+  {
+   "name": "jXI",
+   "label": "jX I",
+   "value": {
+    "re": 48.000114,
+    "im": 63.999914
+   },
+   "scale": "voltage"
+  },
+  {
+   "name": "E",
+   "value": {
+    "re": 278.000114,
+    "im": 63.999914
+   },
+   "scale": "voltage"
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "V",
+    "jXI"
+   ],
+   "equals": "E"
+  }
+ ],
+ "angles": [
+  {
+   "from": "V",
+   "to": "E",
+   "label": "delta"
+  },
+  {
+   "from": "I",
+   "to": "V",
+   "label": "phi"
+  }
+ ],
+ "axis": true
+}

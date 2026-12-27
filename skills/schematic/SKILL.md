@@ -38,6 +38,14 @@ Exit status: 0 success, 1 circuit or drawing failed validation, 2 bad input.
 
 ## Workflow
 
+**Phasor diagrams.** When the user asks for a phasor diagram, read
+[references/phasor-diagram.md](references/phasor-diagram.md) and write a
+description with `"diagram": "phasor"`: the complex value of each phasor,
+which sums close, which angles to mark. Compute the values yourself from
+what the user gave and state them; never adjust a value to get a drawing.
+`validate` and `render` work as for a circuit, and the report's `read_back`
+must be `passed`. The steps below are for schematics.
+
 1. **Choose the source of connectivity.**
    - *Named reference topology* (buck, boost, half_bridge, full_bridge,
      three_phase_inverter, dab, llc_resonant, flyback, forward, sepic, cuk,
