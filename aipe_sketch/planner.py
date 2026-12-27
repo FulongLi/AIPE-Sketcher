@@ -154,17 +154,66 @@ def graph_analysis(netlist):
     parent = {}
     dist = {i: 0 for i in roots}
     queue = deque(roots)
-    while queue:
+    # A transformer is drawn after everything on the winding it is fed
+    # through: a series path into one end of the winding must not be
+    # overtaken by a direct connection to the other end.
+    windings = {}
+    for i, b in enumerate(blocks):
+        if b.motif == 'isolation':
+            r = b.members[0]
+            windings[i] = [{n.net_of(r, p) for p in pair}
+                           for pair in (('p1', 'p2'), ('s1', 's2'))]
+    deferred = {}
+    while queue or deferred:
+        if not queue:
+            j = min(deferred, key=lambda k: (deferred[k][0], k))
+            dist[j], parent[j] = deferred.pop(j)
+            queue.append(j)
+            continue
         i = queue.popleft()
         for j in sorted(graph[i]):
-            if j not in dist:
-                dist[j] = dist[i] + 1
-                parent[j] = i
+            if j in dist:
+                continue
+            if j in windings:
+                via = {net for net, ids in net_blocks.items() if i in ids and j in ids}
+                side = next((nets for nets in windings[j] if nets & via), set())
+                waiting = {k for net in side for k in net_blocks.get(net, ())
+                           if k != j and k not in dist}
+                if j not in deferred or dist[i] + 1 >= deferred[j][0]:
+                    deferred[j] = (dist[i] + 1, i)
+                if waiting:
+                    continue
+                dist[j], parent[j] = deferred.pop(j)
                 queue.append(j)
+                continue
+            dist[j] = dist[i] + 1
+            parent[j] = i
+            queue.append(j)
     priority = {'source': 0, 'shunt_branch': 1, 'bridge': 2,
                 'series_chain': 3, 'isolation': 3, 'rectifier': 3, 'parallel_block': 4}
-    order = sorted(range(len(blocks)), key=lambda i:
-                   (dist.get(i, len(blocks)), priority[blocks[i].motif], blocks[i].members))
+    # A shunt block across the rails of a bridge is that bridge's DC link:
+    # at the same distance from the source it is drawn before the legs it
+    # feeds, never after them where the midpoint wire would have to pass it.
+    rails_of = {i: {family[0].top_net, family[0].bottom_net}
+                for i, family in enumerate(bridges)}
+    link_of = {}
+    for i, b in enumerate(blocks):
+        if b.motif not in ('shunt_branch', 'parallel_block'):
+            continue
+        nets = {n.net_of(r, p) for r in b.members
+                for p in power_ports(n.components[r])}
+        for j, rails in rails_of.items():
+            if nets == rails and dist.get(i) == dist.get(j):
+                link_of[i] = j
+
+    def rank(i):
+        if i in link_of:
+            j = link_of[i]
+            return (dist.get(j, len(blocks)), priority[blocks[j].motif] - 0.5,
+                    blocks[i].members)
+        return (dist.get(i, len(blocks)), priority[blocks[i].motif], blocks[i].members)
+
+    order = sorted(range(len(blocks)), key=rank)
     result = []
     for i in order:
         b = blocks[i]

@@ -77,6 +77,7 @@ class Schematic:
         self.texts = []
         self._notes = []          # free annotations, kept across label rebuilds
         self.homeless_labels = []
+        self.rerouted_nets = ()
 
     def _coalesce_gate_interfaces(self):
         """Put an invisible control interface directly on its switch gate.
@@ -186,7 +187,26 @@ class Schematic:
             else:
                 self.paths[net] = [router.route_pair(pts[0], pts[1],
                                                      obstacles, G)]
+        self._reroute_conflicts()
         return self.paths
+
+    def _reroute_conflicts(self):
+        """Route again, around everything else, the nets that touch another
+        net, pass over a foreign port or run through a body.
+
+        The trunk router draws each net on its own.  Where that is enough,
+        which includes every reference circuit, nothing changes here.  The
+        connectivity check still decides whether the drawing is written.
+        """
+        from . import netroute
+        self.rerouted_nets = ()
+        bad = netroute.conflicts(self.netlist, self.placed, self.paths)
+        if not bad:
+            return
+        fixed = netroute.reroute(self.netlist, self.placed, self.paths, bad)
+        if fixed is not None:
+            self.paths.update(fixed)
+            self.rerouted_nets = tuple(bad)
 
     # -------------------------------------------------------------- labels
     def build_labels(self):
