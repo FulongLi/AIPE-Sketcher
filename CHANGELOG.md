@@ -10,29 +10,42 @@ which a test keeps in step.
 
 - Many everyday circuits that 0.2.0 refused now draw, from placement rules
   alone and with the connectivity read-back unchanged: flyback (three dot
-  arrangements) and forward converters, buck-boost, SEPIC and Cuk, single-phase
-  and three-phase diode rectifiers, a boost PFC stage, an interleaved boost,
-  a synchronous buck with input filter, a four-switch buck-boost, a
-  full-bridge LLC and an LLC with bridge rectifier, an H-bridge with LC
-  filter, three-phase inverters with output inductors or an RL load, a
-  three-phase source with star load, two sources feeding one node, RC
-  ladders and blocks of many parallel branches, and a flyback with an RCD
-  clamp beside its primary. The rules are listed in
-  [docs/layout-rules.md](docs/layout-rules.md); 30 such circuits are kept as
-  regression inputs in `tests/fixtures/circuits`.
+  arrangements, also with an RCD clamp), forward and two-switch forward,
+  buck-boost, SEPIC, Cuk and Zeta, synchronous buck with input filter (plain
+  or damped), synchronous boost, boost followed by buck, four-switch
+  buck-boost, interleaved boost and buck, single-phase and three-phase diode
+  rectifiers, a voltage doubler, boost and totem-pole PFC stages, an active
+  three-phase rectifier, half and full bridges with LC or LCL filters or a
+  split DC link, three-phase inverters with output inductors or an RL load,
+  full-bridge LLC, LLC with bridge rectifier or split resonant capacitors,
+  CLLC, LCC and series resonant converters, DAB with series inductor,
+  isolated half-bridge and phase-shifted and current-fed full bridges, a
+  bidirectional converter with a battery, a three-phase source with star
+  load, a Wheatstone bridge, and passive networks (ladders, pi and T
+  networks, many parallel branches). The rules are listed in
+  [docs/layout-rules.md](docs/layout-rules.md), which also says how far they
+  have been tried: on two sets of circuits not looked at before, about half
+  were acceptable at the first attempt and none was drawn wrongly. 64
+  circuits are kept as regression inputs in `tests/fixtures/circuits`: 58
+  drawn by the rules, 6 as known limits.
 - A transformer's winding dots are drawn where the circuit puts them: the
   symbol is turned over, or drawn with the dot of its secondary at the lower
   end, so a flyback shows its dots at opposite ends. Circuit IR is unchanged:
   `p1` and `s1` are the dotted terminals.
 - A second, net-aware routing pass for nets the first pass leaves touching
-  another net. The report lists them under `layout.rerouted_nets`.
+  another net. A circuit the rules cannot place is then still drawn right
+  when the layout is forced, instead of not at all. The report lists the
+  nets under `layout.rerouted_nets`.
+- With several sources that are not equivalent, the first one named is the
+  input and the others (a battery being charged, a second DC bus) are drawn
+  where a load would be.
 
 ### Changed
 
-- A drawing in which a rerouted net takes a detour, or runs less than one
-  grid step beside another net, is reported as not acceptable, with a fault
-  naming the net, instead of being written as a good drawing. One known
-  case: a three-level NPC leg.
+- A drawing in which any net had to be led round other wires by the second
+  routing pass is reported as not acceptable, with the nets named, and is
+  written only with `--force-layout`. Such a drawing is electrically right;
+  it was placed by a search, not by a layout rule.
 - When a layout is not acceptable the report says why in plain words under
   `layout.not_acceptable_because`, and the human summary prints it first;
   the detailed measurements follow under a heading that says an acceptable
@@ -44,14 +57,18 @@ which a test keeps in step.
   not begin with a Latin letter (a Chinese name) is drawn whole and upright
   instead of as one character with the rest as a subscript. `R_sense` asks for
   a subscript with an underscore.
+- `battery`: the square the symbol sheet frames its battery in is left out,
+  so the leads end on the wires instead of inside a box. A battery is two
+  grid steps tall.
+- A circuit whose symmetry no conventional drawing shows (a T network) is
+  drawn instead of failing with "placement breaks a repeated structure".
 - `parallel_rc_block` (reference circuit): the label of C1 no longer stands
   between C1 and R1; with three or more parts in parallel every label goes
   to the right of its part and the next part keeps clear of it. The other 13
   reference drawings are byte-for-byte unchanged.
-
 - Rendering is several times faster: the symbol sheet is read once per run
   instead of once per layout candidate. All 14 reference circuits now render
-  in about 1 s instead of 10 s. The drawings are byte-for-byte the same.
+  in about 1 s instead of 10 s.
 - An unknown component kind is reported as such, with the nearest known kind
   and the list of kinds, instead of "declare unique electrical ports". A net
   that is short only because of a component already reported is no longer
