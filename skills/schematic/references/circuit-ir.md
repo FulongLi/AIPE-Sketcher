@@ -32,8 +32,35 @@ or routing hints; the engine decides all geometry.
 | `components[].ports` | no | Defaults to the kind's ports; must match them for built-in kinds |
 | `components[].interface` | terminals only | `"power"` (drawn with an open boundary circle) or `"control"` |
 | `components[].role` | no | Optional semantic role; normally omit |
-| `components[].attrs` | no | Electrical attributes (values, part numbers). Stored and hashed, **not drawn** in this version. For a power terminal, `attrs.name` sets its label |
+| `components[].attrs` | no | Electrical attributes (values, part numbers), stored and hashed. A value is drawn as a second line under the designator: `attrs.value` (a string such as `"SiC 10 A"` or `"5:1"`) as written, otherwise `resistance_ohm`, `capacitance_f`, `inductance_h`, `voltage_v` or `current_a` (a number in SI base units) with an SI prefix (`1e-7` F is drawn `100 nF`). Give only values the user stated; none is computed or assumed. For a power terminal, `attrs.name` sets its label |
 | `nets` | yes | `net name -> ["REF.port", ...]` |
+| `annotations` | no | Notes on the drawing; see below |
+
+## Annotations (optional)
+
+A top-level `annotations` list says what the figure should show besides the
+parts. It says what, never where; the engine finds the place, and a note
+with no free place makes the layout not acceptable.
+
+```json
+"annotations": [
+  {"type": "voltage", "across": "C2", "label": "v_o"},
+  {"type": "voltage", "across": "D1", "positive": "k", "label": "v_D"},
+  {"type": "current", "through": "L1", "label": "i_L"},
+  {"type": "net", "net": "SW", "label": "v_sw"}
+]
+```
+
+| Type | Fields | Drawn as |
+| --- | --- | --- |
+| `voltage` | `across` (a two-terminal part), `label`, optional `positive` (port; default the first) | `+` at the positive terminal, `−` at the other, the name between them, beside the part |
+| `current` | `through` (a two-terminal part), `label`, optional `into` (port the current enters; default the first) | an arrowhead on the wire at that terminal, the name beside it |
+| `net` | `net`, `label` | the name beside a wire of that net |
+
+Labels follow the designator rule (`v_o` is drawn v<sub>o</sub>). Notes are
+not electrical content: they do not enter the circuit's hash, add no wire and
+cannot affect the connectivity check. Add only the notes the user asked for;
+a reference direction is the user's choice, never yours.
 
 ## Rules the validator enforces
 
@@ -55,18 +82,24 @@ or routing hints; the engine decides all geometry.
 | `cap_pol` | `a`, `b` | Polarised; `a` is `+`. Alias `polarised_capacitor` |
 | `ind` | `a`, `b` | Alias `inductor` |
 | `ind_core` | `a`, `b` | Cored inductor. Alias `cored_inductor` |
+| `vsource_ac` | `p`, `n` | AC voltage source, drawn with a sine and no polarity marks. Aliases `ac_source`, `ac_voltage_source` |
 | `diode` | `a`, `k` | Anode, cathode. Alias `rectifier` |
+| `schottky`, `zener`, `led` | `a`, `k` | Schottky diode, Zener diode, light-emitting diode. Aliases `schottky_diode`, `zener_diode` |
+| `thyristor` | `a`, `k`, `g` | Alias `scr`. Its gate needs a `control` terminal like a switch's |
+| `npn`, `pnp` | `c`, `e`, `b` | Bipolar transistors; the base is the control port. Alias `bjt` (npn) |
+| `fuse`, `varistor` | `a`, `b` | |
 | `nmos` | `d`, `s`, `g` | n-channel MOSFET (enhancement). Aliases `mosfet`, `n_mosfet`, `switch` |
 | `nmos_don` | `d`, `s`, `g` | Depletion-mode n-MOSFET |
 | `igbt` | `c`, `e`, `g` | |
 | `transformer` | `p1`, `p2`, `s1`, `s2` | Two windings; `p1` and `s1` are the dot-marked terminals. Connect them as the circuit's dot convention requires (a flyback: `p1` to the input, `s2` to the rectifier); the engine draws each dot at whichever end its terminal ends up |
 | `power_ground` | `t` | Earth-bar symbol. Aliases `gnd`, `ground`, `pgnd` |
 | `digital_ground` | `t` | Open triangle. Aliases `dgnd`, `digital_gnd`, `signal_ground` |
+| `chassis_ground` | `t` | Chassis symbol. Aliases `chassis`, `chassis_gnd` |
 | `terminal` | `t` | External interface; needs `interface` |
 
 Anything else (op-amps, controllers, multi-winding or centre-tapped
-transformers, p-channel devices, coupled inductors, sensors) cannot be drawn
-yet: `validate` reports it under `symbol_support`. Do not substitute a
+transformers, p-channel MOSFETs, mechanical switches, coupled inductors,
+sensors) cannot be drawn yet: `validate` reports it under `symbol_support`. Do not substitute a
 different kind without the user's agreement.
 
 ## Conventions you may apply without asking (state them as assumptions)
@@ -95,10 +128,17 @@ user or from a reference circuit they chose. Ask when it is missing.
 - Layout inference is structural. Multi-source, cyclic or very irregular
   graphs may fail layout gates; the engine then refuses or flags the drawing
   rather than altering the circuit.
-- Bridge recognition covers two-device legs; multilevel stacks (an NPC leg)
-  and snubbers across a switch are not yet laid out specially. Such a circuit is drawn electrically right but may be reported
-  `layout.acceptable: false` with a fault naming the net that takes a detour.
-- `layout.rerouted_nets` lists nets the engine had to lead round other
-  wires. An empty list means the placement rules drew the circuit on their
-  own.
+- Bridge recognition covers two-device legs and legs of two like passives.
+  Not yet laid out by a rule: multilevel stacks (NPC, flying capacitor),
+  delta loads, several converters on one supply, snubbers across a switch,
+  a drive network on a gate or a base, a part across the AC lines in front
+  of a rectifier.
+- When the placement rules cannot place a circuit, the engine leads the
+  conflicting nets round other wires. The result is electrically right but
+  is reported `layout.acceptable: false`; `layout.not_acceptable_because`
+  says why and `layout.rerouted_nets` lists the nets. Expect this for
+  roughly every second circuit of a kind the engine has not met.
+- With several sources, name the input first: the first source in
+  `components` (and sources equivalent to it, such as three phases) is drawn
+  as the supply, any other where a load would be.
 - Twelve geometry candidates are searched by default (`--candidates 1-12`).

@@ -8,6 +8,30 @@ which a test keeps in step.
 
 ### Added
 
+- Annotations: an optional `annotations` list in the Circuit IR document
+  names voltages across parts (`+`, `−` and a name), currents through parts
+  (an arrowhead on the wire and a name) and nodes. The engine places them;
+  they are not part of the circuit's hash and add no wire.
+- `--style light`: the same drawing on the AIPE website's paper and ink
+  (page `#fdfcf9`, ink `#241c10`). The default look is unchanged.
+- Narrow edition: `--narrow` (390 px) or `--width-px PX` enlarges the label
+  text, and the room reserved for it, so that a wide drawing is still
+  readable in a narrow column; the report says what text and symbol size it
+  achieves, and a circuit too wide for the column is refused with that
+  reason. Of the 24 reference circuits, 10 need larger text (up to 1.8
+  times) and all fit.
+- Ten more reference circuits (24 in all): `flyback`, `forward`, `sepic`,
+  `cuk`, `synchronous_buck`, `bridge_rectifier`, `totem_pole_pfc`,
+  `full_bridge_llc`, `three_phase_inverter_rl`, `three_phase_source_load`.
+  Their assumptions are listed in the skill's reference-circuits page.
+- Component kinds, each the symbol sheet's own symbol: `schottky`, `zener`,
+  `led`, `thyristor`, `npn`, `pnp`, `fuse`, `varistor`, `chassis_ground`; and
+  `vsource_ac`, the sheet's source circle with a sine drawn over it.
+- Values: a part's value is drawn as a second line under its designator,
+  from `attrs.value` as written or from `resistance_ohm`, `capacitance_f`,
+  `inductance_h`, `voltage_v` or `current_a` with an SI prefix. `--no-values`
+  (and `values=False`) draws designators only. A circuit without such
+  attributes is drawn as before.
 - Many everyday circuits that 0.2.0 refused now draw, from placement rules
   alone and with the connectivity read-back unchanged: flyback (three dot
   arrangements, also with an RCD clamp), forward and two-switch forward,
@@ -25,9 +49,9 @@ which a test keeps in step.
   networks, many parallel branches). The rules are listed in
   [docs/layout-rules.md](docs/layout-rules.md), which also says how far they
   have been tried: on two sets of circuits not looked at before, about half
-  were acceptable at the first attempt and none was drawn wrongly. 64
-  circuits are kept as regression inputs in `tests/fixtures/circuits`: 58
-  drawn by the rules, 6 as known limits.
+  were acceptable at the first attempt and none was drawn wrongly. 74
+  circuits are kept as regression inputs in `tests/fixtures/circuits`: 66
+  drawn by the rules, 8 as known limits.
 - A transformer's winding dots are drawn where the circuit puts them: the
   symbol is turned over, or drawn with the dot of its secondary at the lower
   end, so a flyback shows its dots at opposite ends. Circuit IR is unchanged:

@@ -30,6 +30,9 @@ PARTS = {
     # The sheet frames its battery in a square whose sides the leads do not
     # reach; in a circuit that frame reads as a body the wires pass through.
     # Only the two plates and the two leads are kept.
+    # the plain source circle again; the sine is drawn by parts.DECOR
+    'vsource_ac': dict(sym='g11181', anchor=(60.854, 78.7185),
+                       pins={'p': (0, -H), 'n': (0, H)}),
     'battery':  dict(sym='g5754',  anchor=(144.198, 61.521),
                      keep=('path5527', 'path5529', 'path5580', 'path5582'),
                      pins={'p': (0, -2.646), 'n': (0, 2.646)}),
@@ -50,6 +53,32 @@ PARTS = {
     # cathode ('k') is the top terminal as drawn
     'diode':    dict(sym='g13419', anchor=(80.698, 70.7815),
                      pins={'k': (0, -H), 'a': (0, H)}),
+
+    # cathode at the top, like the diode; measured from the sheet
+    'schottky': dict(sym='Schottky_Diode', anchor=(64.823, 85.9895),
+                     pins={'k': (0, -H), 'a': (0, H)}),
+    'zener':    dict(sym='Z-Diode', anchor=(52.917, 85.9895),
+                     pins={'k': (0, -H), 'a': (0, H)}),
+    'led':      dict(sym='LED', anchor=(42.333, 85.9895),
+                     pins={'k': (0, -H), 'a': (0, H)}),
+    # gate lead leaves to the upper right
+    'thyristor': dict(sym='g10763', anchor=(93.927, 84.0105),
+                      pins={'k': (0, -H), 'a': (0, H), 'g': (2.646, -2.6455)}),
+
+    # --- bipolar transistors -----------------------------------------
+    # collector top for the NPN, emitter top for the PNP, base on the left
+    'npn':      dict(sym='g14738-9', anchor=(37.042, 53.5835),
+                     pins={'c': (0, -H), 'e': (0, H), 'b': (-6.615, 0)}),
+    'pnp':      dict(sym='g17860-2', anchor=(29.104, 84.0105),
+                     pins={'e': (0, -H), 'c': (0, H), 'b': (-6.614, 0)}),
+
+    # --- protection --------------------------------------------------
+    # the sheet's fuse is one <use> of a shared shape; naming it in ``keep``
+    # makes the registry measure the shape it refers to
+    'fuse':     dict(sym='symbol11904', anchor=(30.272, -51.2785), keep=('use7401',),
+                     pins={'a': (0, -H), 'b': (0, H)}),
+    'varistor': dict(sym='use3338', anchor=(44.979, -95.9065),
+                     pins={'a': (0, -H), 'b': (0, H)}),
 
     # --- switches ----------------------------------------------------
     # drain/collector top, source/emitter bottom, gate on the left
@@ -93,6 +122,9 @@ PARTS = {
     'power_ground': dict(sym='g9386', anchor=(37.175, 96.578),
                          pins={'t': (0, 0)}),
     'digital_ground': dict(sym='g9380', anchor=(31.884, 96.578),
+                           pins={'t': (0, 0)}),
+    # the sheet's chassis symbol: a bar with three slanted strokes
+    'chassis_ground': dict(sym='g9393', anchor=(42.467, 96.578),
                            pins={'t': (0, 0)}),
 }
 

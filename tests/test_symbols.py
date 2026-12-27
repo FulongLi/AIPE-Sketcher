@@ -270,3 +270,58 @@ class TestAudit(unittest.TestCase):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     unittest.main(verbosity=2)
+
+
+class KindsAddedIn030(unittest.TestCase):
+    """Symbols taken from the sheet in 0.3.0, and the one mark drawn here."""
+
+    SHEET = {'schottky': 'Schottky_Diode', 'zener': 'Z-Diode', 'led': 'LED',
+             'thyristor': 'g10763', 'npn': 'g14738-9', 'pnp': 'g17860-2',
+             'fuse': 'symbol11904', 'varistor': 'use3338', 'chassis_ground': 'g9393',
+             'vsource_ac': 'g11181'}
+
+    def test_every_new_kind_is_the_sheets_own_symbol(self):
+        from aipe_sketch import electrical
+        symbols = symlib.load(build.SRC)[1]
+        for kind, symbol_id in self.SHEET.items():
+            spec = registry()[kind]
+            self.assertEqual(spec.symbol_id, symbol_id, kind)
+            self.assertIn(symbol_id, symbols, kind)
+            self.assertIn(spec.source, (LIBRARY, CLEANED_LIBRARY), kind)
+            self.assertEqual(sorted(spec.ports), sorted(electrical.PORTS[kind]), kind)
+            self.assertIn(kind, electrical.ROLES)
+
+    def test_two_terminal_kinds_are_one_component_dimension_tall(self):
+        from aipe_sketch import electrical
+        for kind in ('schottky', 'zener', 'led', 'thyristor', 'npn', 'pnp', 'fuse', 'varistor'):
+            spec = registry()[kind]
+            self.assertAlmostEqual(spec.height, 10.583, places=2, msg=kind)
+            ys = sorted(offset[1] for name, offset in spec.ports.items()
+                        if name not in electrical.CONTROL_PORTS.get(kind, ()))
+            self.assertAlmostEqual(ys[0], spec.bbox[1], places=2, msg=kind)
+            self.assertAlmostEqual(ys[1], spec.bbox[3], places=2, msg=kind)
+
+    def test_cathode_and_emitter_conventions(self):
+        for kind in ('schottky', 'zener', 'led', 'thyristor'):
+            ports = registry()[kind].ports
+            self.assertLess(ports['k'][1], ports['a'][1], kind)        # cathode on top
+        self.assertLess(registry()['npn'].ports['c'][1], registry()['npn'].ports['e'][1])
+        self.assertLess(registry()['pnp'].ports['e'][1], registry()['pnp'].ports['c'][1])
+
+    def test_ac_source_is_the_sheet_circle_with_a_sine_drawn_here(self):
+        spec = registry()['vsource_ac']
+        strokes = spec.decor['strokes']
+        self.assertEqual(len(strokes), 16)
+        xs = [p[0] for stroke in strokes for p in stroke]
+        ys = [p[1] for stroke in strokes for p in stroke]
+        self.assertLess(max(abs(x) for x in xs), 2.0)                  # inside the circle
+        self.assertLess(max(abs(y) for y in ys), 1.0)
+        self.assertNotIn('texts', spec.decor)                          # no + and -: it has no polarity
+
+    def test_aliases_resolve(self):
+        from aipe_sketch import Netlist
+        n = Netlist('aliases')
+        for ref, alias, kind in (('D1', 'schottky_diode', 'schottky'), ('D2', 'zener_diode', 'zener'),
+                                 ('T1', 'scr', 'thyristor'), ('Q1', 'bjt', 'npn'),
+                                 ('V1', 'ac_source', 'vsource_ac'), ('E1', 'chassis', 'chassis_ground')):
+            self.assertEqual(n.add(ref, alias).kind, kind)

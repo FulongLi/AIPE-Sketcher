@@ -16,7 +16,7 @@ class Placed:
                  'group', 'slot', 'row', 'spec', 'label', 'sub', 'label_side',
                  'italic', 'interface', 'label_offset', 'marker',
                  'margin_override', 'label_side_local', 'label_side_flat', 'label_keepout',
-                 'symbol', 'gate_mark')
+                 'symbol', 'gate_mark', 'value')
 
     def __init__(self, ref, kind, x, y, rot, mirror, ports, bbox, spec):
         self.ref, self.kind = ref, kind
@@ -36,6 +36,7 @@ class Placed:
         self.interface = None
         self.marker = None          # (cx, cy, r) once routing is known
         self.gate_mark = None       # (cx, cy, r) of a ring on an open gate lead
+        self.value = None           # second label line, e.g. '10 µH'
         self.label_keepout = None
         self.margin_override = None  # tightened keep-out on chain-facing sides
 
@@ -138,14 +139,14 @@ def _slot_half_width(slot, netlist, specs):
     return max(_drawn_width(spec, item) for _, spec, item in bodies) / 2.0
 
 
-def _visual_half_width(slot, netlist, specs, side, compact=False, text=None):
+def _visual_half_width(slot, netlist, specs, side, compact=False, text=None, scale=1.0):
     """Provisional visual cell extent, before final collision-aware labelling.
 
     Facing margins share the relationship gap rather than accumulating on top
     of it. Horizontal labels reserve their projected width; the global label
     solver may subsequently choose a different side.
     """
-    from .labels import text_size
+    from .labels import label_width, text_size
     from .presentation import text_for
     from .config import LABEL_PAD_X_MM, CHAIN_FACING_MARGIN_G
     half = _slot_half_width(slot, netlist, specs)
@@ -155,14 +156,14 @@ def _visual_half_width(slot, netlist, specs, side, compact=False, text=None):
         extent = max(extent, half + margin)
         style = (text or {}).get(ref, text_for(netlist.components[ref], netlist))
         if style.label and (item.rot % 180 or spec.label_side in ('above', 'below')):
-            width, _ = text_size(style.label, style.sub)
+            width = label_width(style.label, style.sub, style.value, scale)
             extent = max(extent, (width / 2 + LABEL_PAD_X_MM) / G)
     return extent
 
 
-def _label_room(slot, netlist, specs, text=None):
+def _label_room(slot, netlist, specs, text=None, scale=1.0):
     """Grid steps a label standing to the right of a slot's parts needs."""
-    from .labels import text_size
+    from .labels import label_width, text_size
     from .presentation import text_for
     from .config import LABEL_PAD_X_MM
     widest = 0.0
@@ -171,16 +172,16 @@ def _label_room(slot, netlist, specs, text=None):
             continue
         style = (text or {}).get(ref, text_for(netlist.components[ref], netlist))
         if style.label:
-            widest = max(widest, text_size(style.label, style.sub)[0])
+            widest = max(widest, label_width(style.label, style.sub, style.value, scale))
     return (widest + LABEL_PAD_X_MM) / G if widest else 0.0
 
 
-def _visual_distance(left, right, netlist, specs, gap, text=None):
+def _visual_distance(left, right, netlist, specs, gap, text=None, scale=1.0):
     compact = _linked_passives(left, right, netlist, specs)
     a = _slot_half_width(left, netlist, specs)
     b = _slot_half_width(right, netlist, specs)
-    va = _visual_half_width(left, netlist, specs, 'right', compact, text)
-    vb = _visual_half_width(right, netlist, specs, 'left', compact, text)
+    va = _visual_half_width(left, netlist, specs, 'right', compact, text, scale)
+    vb = _visual_half_width(right, netlist, specs, 'left', compact, text, scale)
     # A gap is an edge-to-edge budget, not extra padding outside two cells.
     return va + vb + max(0, gap - (va - a) - (vb - b))
 
@@ -326,7 +327,7 @@ def _natural_pitch(group, netlist, specs, opts):
     return max(2, math.ceil(max(widths) - 1e-6)) + opts['gap_bridge']
 
 
-def place(plan, netlist, specs, text=None):
+def place(plan, netlist, specs, text=None, show_values=True, text_scale=1.0):
     """Return {ref: Placed} and the column each group occupies."""
     opts = plan.opts
     cursor = opts['start_col']
@@ -349,7 +350,8 @@ def place(plan, netlist, specs, text=None):
             # rounded up so the boundary lands on the grid and the gap is
             # never tighter than asked for
             cursor += math.ceil(_visual_distance(previous_group.slots[-1],
-                                                 group.slots[0], netlist, specs, gap, text))
+                                                 group.slots[0], netlist, specs, gap, text,
+                                                 text_scale))
         pitch = group.pitch
         if pitch is None:
             pitch = _natural_pitch(group, netlist, specs, opts)
@@ -367,10 +369,11 @@ def place(plan, netlist, specs, text=None):
             else:
                 gap = pair_gap(group.slots[si - 1], slot,
                                netlist, specs, opts)
-                room = _label_room(group.slots[si - 1], netlist, specs, text) \
+                room = _label_room(group.slots[si - 1], netlist, specs, text, text_scale) \
                     if group.label_room else 0.0
                 at = math.ceil(at + room + _visual_distance(group.slots[si - 1], slot,
-                                                           netlist, specs, gap, text))
+                                                           netlist, specs, gap, text,
+                                                           text_scale))
                 columns.append(at)
 
         first = cursor
@@ -397,6 +400,7 @@ def place(plan, netlist, specs, text=None):
                 from .presentation import text_for
                 style = text_for(comp, netlist)
                 obj.label, obj.sub, obj.italic = style.label, style.sub, style.italic
+                obj.value = style.value if show_values else None
                 obj.interface = comp.interface
                 if item.label_side is not None:
                     obj.label_side_local = item.label_side

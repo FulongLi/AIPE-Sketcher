@@ -12,6 +12,7 @@ import os
 from . import (analysis, config, labels, placement, router, score, symlib,
                validate)
 from .config import LABEL_SIZE, NOTE_SIZE
+from .electrical import DOTTED_SWITCHES
 from .labels import LabelPlacer, text_bbox
 from .parts import build_specs, port_table
 from .pins import COARSE as G
@@ -46,7 +47,10 @@ class Schematic:
 
     MARGIN = 2 * G          # breathing room around the drawn content
 
-    def __init__(self, source, netlist, plan=None, size=None, title=None, text=None):
+    def __init__(self, source, netlist, plan=None, size=None, title=None, text=None,
+                 show_values=True, text_scale=1.0):
+        self.show_values = show_values
+        self.text_scale = text_scale    # label text relative to the sheet's own size
         self.source = source
         self.netlist = netlist
         self.fixed_size = size            # None means fit the sheet to content
@@ -67,17 +71,20 @@ class Schematic:
             from .planner import auto_plan
             from .grammar import lower
             self.semantic_plan = auto_plan(netlist, self.analysis)
-            plan = lower(self.semantic_plan, netlist)
+            plan = lower(self.semantic_plan, netlist, text_scale)
         else:
             self.semantic_plan = getattr(plan, 'semantic', None)
         self.plan = plan
-        self.placed, self.extents = placement.place(plan, netlist, self.specs, text=text)
+        self.placed, self.extents = placement.place(plan, netlist, self.specs, text=text,
+                                                    show_values=show_values,
+                                                    text_scale=text_scale)
         self._coalesce_gate_interfaces()
 
         if text:
             for ref, style in text.items():
                 part = self.placed[ref]
                 part.label, part.sub, part.italic = style.label, style.sub, style.italic
+                part.value = style.value if show_values else None
 
         regularity = placement.check_regularity(self.placed, self.classes)
         # A hand-made plan that breaks a repeated structure is a mistake in
@@ -100,6 +107,11 @@ class Schematic:
         self._notes = []          # free annotations, kept across label rebuilds
         self.homeless_labels = []
         self.rerouted_nets = ()
+        self.narrow = None          # set by for_width
+        from . import annotate
+        self.annotations = annotate.of(netlist)     # drawing notes, not circuit
+        self.arrowheads, self.unplaced_notes = [], []
+        self.figure_style = 'default'   # or 'light'; see config.FIGURE_STYLES
         self.gate_marks = True      # open ring on a gate lead that goes nowhere
 
     def _coalesce_gate_interfaces(self):
@@ -134,16 +146,60 @@ class Schematic:
 
     @classmethod
     def from_netlist(cls, circuit, *, source=None, plan=None, text=None,
-                     size=None, title=None, candidates=12, gate_marks=True):
+                     size=None, title=None, candidates=12, gate_marks=True, values=True,
+                     text_scale=1.0, style='default'):
         """Generate a schematic view; manual geometry is an optional override."""
         from .paths import master_path
         if not 1 <= candidates <= 12:
             raise ValueError('candidate count must be between 1 and 12')
-        schematic = cls(source or master_path(), circuit, plan, size=size, title=title, text=text)
+        schematic = cls(source or master_path(), circuit, plan, size=size, title=title, text=text,
+                        show_values=values, text_scale=text_scale)
+        if style not in config.FIGURE_STYLES:
+            raise ValueError(f'unknown figure style {style!r}; one of '
+                             f'{", ".join(config.FIGURE_STYLES)}')
         schematic.gate_marks = gate_marks
+        schematic.figure_style = style
         if plan is None and candidates > 1:
             from .candidates import select
             return select(schematic, candidates, text=text)
+        return schematic
+
+    @classmethod
+    def for_width(cls, circuit, width_px=390, min_text_px=9.0, max_scale=2.4,
+                  min_symbol_px=16.0, **options):
+        """A schematic whose text is still readable in a column ``width_px`` wide.
+
+        The drawing itself is not rearranged: its label text is enlarged,
+        and the room the placer reserves for labels with it, until a
+        designator is at least ``min_text_px`` high when the whole drawing is
+        shown ``width_px`` wide.  ``narrow`` on the result records the scale
+        and what it achieves; ``narrow['fits']`` is False when even
+        ``max_scale`` leaves the text too small, or when a symbol (one
+        component dimension) would be under ``min_symbol_px`` high: larger
+        text does not make a symbol legible.  Either means the circuit is too
+        wide for such a column and should be split or shown wider.
+        """
+        scale, schematic = 1.0, None
+        for _ in range(4):
+            schematic = cls.from_netlist(circuit, text_scale=scale, **options)
+            if not schematic.paths:
+                schematic.route()
+            if not schematic.labels:
+                schematic.build_labels()
+            schematic.resolve_markers()
+            x0, _, x1, _ = schematic.content_box()
+            width_mm = (x1 - x0) + 2 * schematic.MARGIN
+            text_px = LABEL_SIZE * scale * width_px / width_mm
+            if text_px >= min_text_px - 0.05 or scale >= max_scale:
+                break
+            scale = min(max_scale, round(scale * min_text_px / text_px + 0.005, 2))
+        symbol_px = config.CELL_MM * width_px / width_mm
+        schematic.narrow = dict(width_px=width_px, text_px=round(text_px, 1),
+                                symbol_px=round(symbol_px, 1),
+                                text_scale=scale, min_text_px=min_text_px,
+                                min_symbol_px=min_symbol_px,
+                                fits=(text_px >= min_text_px - 0.05
+                                      and symbol_px >= min_symbol_px - 0.05))
         return schematic
 
     # -------------------------------------------------------------- routing
@@ -251,9 +307,21 @@ class Schematic:
                      if r in self.placed]
             junctions += router.junction_points(net_paths, terms)
 
-        placer = LabelPlacer(self.placed, self.paths, junctions)
+        placer = LabelPlacer(self.placed, self.paths, junctions, self.text_scale)
         for note in self._notes:
             placer.reserve(note['key'], note['box'])
+
+        # Voltage, current and node notes are placed first and reserved, so
+        # that a designator moves to another side rather than a note finding
+        # no room; a voltage note prefers the side the designator does not.
+        from . import annotate
+        self.arrowheads, self.unplaced_notes = [], []
+        note_texts, note_boxes = [], []
+        if self.annotations:
+            note_texts, self.arrowheads, note_boxes, head_boxes, self.unplaced_notes = \
+                annotate.place(self, placer, self.annotations)
+            for i, box in enumerate(note_boxes + head_boxes):
+                placer.reserve(f'note {i}', box)
 
         for part in self.placed.values():
             part.label_keepout = None
@@ -269,9 +337,17 @@ class Schematic:
                                    text=item['text'], sub=item['sub'],
                                    anchor=item['anchor'], size=item['size'],
                                    italic=item['italic']))
+            if item.get('value'):
+                # the part's value, upright, on the line under its designator
+                self.texts.append(dict(x=item['x'], y=item['value_y'], text=item['value'],
+                                       sub=None, anchor=item['anchor'],
+                                       size=config.VALUE_SIZE * self.text_scale,
+                                       italic=False))
         for note in self._notes:
             self.texts.append(note['text_op'])
             self.labels.append((note['key'], note['box']))
+        self.texts.extend(note_texts)
+        self.labels.extend((f'note {i}', box) for i, box in enumerate(note_boxes))
         return self.labels
 
     def note(self, ref, row, text, sub=None, dx=0, dy=0, anchor='middle',
@@ -330,7 +406,7 @@ class Schematic:
     def _symbol_nodes(self, net):
         """Power terminals on ``net`` of switches whose symbol has node dots."""
         return [self.placed[r].port(p) for r, p in self.netlist.nets[net]
-                if self.placed[r].kind in ('nmos', 'nmos_don', 'igbt')
+                if self.placed[r].kind in DOTTED_SWITCHES
                 and p in analysis.POLARITY[self.placed[r].kind]]
 
     @staticmethod
@@ -365,7 +441,9 @@ class Schematic:
                        if self.netlist.components[r].interface == 'control']
             if len(gate) == 1 and len(control) == 1:
                 switch = self.placed[gate[0][0]]
-                dx, dy = placement._transform((-1.0, 0.0), switch.rot, switch.mirror)
+                # the lead runs towards the side of the symbol the gate is on
+                side = -1.0 if switch.spec.ports[gate[0][1]][0] < 0 else 1.0
+                dx, dy = placement._transform((side, 0.0), switch.rot, switch.mirror)
                 out[control[0]] = (round(dx), round(dy))
         return out
 
@@ -438,7 +516,10 @@ class Schematic:
             card.sub['routing'] = max(0, card.sub['routing'] - 25 * len(tangled))
             card.cost += 20000 * len(tangled)
             card.faults.extend(tangled)
-        card.raw['unplaced_labels'] = len(self.homeless_labels)
+        card.raw['unplaced_labels'] = len(self.homeless_labels) + len(self.unplaced_notes)
+        card.faults.extend(f'{note}: no free place' for note in self.unplaced_notes)
+        if self.unplaced_notes:
+            card.cost += 10000 * len(self.unplaced_notes)
         if self.homeless_labels:
             card.sub['labelling'] = max(0, card.sub['labelling'] - 20 * len(self.homeless_labels))
             card.cost += 10000 * len(self.homeless_labels)
@@ -536,12 +617,15 @@ class Schematic:
                        for p in own) and self._branches_at(net_paths, dot) <= 2:
                     continue
                 sketch.dot(dot)
+        from . import annotate
+        for head in self.arrowheads:
+            sketch.polygon(annotate.head_points(head))
         for t in self.texts:
             sketch.label(t['x'], t['y'], t['text'], sub=t['sub'],
                          size=t['size'], anchor=t['anchor'], italic=t['italic'])
 
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        sketch.save(path)
+        sketch.save(path, self.figure_style)
         return card, log
 
     def _shift(self, dx, dy):

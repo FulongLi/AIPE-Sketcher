@@ -4,6 +4,7 @@ A fix is not complete if it solves one converter while breaking another, so
 every check here runs across the whole catalogue.
 """
 import os
+import re
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -345,3 +346,300 @@ class SourceNames(unittest.TestCase):
         self.assertEqual({schematic.placed[r].label_side for r in ('Va', 'Vb', 'Vc')}, {'above'})
         self.assertEqual({(schematic.placed[r].label, schematic.placed[r].sub)
                           for r in ('Va', 'Vb', 'Vc')}, {('V', 'a'), ('V', 'b'), ('V', 'c')})
+
+
+class Values(unittest.TestCase):
+    """A part's value is the second line of its label, from its attributes."""
+
+    def test_engineering_notation(self):
+        from aipe_sketch.presentation import engineering
+        self.assertEqual(engineering(4.7e-6, 'F'), '4.7 \u00b5F')
+        self.assertEqual(engineering(1000, '\u03a9'), '1 k\u03a9')
+        self.assertEqual(engineering(999.96, '\u03a9'), '1 k\u03a9')
+        self.assertEqual(engineering(0.001, 'H'), '1 mH')
+        self.assertEqual(engineering(48, 'V'), '48 V')
+        self.assertEqual(engineering(2.2e-12, 'F'), '2.2 pF')
+        self.assertEqual(engineering(0, 'A'), '0 A')
+        self.assertEqual(engineering(-12, 'V'), '-12 V')
+
+    def test_value_comes_from_attributes_and_is_never_invented(self):
+        from aipe_sketch import Netlist
+        from aipe_sketch.presentation import text_for, value_of
+        n = Netlist('values')
+        r1 = n.add('R1', 'resistor', resistance_ohm=4700)
+        l1 = n.add('L1', 'inductor', inductance=0.001)
+        d1 = n.add('D1', 'diode', value='SiC 10 A')
+        c1 = n.add('C1', 'capacitor')
+        c2 = n.add('C2', 'capacitor', capacitance_f=1e-7, value='X7R 100 nF')
+        out = n.add('OUT', 'terminal', interface='power', value='48 V')
+        self.assertEqual(value_of(r1), '4.7 k\u03a9')
+        self.assertEqual(value_of(l1), '1 mH')
+        self.assertEqual(value_of(d1), 'SiC 10 A')
+        self.assertIsNone(value_of(c1))
+        self.assertEqual(value_of(c2), 'X7R 100 nF')          # the words given win
+        self.assertEqual(text_for(r1).value, '4.7 k\u03a9')
+        self.assertIsNone(text_for(out).value)                 # a terminal has its name only
+
+    def fixture(self, **options):
+        import json
+        from aipe_sketch import Schematic
+        from aipe_sketch.circuit_io import load_circuit
+        path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits',
+                            'flyback_with_values.json')
+        with open(path, encoding='utf-8') as fh:
+            return Schematic.from_netlist(load_circuit(json.load(fh)), **options)
+
+    def test_value_is_drawn_upright_under_the_designator(self):
+        import tempfile
+        schematic = self.fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'v.svg')
+            card, _ = schematic.render(path)
+            root = ET.parse(path).getroot()
+        self.assertTrue(card.acceptable)
+        texts = {''.join(el.itertext()): el for el in root.iter() if el.tag.endswith('text')}
+        for value in ('47 \u00b5F', '2.2 nF', '47 k\u03a9', '5:1', 'SiC 10 A', '325 V', '12 \u03a9'):
+            self.assertIn(value, texts)
+            self.assertIn('font-style:normal', texts[value].get('style'))
+        name, value = texts['C1'], texts['47 \u00b5F']
+        self.assertEqual(name.get('x'), value.get('x'))
+        self.assertGreater(float(value.get('y')) - float(name.get('y')), 3.0)
+        self.assertLess(float(value.get('y')) - float(name.get('y')), 4.5)
+
+    def test_value_block_is_kept_clear_like_any_label(self):
+        schematic = self.fixture()
+        if not schematic.labels:
+            schematic.route()
+            schematic.build_labels()
+        self.assertEqual(schematic.homeless_labels, [])
+        boxes = dict(schematic.labels)
+        refs = sorted(boxes)
+        for i, a in enumerate(refs):
+            for b in refs[i + 1:]:
+                self.assertFalse(overlaps(boxes[a], boxes[b]), (a, b))
+        tall = boxes['C1'][3] - boxes['C1'][1]
+        plain = self.fixture(values=False)
+        if not plain.labels:
+            plain.route()
+            plain.build_labels()
+        self.assertGreater(tall, dict(plain.labels)['C1'][3] - dict(plain.labels)['C1'][1] + 3.0)
+
+    def test_values_can_be_left_out(self):
+        schematic = self.fixture(values=False)
+        self.assertFalse([p for p in schematic.placed.values() if p.value])
+
+    def test_lanes_make_room_for_two_line_labels(self):
+        import json
+        from aipe_sketch import Schematic
+        from aipe_sketch.circuit_io import load_circuit
+        from aipe_sketch.pins import COARSE
+        rows = {}
+        for name in ('inverter_rl_load', 'inverter_with_values'):
+            path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits', name + '.json')
+            with open(path, encoding='utf-8') as fh:
+                placed = Schematic.from_netlist(load_circuit(json.load(fh))).placed
+            rows[name] = round((placed['Lb'].y - placed['La'].y) / COARSE)
+        self.assertEqual(rows, {'inverter_rl_load': 4, 'inverter_with_values': 5})
+
+
+class NarrowEdition(unittest.TestCase):
+    """Text enlarged so a wide drawing is readable in a 390 px column."""
+
+    def narrow(self, netlist, **options):
+        from aipe_sketch import Schematic
+        return Schematic.for_width(netlist, **options)
+
+    def test_small_drawing_needs_no_change(self):
+        from aipe_sketch.topologies import CIRCUITS
+        schematic = self.narrow(CIRCUITS['half_bridge']())
+        self.assertEqual(schematic.narrow['text_scale'], 1.0)
+        self.assertTrue(schematic.narrow['fits'])
+        self.assertGreaterEqual(schematic.narrow['text_px'], 9.0)
+
+    def test_wide_drawing_gets_larger_text_and_stays_acceptable(self):
+        import tempfile
+        from aipe_sketch import validate
+        from aipe_sketch.topologies import CIRCUITS
+        for name in ('dab', 'llc_resonant', 'three_phase_inverter'):
+            schematic = self.narrow(CIRCUITS[name]())
+            info = schematic.narrow
+            self.assertGreater(info['text_scale'], 1.0, name)
+            self.assertTrue(info['fits'], name)
+            self.assertGreaterEqual(info['text_px'], 8.95, name)
+            self.assertGreaterEqual(info['symbol_px'], 16.0, name)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, 'n.svg')
+                card, _ = schematic.render(path)
+                root = ET.parse(path).getroot()
+            self.assertTrue(card.acceptable, (name, card.faults))
+            self.assertEqual(validate.check(schematic.netlist, schematic.placed,
+                                            schematic.paths), [])
+            sizes = {float(m) for el in root.iter() if el.tag.endswith('text')
+                     for m in re.findall(r'font-size:([0-9.]+)px', el.get('style') or '')}
+            self.assertAlmostEqual(max(sizes), 2.82222 * info['text_scale'], places=2)
+            # what is claimed is what is drawn
+            width = float(root.get('viewBox').split()[2])
+            self.assertAlmostEqual(max(sizes) * 390 / width, info['text_px'], delta=0.3)
+
+    def test_labels_are_kept_clear_at_the_larger_size(self):
+        from aipe_sketch.topologies import CIRCUITS
+        schematic = self.narrow(CIRCUITS['dab']())
+        self.assertEqual(schematic.homeless_labels, [])
+        boxes = dict(schematic.labels)
+        refs = sorted(boxes)
+        for i, a in enumerate(refs):
+            for b in refs[i + 1:]:
+                self.assertFalse(overlaps(boxes[a], boxes[b]), (a, b))
+            for part in schematic.placed.values():
+                if part.ref != a and part.interface != 'control' and not part.spec.is_terminal:
+                    self.assertFalse(overlaps(boxes[a], part.bbox), (a, part.ref))
+
+    def test_too_wide_a_circuit_is_said_to_be_too_wide(self):
+        import json
+        from aipe_sketch.circuit_io import load_circuit
+        path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits', 'cllc.json')
+        with open(path, encoding='utf-8') as fh:
+            schematic = self.narrow(load_circuit(json.load(fh)))
+        self.assertFalse(schematic.narrow['fits'])
+        self.assertLess(schematic.narrow['symbol_px'], 16.0)
+
+    def test_default_text_size_is_unchanged(self):
+        from aipe_sketch import Schematic
+        from aipe_sketch.topologies import CIRCUITS
+        self.assertEqual(Schematic.from_netlist(CIRCUITS['dab']()).text_scale, 1.0)
+
+
+class Annotations(unittest.TestCase):
+    """Voltage, current and node notes: what to show, placed by the engine."""
+
+    def load(self, name='buck_with_notes'):
+        import json
+        from aipe_sketch.circuit_io import check_circuit
+        path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits', name + '.json')
+        with open(path, encoding='utf-8') as fh:
+            data = json.load(fh)
+        circuit, problems = check_circuit(data)
+        self.assertEqual(problems, [])
+        return data, circuit
+
+    def drawn(self, name='buck_with_notes'):
+        import tempfile
+        from aipe_sketch import Schematic
+        _, circuit = self.load(name)
+        schematic = Schematic.from_netlist(circuit)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'a.svg')
+            card, _ = schematic.render(path)
+            root = ET.parse(path).getroot()
+        return schematic, card, root
+
+    def test_notes_are_outside_the_circuit_and_its_hash(self):
+        from aipe_sketch import annotate
+        from aipe_sketch.circuit_io import check_circuit
+        data, circuit = self.load()
+        self.assertEqual(len(annotate.of(circuit)), 4)
+        plain = dict(data)
+        del plain['annotations']
+        bare, _ = check_circuit(plain)
+        self.assertEqual(circuit.to_dict(), bare.to_dict())
+        self.assertNotIn('annotations', circuit.to_dict())
+        self.assertEqual(annotate.of(bare), [])
+
+    def test_notes_add_no_wire_and_do_not_touch_the_read_back(self):
+        from aipe_sketch import Schematic, validate
+        data, circuit = self.load()
+        plain = dict(data)
+        del plain['annotations']
+        from aipe_sketch.circuit_io import load_circuit
+        bare = Schematic.from_netlist(load_circuit(plain))
+        noted = Schematic.from_netlist(circuit)
+        for schematic in (bare, noted):
+            if not schematic.paths:
+                schematic.route()
+        self.assertEqual(sorted(noted.paths), sorted(bare.paths))       # the same nets, no extra one
+        self.assertEqual(sorted(noted.placed), sorted(bare.placed))     # and no extra part
+        self.assertEqual(validate.check(noted.netlist, noted.placed, noted.paths), [])
+
+    def test_every_note_is_drawn_and_clear(self):
+        schematic, card, root = self.drawn()
+        self.assertTrue(card.acceptable, card.faults)
+        self.assertEqual(schematic.unplaced_notes, [])
+        texts = [''.join(el.itertext()) for el in root.iter() if el.tag.endswith('text')]
+        for name in ('iL', 'vo', 'vsw', 'vD'):
+            self.assertIn(name, texts)
+        self.assertEqual(texts.count('+'), 3)                 # the source's and two voltage notes'
+        self.assertEqual(len(schematic.arrowheads), 1)
+        boxes = dict(schematic.labels)
+        refs = sorted(boxes)
+        for i, a in enumerate(refs):
+            for b in refs[i + 1:]:
+                self.assertFalse(overlaps(boxes[a], boxes[b]), (a, b))
+            for part in schematic.placed.values():
+                if part.interface != 'control' and not part.spec.is_terminal:
+                    self.assertFalse(overlaps(boxes[a], part.bbox) and a != part.ref
+                                     and not a.startswith(part.ref), (a, part.ref))
+
+    def test_current_arrow_lies_on_the_wire_and_points_into_the_part(self):
+        schematic, _, _ = self.drawn()
+        x, y, heading = schematic.arrowheads[0]
+        coil = schematic.placed['L1']
+        self.assertAlmostEqual(y, coil.port('a')[1], places=3)        # on the wire into L1.a
+        self.assertLess(x, coil.port('a')[0])
+        self.assertEqual(heading, (1.0, 0.0))                         # towards the part
+
+    def test_voltage_plus_stands_at_the_positive_terminal(self):
+        schematic, _, root = self.drawn()
+        diode = schematic.placed['D1']
+        texts = [(float(el.get('x')), float(el.get('y')), ''.join(el.itertext()))
+                 for el in root.iter() if el.tag.endswith('text')]
+        near = [t for t in texts if t[2] in ('+', '\u2212') and abs(t[0] - diode.x) < 6
+                and diode.port('k')[1] - 1 < t[1] < diode.port('a')[1] + 1]
+        plus = next(t for t in near if t[2] == '+')
+        minus = next(t for t in near if t[2] == '\u2212')
+        self.assertLess(plus[1], minus[1])                            # 'k' is the upper terminal
+
+    def test_a_crowded_designator_moves_out_rather_than_the_note_failing(self):
+        schematic, card, _ = self.drawn('inverter_with_notes')
+        self.assertTrue(card.acceptable, card.faults)
+        self.assertEqual(len(schematic.arrowheads), 3)
+        boxes = dict(schematic.labels)
+        self.assertGreater(boxes['C1'][0], schematic.placed['C1'].bbox[2] + 5.0)
+
+    def test_note_without_room_is_reported_and_blocks_acceptance(self):
+        from aipe_sketch import Schematic, annotate
+        _, circuit = self.load()
+        annotate.attach(circuit, [{'type': 'net', 'net': 'g', 'label': 'v_g'}])   # a net with no wire
+        schematic = Schematic.from_netlist(circuit)
+        if not schematic.labels:
+            schematic.route()
+            schematic.build_labels()
+        card = schematic.evaluate()
+        self.assertEqual(schematic.unplaced_notes, ["net note 'v_g' on g"])
+        self.assertFalse(card.acceptable)
+        self.assertIn("net note 'v_g' on g: no free place", card.faults)
+
+    def test_bad_notes_are_reported_with_the_rest(self):
+        from aipe_sketch.circuit_io import check_circuit
+        data, _ = self.load()
+        data['annotations'] = [
+            {'type': 'voltage', 'across': 'Q9', 'label': 'v'},
+            {'type': 'current', 'through': 'L1', 'into': 'z', 'label': 'i'},
+            {'type': 'net', 'net': 'NOPE', 'label': 'v'},
+            {'type': 'arrow', 'label': 'x'},
+            {'type': 'voltage', 'across': 'R1', 'label': 'v', 'x': 3},
+            {'type': 'current', 'through': 'L1', 'label': ''},
+        ]
+        _, problems = check_circuit(data)
+        text = '\n'.join(problems)
+        self.assertIn("annotations[0]: unknown component 'Q9'", text)
+        self.assertIn("annotations[1]: L1 has no power terminal 'z'", text)
+        self.assertIn("annotations[2]: unknown net 'NOPE'", text)
+        self.assertIn('annotations[3]: type must be one of voltage, current, net', text)
+        self.assertIn("annotations[4]: unknown field(s) ['x']", text)
+        self.assertIn('annotations[5]: label must be a nonempty string', text)
+
+    def test_default_drawings_have_no_notes(self):
+        from aipe_sketch import Schematic
+        from aipe_sketch.topologies import CIRCUITS
+        schematic = Schematic.from_netlist(CIRCUITS['buck']())
+        self.assertEqual(schematic.annotations, [])

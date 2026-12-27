@@ -43,7 +43,7 @@ def _document_problems(data):
         problems.append('components: must be a nonempty list')
     if not isinstance(data.get('nets'), dict) or not data['nets']:
         problems.append('nets: must be a nonempty object of net name -> ["REF.port", ...]')
-    unknown = set(data) - {'version', 'name', 'components', 'nets'}
+    unknown = set(data) - {'version', 'name', 'components', 'nets', 'annotations'}
     if unknown:
         problems.append(f'document: unknown field(s) {sorted(unknown)}')
     return problems
@@ -143,6 +143,13 @@ def check_circuit(data):
     # because of that component; saying so again would hide the real fault.
     problems += [p for p in circuit.validate()
                  if not any(p.startswith(f'net {net}:') for net in incomplete)]
+    # Notes on the drawing (voltage, current, node names).  They are kept
+    # beside the circuit, not in it, and do not enter its hash.
+    from . import annotate
+    notes = data.get('annotations')
+    problems += annotate.problems(notes, None if problems else circuit)
+    if not problems and notes:
+        annotate.attach(circuit, notes)
     return (None if problems else circuit), problems
 
 

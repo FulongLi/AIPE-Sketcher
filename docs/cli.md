@@ -23,7 +23,7 @@ sheet as package data, so the CLI works from any directory. Set
 | --- | --- |
 | `aipe-sketcher validate FILE.json` | Electrical checks on Circuit IR plus a check that every kind can be drawn. Draws nothing. `--no-symbols` skips the symbol check |
 | `aipe-sketcher render FILE.json -o DIR` | Writes `DIR/<name>.svg` and `DIR/<name>.report.json`. `--output PATH.svg` names the file; `--name`, `--title`, `--candidates 1-12`, `--force-layout` |
-| `aipe-sketcher examples --list` | Lists the 14 reference circuits |
+| `aipe-sketcher examples --list` | Lists the 24 reference circuits |
 | `aipe-sketcher examples NAME... -o DIR` | Renders reference circuits (`--all` for every one) |
 | `aipe-sketcher examples NAME --ir-only -o DIR` | Writes their Circuit IR JSON instead |
 | `aipe-sketcher kinds` | Component kinds, ports, aliases and whether each can be drawn |
@@ -37,6 +37,28 @@ arguments, a missing file or malformed JSON.
 
 `--bare-gate-leads` (also on `examples`) leaves a gate lead that goes nowhere
 bare instead of ending it in a small open ring.
+
+`--narrow` makes the narrow edition, for a column 390 px wide (a phone);
+`--width-px PX` does the same for another width. The drawing is not
+rearranged: its label text is enlarged, and the room reserved for labels
+with it, until a designator is at least 9 px high when the whole drawing is
+shown that wide. The report's `narrow` object gives `text_scale`, `text_px`
+and `symbol_px`. A circuit whose text would stay under 9 px at 2.4 times its
+size, or whose symbols would be under 16 px high, is refused as too wide for
+the column (written with `--force-layout`); split it or show it wider. In
+Python: `Schematic.for_width(circuit, width_px=390)`.
+
+`--style light` draws the same figure in the look of the AIPE website's
+figures: page `#fdfcf9`, ink `#241c10`, with a page rectangle behind the
+drawing. Symbols, wires and all text are ink; the style's series colours
+(`#1f6f9c`, `#c8641e`, `#2e9463`, `#8a5fb5`, in that order, in
+`config.FIGURE_STYLES`) are for data series, which a schematic does not have,
+so nothing is drawn in them. The default is unchanged: black on a
+transparent page. In Python: `Schematic.from_netlist(circuit, style='light')`.
+
+`--no-values` draws designators only. By default a part's value, from
+`attrs.value` or a numeric attribute such as `resistance_ohm`, is drawn as a
+second line under its designator.
 
 `--force-layout` writes a drawing that fails soft layout gates (for example an
 unplaced label) and marks it `forced` in the report. It never bypasses
@@ -57,7 +79,7 @@ The Circuit IR format, the kind table and the modelling conventions are in
 | `electrical_validation` | ports, nets and interfaces checked against the kinds |
 | `symbol_support` | every kind and port exists in the symbol registry |
 | `drawing_connectivity` | `passed` when connectivity read back from the drawn geometry equals the Circuit IR; `failed` lists the faults, with an `explanation` (the engine could not lay the circuit out; the Circuit IR is not at fault; nothing was written) and, for engine developers, `engine_hints`; `not_run` when nothing was drawn |
-| `layout` | `acceptable`, `forced`, `not_acceptable_because` (the gates the layout failed, as sentences; empty when acceptable), `overall_score` (0-100), per-metric `scores`, `faults` (every measured departure from the layout rules, including ones an acceptable drawing may have), `checklist_attention`, the selected geometry candidate, and `rerouted_nets`: the nets the second routing pass had to lead round other wires (empty for a drawing that placement alone got right) |
+| `layout` | `acceptable`, `forced`, `not_acceptable_because` (the gates the layout failed, as sentences; empty when acceptable), `overall_score` (0-100), per-metric `scores`, `faults` (every measured departure from the layout rules, including ones an acceptable drawing may have), `checklist_attention`, the selected geometry candidate, `annotations` (how many notes were given and which found no place), and `rerouted_nets`: the nets the second routing pass had to lead round other wires (empty for a drawing that placement alone got right) |
 | `outputs`, `svg` | file paths, SVG SHA-256 and an XML well-formedness check |
 | `limitations` | what the checks do not establish |
 

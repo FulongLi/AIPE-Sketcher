@@ -1,0 +1,77 @@
+{
+ "version": 1,
+ "name": "Mains rectifier with varistor",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource_ac"
+  },
+  {
+   "ref": "F1",
+   "kind": "fuse"
+  },
+  {
+   "ref": "RV1",
+   "kind": "varistor"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "D3",
+   "kind": "diode"
+  },
+  {
+   "ref": "D4",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap_pol"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "chassis_ground"
+  }
+ ],
+ "nets": {
+  "L": [
+   "V1.p",
+   "F1.a"
+  ],
+  "a": [
+   "F1.b",
+   "RV1.a",
+   "D1.a",
+   "D2.k"
+  ],
+  "b": [
+   "V1.n",
+   "RV1.b",
+   "D3.a",
+   "D4.k"
+  ],
+  "P": [
+   "D1.k",
+   "D3.k",
+   "C1.a",
+   "R1.a"
+  ],
+  "N": [
+   "D2.a",
+   "D4.a",
+   "C1.b",
+   "R1.b",
+   "GND1.t"
+  ]
+ }
+}

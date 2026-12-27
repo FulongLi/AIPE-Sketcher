@@ -1,0 +1,58 @@
+{
+ "version": 1,
+ "name": "Full-Wave Bridge Rectifier",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "D3",
+   "kind": "diode"
+  },
+  {
+   "ref": "D4",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  }
+ ],
+ "nets": {
+  "AC1": [
+   "V1.p",
+   "D1.a",
+   "D2.k"
+  ],
+  "AC2": [
+   "V1.n",
+   "D3.a",
+   "D4.k"
+  ],
+  "DCP": [
+   "D1.k",
+   "D3.k",
+   "C1.a",
+   "R1.a"
+  ],
+  "DCN": [
+   "D2.a",
+   "D4.a",
+   "C1.b",
+   "R1.b"
+  ]
+ }
+}

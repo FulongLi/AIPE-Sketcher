@@ -6,14 +6,14 @@ validated. Connectivity is never repaired. Stable iteration order breaks ties.
 from .grammar import lower
 
 
-def candidate_plans(semantic, circuit, limit=12):
+def candidate_plans(semantic, circuit, limit=12, text_scale=1.0):
     if not 1 <= limit <= 12:
         raise ValueError('candidate count must be between 1 and 12')
     # Compact global scales, with small local branch displacement alternatives.
     profiles = [(gap, bridge, shunt) for gap in (0, -1)
                 for bridge in (0, -1) for shunt in (0, -1, 1)]
     for gap, bridge, shunt in profiles[:limit]:
-        plan = lower(semantic, circuit)
+        plan = lower(semantic, circuit, text_scale)
         plan.opts['gap_adjacent'] += gap
         plan.opts['gap_bridge'] += bridge
         # Series and parallel scales are invariants, not optimisation slack.
@@ -32,11 +32,16 @@ def select(schematic, count=12, text=None):
     signature = circuit.to_dict()
     best, best_key = None, None
     reports = []
-    for i, (plan, profile) in enumerate(candidate_plans(schematic.semantic_plan, circuit, count)):
+    for i, (plan, profile) in enumerate(candidate_plans(
+            schematic.semantic_plan, circuit, count, schematic.text_scale)):
         try:
             trial = Schematic(schematic.source, circuit, plan, size=schematic.fixed_size,
-                              title=schematic.title, text=text)
+                              title=schematic.title, text=text,
+                              show_values=schematic.show_values,
+                              text_scale=schematic.text_scale)
             trial.gate_marks = schematic.gate_marks
+            trial.figure_style = schematic.figure_style
+            trial.annotations = schematic.annotations
             trial.route()
             trial.build_labels()
             trial.resolve_markers()

@@ -1,0 +1,96 @@
+{
+ "version": 1,
+ "name": "Thyristor bridge rectifier",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "ac_source"
+  },
+  {
+   "ref": "T1",
+   "kind": "thyristor"
+  },
+  {
+   "ref": "T2",
+   "kind": "thyristor"
+  },
+  {
+   "ref": "T3",
+   "kind": "thyristor"
+  },
+  {
+   "ref": "T4",
+   "kind": "thyristor"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G3",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G4",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  }
+ ],
+ "nets": {
+  "a": [
+   "V1.p",
+   "T1.a",
+   "T2.k"
+  ],
+  "b": [
+   "V1.n",
+   "T3.a",
+   "T4.k"
+  ],
+  "P": [
+   "T1.k",
+   "T3.k",
+   "L1.a"
+  ],
+  "x": [
+   "L1.b",
+   "R1.a"
+  ],
+  "N": [
+   "T2.a",
+   "T4.a",
+   "R1.b"
+  ],
+  "g1": [
+   "T1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "T2.g",
+   "G2.t"
+  ],
+  "g3": [
+   "T3.g",
+   "G3.t"
+  ],
+  "g4": [
+   "T4.g",
+   "G4.t"
+  ]
+ }
+}

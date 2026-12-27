@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "name": "LED with series resistor and NPN switch",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "D1",
+   "kind": "led"
+  },
+  {
+   "ref": "Q1",
+   "kind": "npn"
+  },
+  {
+   "ref": "Rb",
+   "kind": "res"
+  },
+  {
+   "ref": "IN",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "IN"
+   }
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "R1.a"
+  ],
+  "x": [
+   "R1.b",
+   "D1.a"
+  ],
+  "c": [
+   "D1.k",
+   "Q1.c"
+  ],
+  "b": [
+   "Q1.b",
+   "Rb.b"
+  ],
+  "i": [
+   "Rb.a",
+   "IN.t"
+  ],
+  "N": [
+   "V1.n",
+   "Q1.e",
+   "GND1.t"
+  ]
+ }
+}

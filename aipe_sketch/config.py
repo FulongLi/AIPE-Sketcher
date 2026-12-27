@@ -51,6 +51,7 @@ FONT_FAMILY_CSS = f"'{FONT_FAMILY}',Times,serif"
 FONT_WEIGHT = 400              # optically balanced with the 1 px circuit line
 LABEL_SIZE = 2.82222         # px, matching the sheet's own designator text
 NOTE_SIZE = 2.5              # free annotations
+VALUE_SIZE = 2.4             # a part's value, the second line of its label
 GLYPH_W = 0.62               # conservative em width for collision estimates
 LINE_H = 1.15                # em, cap height plus descender
 SUBSCRIPT = 0.72             # subscript size relative to its parent
@@ -94,6 +95,17 @@ LABEL_STYLE = {
 
 # Deterministic fallback order when the preferred side will not fit.
 LABEL_FALLBACK = ('preferred', 'opposite', 'above', 'below', 'left', 'right')
+
+# ------------------------------------------------------------------ figure styles
+# 'default' is the sheet's own look: black on a transparent page.  'light' is
+# the look of the AIPE website's figures: warm paper and ink.  Its series
+# colours are listed for callers that colour data; a schematic carries no
+# data series, so nothing in it is drawn in them, and text is always ink.
+FIGURE_STYLES = {
+    'default': None,
+    'light': dict(page='#fdfcf9', ink='#241c10',
+                  series=('#1f6f9c', '#c8641e', '#2e9463', '#8a5fb5')),
+}
 
 # ------------------------------------------------------------------ markers
 TERMINAL_R_MM = 0.6          # open circle marking an external power boundary

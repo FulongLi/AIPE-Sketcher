@@ -45,6 +45,42 @@ def text_bbox(x, y, text, sub=None, anchor='start', size=LABEL_SIZE,
             x0 + w + pad_x, y + h * 0.25 + pad_y)
 
 
+# From the designator's baseline to the value's: a full designator line,
+# so the value clears the designator's subscript.
+VALUE_LINE = LABEL_SIZE * LINE_H + 0.5
+
+
+def label_width(label, sub=None, value=None, scale=1.0):
+    """Width of a label block: the designator, or its value if that is wider."""
+    width = text_size(label, sub, LABEL_SIZE * scale)[0]
+    if value:
+        width = max(width, text_size(value, None, config.VALUE_SIZE * scale)[0])
+    return width
+
+
+def block_layout(x, y, side, label, sub, value, anchor, scale=1.0):
+    """Baselines and keep-out box of a designator with a value under it.
+
+    Returns (designator baseline y, value baseline y or None, box).  The
+    block as a whole takes the place the designator alone would: above a
+    part it rises by one line, beside a part it is centred on the line the
+    designator would be on, below a part it grows downwards.
+    """
+    size = LABEL_SIZE * scale
+    if not value:
+        return y, None, text_bbox(x, y, label, sub, anchor, size)
+    line = VALUE_LINE * scale
+    if side == 'above':
+        top, low = y - line, y
+    elif side == 'below':
+        top, low = y, y + line
+    else:
+        top, low = y - line / 2, y + line / 2
+    a = text_bbox(x, top, label, sub, anchor, size)
+    b = text_bbox(x, low, value, None, anchor, config.VALUE_SIZE * scale)
+    return top, low, (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+
+
 def ink_bbox(x, y, text, sub=None, anchor='start', size=LABEL_SIZE):
     """The glyphs alone, without the clearance margin."""
     return text_bbox(x, y, text, sub, anchor, size, pad_x=0.0, pad_y=0.0)
@@ -76,7 +112,7 @@ def rotated_side(side, rot, mirror=False):
     return 'below' if dy > 0 else 'above'
 
 
-def anchor_for(bbox, side, offset):
+def anchor_for(bbox, side, offset, scale=1.0):
     """Where the text sits, and how it is anchored, for one side.
 
     The offset is floored so the label's keep-out box clears its own body by
@@ -86,16 +122,18 @@ def anchor_for(bbox, side, offset):
     x0, y0, x1, y1 = bbox
     cy = (y0 + y1) / 2
     if side in ('above', 'below'):
-        offset = max(offset, MIN_STACK_OFFSET_MM)
+        # larger text reaches further below its baseline
+        offset = max(offset, MIN_STACK_OFFSET_MM
+                     + 0.25 * LINE_H * LABEL_SIZE * (scale - 1.0))
     else:
         offset = max(offset, LABEL_PAD_X_MM + LABEL_OWN_CLEARANCE_MM)
     if side == 'right':
-        return x1 + offset, cy + 0.9, 'start'
+        return x1 + offset, cy + 0.9 * scale, 'start'
     if side == 'left':
-        return x0 - offset, cy + 0.9, 'end'
+        return x0 - offset, cy + 0.9 * scale, 'end'
     if side == 'above':
         return (x0 + x1) / 2, y0 - offset, 'middle'
-    return (x0 + x1) / 2, y1 + offset + 2.2, 'middle'
+    return (x0 + x1) / 2, y1 + offset + 2.2 * scale, 'middle'
 
 
 def overlaps(a, b):
@@ -119,7 +157,8 @@ def _box_around(point, radius):
 class LabelPlacer:
     """Places every label on a sheet against one shared set of obstacles."""
 
-    def __init__(self, placed, paths, junctions=()):
+    def __init__(self, placed, paths, junctions=(), scale=1.0):
+        self.scale = scale          # text size relative to the sheet's own
         self.placed = placed
         self.paths = paths
         self.bodies = [p for p in placed.values()
@@ -210,21 +249,30 @@ class LabelPlacer:
         preferred = preferred_side(part)
         port_anchor = next(iter(part.ports.values()), None)
         best = None
-        for side in self.candidates(part):
-            x, y, anchor = anchor_for(part.bbox, side, part.label_offset)
-            box = text_bbox(x, y, part.label, part.sub, anchor)
-            if self.blockers(part, box):
-                continue
-            cost = self.cost(part, side, box, preferred, port_anchor)
-            if best is None or cost < best[0]:
-                best = (cost, side, x, y, anchor, box)
+        # The usual distance first, on every side.  Only when no side is free
+        # at that distance is the label tried further out, beyond whatever
+        # stands beside the part (a voltage note, as a rule).
+        for reach in (0.0, 3.0 * config.G, 4.5 * config.G):
+            for side in self.candidates(part):
+                x, y, anchor = anchor_for(part.bbox, side, part.label_offset + reach, self.scale)
+                value = getattr(part, 'value', None)
+                y, value_y, box = block_layout(x, y, side, part.label, part.sub, value, anchor,
+                                               self.scale)
+                if self.blockers(part, box):
+                    continue
+                cost = self.cost(part, side, box, preferred, port_anchor)
+                if best is None or cost < best[0]:
+                    best = (cost, side, x, y, anchor, box, value_y)
+            if best is not None:
+                break
         if best is None:
             return None
-        _, side, x, y, anchor, box = best
+        _, side, x, y, anchor, box, value_y = best
         self.boxes[part.ref] = box
         return dict(ref=part.ref, side=side, x=x, y=y, anchor=anchor,
-                    box=box, size=LABEL_SIZE, text=part.label, sub=part.sub,
-                    italic=part.italic, preferred=preferred)
+                    box=box, size=LABEL_SIZE * self.scale, text=part.label, sub=part.sub,
+                    italic=part.italic, preferred=preferred,
+                    value=getattr(part, 'value', None), value_y=value_y)
 
     def place_all(self, order=None):
         """Place every label.  Returns placements and any that had no home."""

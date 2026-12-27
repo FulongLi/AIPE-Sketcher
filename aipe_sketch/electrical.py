@@ -1,7 +1,10 @@
 """Backend-independent electrical kinds and port semantics. No SVG dependencies."""
 ROLES = {
     'nmos': 'power_switch', 'nmos_don': 'power_switch', 'igbt': 'power_switch',
-    'diode': 'rectifier',
+    'diode': 'rectifier', 'schottky': 'rectifier', 'zener': 'rectifier', 'led': 'rectifier',
+    'thyristor': 'power_switch', 'npn': 'power_switch', 'pnp': 'power_switch',
+    'fuse': 'load', 'varistor': 'load',
+    'vsource_ac': 'source', 'chassis_ground': 'reference',
     'ind': 'magnetic', 'ind_core': 'magnetic', 'transformer': 'isolation',
     'cap': 'filter', 'cap_pol': 'filter',
     'res': 'load',
@@ -15,6 +18,8 @@ ROLES = {
 SYMMETRIC_PORTS = {
     'res': {'a': '*', 'b': '*'},
     'cap': {'a': '*', 'b': '*'},
+    'fuse': {'a': '*', 'b': '*'},
+    'varistor': {'a': '*', 'b': '*'},
     'ind': {'a': '*', 'b': '*'},
     'ind_core': {'a': '*', 'b': '*'},
     'transformer': {'p1': 'p*', 'p2': 'p*', 's1': 's*', 's2': 's*'},
@@ -35,19 +40,34 @@ ALIASES = {
     'digital_gnd': 'digital_ground', 'dgnd': 'digital_ground',
     'signal_ground': 'digital_ground',
     'switch': 'nmos', 'rectifier': 'diode',
+    'schottky_diode': 'schottky', 'zener_diode': 'zener', 'scr': 'thyristor',
+    'bjt': 'npn', 'npn_transistor': 'npn', 'pnp_transistor': 'pnp',
+    'ac_source': 'vsource_ac', 'ac_voltage_source': 'vsource_ac',
+    'chassis': 'chassis_ground', 'chassis_gnd': 'chassis_ground',
 }
+
+# Families of kinds that the layout treats alike.
+DIODES = ('diode', 'schottky', 'zener', 'led')
+SOURCES = ('vsource', 'vsource_ac', 'isource', 'battery')
+# Switches whose symbol is drawn with an antiparallel diode and node dots.
+DOTTED_SWITCHES = ('nmos', 'nmos_don', 'igbt')
+SWITCHES = DOTTED_SWITCHES + ('npn', 'pnp', 'thyristor')
 
 
 PORTS = {
-    **{k: ('a', 'b') for k in ('res', 'cap', 'cap_pol', 'ind', 'ind_core')},
-    **{k: ('p', 'n') for k in ('vsource', 'isource', 'battery')},
+    **{k: ('a', 'b') for k in ('res', 'cap', 'cap_pol', 'ind', 'ind_core', 'fuse', 'varistor')},
+    **{k: ('p', 'n') for k in ('vsource', 'vsource_ac', 'isource', 'battery')},
+    **{k: ('a', 'k') for k in ('schottky', 'zener', 'led')},
+    'thyristor': ('a', 'k', 'g'), 'npn': ('c', 'e', 'b'), 'pnp': ('e', 'c', 'b'),
+    'chassis_ground': ('t',),
     'nmos': ('d', 's', 'g'), 'nmos_don': ('d', 's', 'g'),
     'igbt': ('c', 'e', 'g'), 'diode': ('a', 'k'),
     'transformer': ('p1', 'p2', 's1', 's2'),
     'power_ground': ('t',), 'digital_ground': ('t',),
     'terminal': ('t',),
 }
-CONTROL_PORTS = {'nmos': ('g',), 'nmos_don': ('g',), 'igbt': ('g',)}
+CONTROL_PORTS = {'nmos': ('g',), 'nmos_don': ('g',), 'igbt': ('g',),
+                 'thyristor': ('g',), 'npn': ('b',), 'pnp': ('b',)}
 
 
 def is_reference(component):

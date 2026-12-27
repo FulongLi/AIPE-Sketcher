@@ -11,7 +11,9 @@ from collections import defaultdict
 POLARITY = {
     'nmos': ('d', 's'), 'nmos_don': ('d', 's'),
     'igbt': ('c', 'e'),
-    'diode': ('k', 'a'),
+    'diode': ('k', 'a'), 'schottky': ('k', 'a'), 'zener': ('k', 'a'), 'led': ('k', 'a'),
+    'thyristor': ('k', 'a'),
+    'npn': ('c', 'e'), 'pnp': ('e', 'c'),
 }
 SWITCHING_ROLES = ('power_switch', 'rectifier')
 
@@ -75,7 +77,7 @@ def find_rails(netlist):
                 elif port == polarity[1]:
                     neg[net] += 1
             elif comp.role == 'source' or comp.kind in (
-                    'vsource', 'isource', 'battery'):
+                    'vsource', 'vsource_ac', 'isource', 'battery'):
                 if port == 'p':
                     pos[net] += 1
                 elif port == 'n':
@@ -214,7 +216,7 @@ def supply_nets(netlist):
     for net, members in netlist.nets.items():
         for ref, port in members:
             kind = netlist.components[ref].kind
-            if kind in ('vsource', 'isource', 'battery') and port == 'p':
+            if kind in ('vsource', 'vsource_ac', 'isource', 'battery') and port == 'p':
                 positive = positive or net
             if is_reference(netlist.components[ref]):
                 reference = reference or net

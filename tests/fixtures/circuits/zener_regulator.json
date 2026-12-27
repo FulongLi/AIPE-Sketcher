@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "name": "Zener shunt regulator",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "D1",
+   "kind": "zener"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "R1.a"
+  ],
+  "O": [
+   "R1.b",
+   "D1.k",
+   "R2.a"
+  ],
+  "N": [
+   "V1.n",
+   "D1.a",
+   "R2.b",
+   "GND1.t"
+  ]
+ }
+}

@@ -249,6 +249,32 @@ class TestValidate(TempDir):
             with open(report['outputs']['svg'], encoding='utf-8') as fh:
                 self.assertEqual(fh.read().count('r="0.45"'), rings)
 
+    def test_no_values_option(self):
+        valued = json.loads(json.dumps(CUSTOM))
+        ir = self.write('rc.json', valued)
+        for flag, shown in (((), True), (('--no-values',), False)):
+            status, report = run_json('render', ir, '-o', self.dir, *flag)
+            self.assertEqual(status, 0)
+            with open(report['outputs']['svg'], encoding='utf-8') as fh:
+                svg = fh.read()
+            self.assertEqual('1 k\u03a9' in svg, shown)
+            self.assertEqual('100 nF' in svg, shown)
+
+    def test_narrow_edition_option(self):
+        ir = self.write('dab.json', CIRCUITS['dab']().to_dict())
+        status, report = run_json('render', ir, '-o', self.dir, '--narrow')
+        self.assertEqual(status, 0)
+        self.assertEqual(report['narrow']['width_px'], 390)
+        self.assertTrue(report['narrow']['fits'])
+        self.assertGreater(report['narrow']['text_scale'], 1.0)
+        status, report = run_json('render', ir, '-o', self.dir, '--width-px', '200')
+        self.assertEqual(status, 1)
+        self.assertFalse(report['narrow']['fits'])
+        self.assertIn('too wide for a column of 200 px', report['error'])
+        self.assertNotIn('svg', report['outputs'])
+        status, report = run_json('render', ir, '-o', self.dir)
+        self.assertNotIn('narrow', report)
+
     def test_acceptable_layout_gives_no_reason(self):
         status, report = run_json('render', self.write('c.json', CUSTOM), '-o', self.dir)
         self.assertEqual(status, 0)
@@ -299,11 +325,11 @@ class TestDiscovery(unittest.TestCase):
         self.assertEqual(kinds['transformer']['ports'], ['p1', 'p2', 's1', 's2'])
         self.assertTrue(all(r['renderable'] for r in rows))
 
-    def test_examples_list_has_the_fourteen_reference_circuits(self):
+    def test_examples_list_has_the_reference_circuits(self):
         status, rows = run_json('examples', '--list')
         self.assertEqual(status, 0)
-        self.assertEqual(len(rows), 14)
-        self.assertEqual(sum(r['group'] == 'converter' for r in rows), 7)
+        self.assertEqual(len(rows), 24)
+        self.assertEqual(sum(row['group'] == 'converter' for row in rows), 17)
 
     def test_version(self):
         from aipe_sketch import __version__

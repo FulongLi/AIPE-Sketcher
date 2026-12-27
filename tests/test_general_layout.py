@@ -29,7 +29,9 @@ STRUCTURED = (
     'chinese_designators', 'chinese_terminals', 'cllc', 'cuk',
     'current_fed_full_bridge', 'current_source_network', 'current_source_two_branches',
     'dab_series_inductor', 'flyback', 'flyback_dot_at_drain', 'flyback_rcd_clamp',
-    'flyback_same_dots', 'forward', 'four_switch_buck_boost', 'full_bridge_lcl_filter',
+    'flyback_same_dots', 'flyback_with_values', 'inverter_with_values',
+    'schottky_buck_fuse', 'zener_regulator', 'thyristor_rectifier', 'pnp_highside',
+    'buck_with_notes', 'inverter_with_notes', 'forward', 'four_switch_buck_boost', 'full_bridge_lcl_filter',
     'full_bridge_llc', 'h_bridge_lc_filter', 'half_bridge_isolated',
     'half_bridge_split_link', 'half_wave_rectifier', 'igbt_buck_battery',
     'interleaved_boost', 'interleaved_buck', 'inverter_output_inductors',
@@ -44,7 +46,8 @@ STRUCTURED = (
 # Electrically right only with the second routing pass, and therefore not
 # acceptable: no layout rule places these yet.
 REROUTED = ()
-NOT_ACCEPTABLE = ('flying_capacitor_leg', 'inverter_delta_load', 'inverter_lc_filter',
+NOT_ACCEPTABLE = ('led_npn_driver', 'mains_rectifier_varistor',
+                  'flying_capacitor_leg', 'inverter_delta_load', 'inverter_lc_filter',
                   'lcl_three_terminals', 'npc_leg', 'two_bucks_one_supply')
 
 
@@ -463,6 +466,36 @@ class DrawingDefaults(unittest.TestCase):
         self.assertAlmostEqual(placed['Q1'].y, placed['Q2'].y, places=3)
 
 
+class NewKinds(unittest.TestCase):
+    def test_diode_family_is_laid_out_like_a_diode(self):
+        placed = drawn('zener_regulator')[0].placed
+        self.assertLess(placed['D1'].port('k')[1], placed['D1'].port('a')[1])  # cathode on the node
+        self.assertEqual(placed['D1'].rot, 0)
+        buck = graph_analysis(circuit('schottky_buck_fuse'))
+        self.assertEqual([b.members for b in buck.blocks if b.motif == 'bridge'], [('Q1', 'D1')])
+
+    def test_thyristor_legs_are_a_bridge_and_their_gates_end_in_rings(self):
+        schematic, _ = drawn('thyristor_rectifier')
+        plan = graph_analysis(circuit('thyristor_rectifier'))
+        self.assertEqual({leg for b in plan.blocks for leg in b.legs},
+                         {('T1', 'T2', 'a'), ('T3', 'T4', 'b')})
+        schematic.resolve_markers()
+        for gate, device in (('G1', 'T1'), ('G4', 'T4')):
+            mark = schematic.placed[gate].gate_mark
+            self.assertIsNotNone(mark)
+            # the thyristor's gate lead leaves to the right, and so does the ring
+            self.assertGreater(mark[0], schematic.placed[device].port('g')[0])
+        # the load after a rectifier stands after the legs, not before them
+        self.assertGreater(schematic.placed['L1'].x, schematic.placed['T3'].x)
+
+    def test_fuse_label_stands_by_the_fuse(self):
+        schematic, _ = drawn('schottky_buck_fuse')
+        box = dict(schematic.labels)['F1']
+        fuse = schematic.placed['F1']
+        self.assertLess(abs((box[0] + box[2]) / 2 - fuse.x), 6.0)
+        self.assertLess(abs((box[1] + box[3]) / 2 - fuse.y), 8.0)
+
+
 class FlybackTransformer(unittest.TestCase):
     def test_secondary_dot_is_drawn_at_the_lower_end(self):
         schematic, _ = drawn('flyback')
@@ -757,14 +790,37 @@ class Lattice(unittest.TestCase):
         self.assertEqual(validate.check(Circuit(), placed, result), [])
 
 
+class ReferenceCircuitsAsCircuitIR(unittest.TestCase):
+    def test_each_is_valid_acceptable_and_drawn_by_rules(self):
+        from aipe_sketch import reference
+        self.assertEqual(len(reference.CIRCUITS), 10)
+        for name, build in reference.CIRCUITS.items():
+            with self.subTest(name):
+                schematic = Schematic.from_netlist(build())
+                if not schematic.paths:
+                    schematic.route()
+                    schematic.build_labels()
+                self.assertEqual(schematic.rerouted_nets, ())
+                self.assertTrue(schematic.evaluate().acceptable)
+
+    def test_ir_only_writes_the_stored_document(self):
+        from aipe_sketch import cli, reference
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(cli.main(['examples', 'flyback', '--ir-only', '-o', tmp, '--json']), 0)
+            with open(os.path.join(tmp, 'flyback.json'), encoding='utf-8') as fh:
+                written = json.load(fh)
+        self.assertEqual(written, reference.CIRCUITS['flyback']().to_dict())
+        self.assertEqual(written['name'], 'Flyback Converter')
+
+
 class TrackedDrawings(unittest.TestCase):
     def test_every_reference_circuit_matches_its_tracked_drawing(self):
         """A layout change that alters a reference drawing must be deliberate:
         regenerate ``out/<name>.svg`` and say so in the changelog."""
-        from aipe_sketch.synthetic import CIRCUITS as SYNTHETIC
-        from aipe_sketch.topologies import CIRCUITS
+        from aipe_sketch.cli import _catalogue
+        self.assertEqual(len(_catalogue()), 24)
         with tempfile.TemporaryDirectory() as tmp:
-            for name, build in {**CIRCUITS, **SYNTHETIC}.items():
+            for name, build in _catalogue().items():
                 with self.subTest(name):
                     path = os.path.join(tmp, name + '.svg')
                     Schematic.from_netlist(build()).render(path)
