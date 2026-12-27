@@ -113,8 +113,8 @@ The rules were written against one set of circuits and then tried, twice, on
 sets that had not been looked at before (18 and 16 everyday converters and
 networks). Each time about half were acceptable at the first attempt; the
 others were refused as above, and none was drawn wrongly. The rules those
-failures called for were then added. `tests/fixtures/circuits` holds all 74
-circuits: 66 are drawn by the rules alone, 8 are kept as known limits (a
+failures called for were then added. `tests/fixtures/circuits` holds all 78
+circuits: 70 are drawn by the rules alone, 8 are kept as known limits (a
 three-level NPC leg, a flying-capacitor leg, an inverter with a delta load,
 an inverter with an LC filter to a star point, two bucks on one supply, a
 three-terminal filter without a reference, an LED driver with an NPN

@@ -51,8 +51,8 @@ which a test keeps in step.
   networks, many parallel branches). The rules are listed in
   [docs/layout-rules.md](docs/layout-rules.md), which also says how far they
   have been tried: on two sets of circuits not looked at before, about half
-  were acceptable at the first attempt and none was drawn wrongly. 74
-  circuits are kept as regression inputs in `tests/fixtures/circuits`: 66
+  were acceptable at the first attempt and none was drawn wrongly. 78
+  circuits are kept as regression inputs in `tests/fixtures/circuits`: 70
   drawn by the rules, 8 as known limits.
 - A transformer's winding dots are drawn where the circuit puts them: the
   symbol is turned over, or drawn with the dot of its secondary at the lower
