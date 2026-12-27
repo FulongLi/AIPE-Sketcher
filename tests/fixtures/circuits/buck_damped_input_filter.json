@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "name": "Buck with damped input filter",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Lf",
+   "kind": "ind"
+  },
+  {
+   "ref": "Cf",
+   "kind": "cap"
+  },
+  {
+   "ref": "Rd",
+   "kind": "res"
+  },
+  {
+   "ref": "Cd",
+   "kind": "cap"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "Lf.a"
+  ],
+  "F": [
+   "Lf.b",
+   "Cf.a",
+   "Rd.a",
+   "Q1.d"
+  ],
+  "d": [
+   "Rd.b",
+   "Cd.a"
+  ],
+  "SW": [
+   "Q1.s",
+   "D1.k",
+   "L1.a"
+  ],
+  "OUT": [
+   "L1.b",
+   "C2.a",
+   "R1.a"
+  ],
+  "N": [
+   "V1.n",
+   "Cf.b",
+   "Cd.b",
+   "D1.a",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}

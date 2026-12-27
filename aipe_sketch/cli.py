@@ -28,6 +28,12 @@ LIMITATIONS = [
     'No component ratings, losses, thermal behaviour, control stability or '
     'circuit performance are evaluated.',
 ]
+ENGINE_LIMIT = (
+    'The layout engine could not draw this circuit: in every arrangement it '
+    'tried, wires of different nets would have touched, so the drawing would '
+    'not have matched the circuit and no SVG was written. This is a limit of '
+    'the engine, not a fault in the Circuit IR, which passed electrical '
+    'validation. Do not change connectivity to work around it.')
 EXIT_OK, EXIT_INVALID, EXIT_USAGE = 0, 1, 2
 
 
@@ -112,7 +118,7 @@ def validate_document(data, symbols=True):
 
 
 def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
-                   title=None):
+                   title=None, gate_marks=True):
     """Render a validated Netlist; write ``<stem>.svg`` and ``<stem>.report.json``."""
     from .circuit_io import symbol_problems
     from .pipeline import Schematic
@@ -133,14 +139,20 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
     if not unsupported:
         try:
             schematic = Schematic.from_netlist(circuit, candidates=candidates,
-                                               title=title)
+                                               title=title, gate_marks=gate_marks)
             card, log = schematic.render(svg, force=force_layout)
         except (RuntimeError, ValueError) as exc:
             message = str(exc)
             report['error'] = message
             if message.startswith('CONNECTIVITY FAULT'):
+                faults, _, hints = message.partition('\nprobable cause:')
                 report['drawing_connectivity'] = {
-                    'status': 'failed', 'faults': message.splitlines()[1:]}
+                    'status': 'failed',
+                    'faults': [f.strip() for f in faults.splitlines()[1:]],
+                    'explanation': ENGINE_LIMIT}
+                if hints.strip():
+                    report['drawing_connectivity']['engine_hints'] = [
+                        h.strip() for h in hints.splitlines() if h.strip()]
             elif schematic is not None:
                 report['drawing_connectivity']['status'] = 'passed'
                 report['layout'] = _layout(schematic, schematic.evaluate(), [], False)
@@ -158,13 +170,43 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
     return report
 
 
+# Why a layout is not acceptable, in the order a reader should hear it.
+_GATES = (
+    ('connectivity', 'the drawn wires do not reproduce the circuit'),
+    ('component_overlap', '{n} pair(s) of parts overlap'),
+    ('wire_component_collision', '{n} wire(s) pass through a part'),
+    ('label_overlap', '{n} label(s) lie on a part, a wire or another label'),
+    ('out_of_bounds', '{n} item(s) lie outside the sheet'),
+    ('unplaced_labels', '{n} label(s) have no free place'),
+    ('tangled', '{n} net(s) had to be led round other wires; no layout rule placed them'),
+    ('rail_step', 'a supply rail changes height ({n} step(s))'),
+    ('floating_end', '{n} wire end(s) end in the air'),
+    ('external_marker', '{n} terminal marker(s) do not sit at the end of their wire'),
+    ('transformer_spread', 'a transformer is drawn wider than it is tall'),
+    ('symbol_distortion', '{n} symbol(s) are not drawn at library size'),
+)
+
+
+def _reasons(card):
+    """The gates a layout failed, as sentences; empty when it is acceptable."""
+    out = []
+    for key, sentence in _GATES:
+        value = card.raw.get(key)
+        if value:
+            count = len(value) if hasattr(value, '__len__') else value
+            out.append(sentence.format(n=count))
+    return out
+
+
 def _layout(schematic, card, log, forced):
     attention = {q: f'{verdict}: {detail}' if detail else verdict
                  for q, (verdict, detail) in card.checks.items()
                  if verdict not in ('PASS', 'N/A')}
     return {'acceptable': card.acceptable, 'forced': forced and not card.acceptable,
+            'not_acceptable_because': [] if card.acceptable else _reasons(card),
             'overall_score': card.overall, 'scores': dict(card.sub),
             'faults': list(card.faults), 'checklist_attention': attention,
+            'rerouted_nets': list(getattr(schematic, 'rerouted_nets', ())),
             'selected_candidate': schematic.selected_candidate,
             'candidates_evaluated': len(schematic.candidate_report) or 1,
             'notes': list(log)}
@@ -187,13 +229,22 @@ def _human_validation(report):
     if 'drawing_connectivity' in report:
         lines.append(f'drawing connectivity:  {report["drawing_connectivity"]["status"]}')
         lines += [f'  - {f}' for f in report['drawing_connectivity']['faults']]
+        if report['drawing_connectivity'].get('explanation'):
+            lines.append('  ' + report['drawing_connectivity']['explanation'])
     layout = report.get('layout')
     if layout:
         state = 'acceptable' if layout['acceptable'] else (
             'NOT acceptable (forced)' if layout['forced'] else 'NOT acceptable')
         lines.append(f'layout:                {state}, score {layout["overall_score"]}/100')
+        if layout.get('not_acceptable_because'):
+            lines.append('  because: ' + '; '.join(layout['not_acceptable_because']))
+        if layout['faults']:
+            lines.append('  details (measured against the layout rules; a drawing may be '
+                         'acceptable with some of these):')
         lines += [f'  - {f}' for f in layout['faults']]
-        lines += [f'  ! {q}: {v}' for q, v in layout['checklist_attention'].items()]
+        if layout['checklist_attention']:
+            lines.append(f'  ({len(layout["checklist_attention"])} item(s) of the review '
+                         'checklist need a look; see layout.checklist_attention in the report)')
     if report.get('error') and 'drawing_connectivity' in report and \
             report['drawing_connectivity']['status'] != 'failed':
         lines.append('error: ' + report['error'].splitlines()[0])
@@ -234,7 +285,8 @@ def cmd_render(args):
         _emit(args, report, _human_validation)
         return EXIT_INVALID
     report = render_circuit(circuit, out_dir, stem, candidates=args.candidates,
-                            force_layout=args.force_layout, title=args.title)
+                            force_layout=args.force_layout, title=args.title,
+                            gate_marks=not args.bare_gate_leads)
     _emit(args, report, _human_validation)
     return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
 
@@ -268,7 +320,8 @@ def cmd_examples(args):
             _write_json(path, circuit.to_dict())
             results.append({'name': name, 'status': 'ok', 'circuit_ir': path})
             continue
-        report = render_circuit(circuit, out_dir, name, candidates=args.candidates)
+        report = render_circuit(circuit, out_dir, name, candidates=args.candidates,
+                                gate_marks=not args.bare_gate_leads)
         failed |= report['status'] != 'ok'
         results.append(dict(report, name=name))
     if args.json:
@@ -290,7 +343,7 @@ def cmd_kinds(args):
     from . import electrical, symlib
     from .parts import port_table
     from .paths import master_path
-    table = port_table(symlib.load(master_path())[1])
+    table = port_table(symlib.load_shared(master_path())[1])
     aliases = {}
     for alias, kind in electrical.ALIASES.items():
         aliases.setdefault(kind, []).append(alias)
@@ -361,6 +414,9 @@ def build_parser():
     p.add_argument('--force-layout', action='store_true',
                    help='write a layout that fails soft quality gates; '
                         'never bypasses connectivity validation')
+    p.add_argument('--bare-gate-leads', action='store_true',
+                   help='leave a gate lead that goes nowhere bare instead of '
+                        'ending it in a small open ring')
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser('examples', parents=[common], help='list or render reference circuits')
@@ -370,6 +426,8 @@ def build_parser():
     p.add_argument('--ir-only', action='store_true', help='write Circuit IR JSON, no SVG')
     p.add_argument('-o', '--out-dir', help='output directory (default: current directory)')
     p.add_argument('--candidates', type=int, default=12, choices=range(1, 13), metavar='1-12')
+    p.add_argument('--bare-gate-leads', action='store_true',
+                   help='leave unconnected gate leads bare')
     p.set_defaults(func=cmd_examples)
 
     p = sub.add_parser('kinds', parents=[common], help='list component kinds and ports')

@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "name": "SEPIC",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "L2",
+   "kind": "ind"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "L1.a"
+  ],
+  "SW": [
+   "L1.b",
+   "Q1.d",
+   "C1.a"
+  ],
+  "X": [
+   "C1.b",
+   "L2.a",
+   "D1.a"
+  ],
+  "OUT": [
+   "D1.k",
+   "C2.a",
+   "R1.a"
+  ],
+  "RTN": [
+   "V1.n",
+   "Q1.s",
+   "L2.b",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "G": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}

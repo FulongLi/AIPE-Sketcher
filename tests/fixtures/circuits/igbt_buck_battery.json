@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "name": "IGBT buck with polarised capacitors",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "battery"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap_pol"
+  },
+  {
+   "ref": "Q1",
+   "kind": "igbt"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind_core"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap_pol"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "C1.a",
+   "Q1.c"
+  ],
+  "SW": [
+   "Q1.e",
+   "D1.k",
+   "L1.a"
+  ],
+  "OUT": [
+   "L1.b",
+   "C2.a",
+   "R1.a"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "D1.a",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}

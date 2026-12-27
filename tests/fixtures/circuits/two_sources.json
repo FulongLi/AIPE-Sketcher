@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "name": "Two sources",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "V2",
+   "kind": "vsource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "R3",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "R1.a"
+  ],
+  "B": [
+   "V2.p",
+   "R2.a"
+  ],
+  "M": [
+   "R1.b",
+   "R2.b",
+   "R3.a"
+  ],
+  "N": [
+   "V1.n",
+   "V2.n",
+   "R3.b",
+   "GND1.t"
+  ]
+ }
+}

@@ -1,0 +1,66 @@
+{
+ "version": 1,
+ "name": "Inverting buck-boost",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "Q1.d"
+  ],
+  "SW": [
+   "Q1.s",
+   "L1.a",
+   "D1.k"
+  ],
+  "OUT": [
+   "D1.a",
+   "C1.a",
+   "R1.a"
+  ],
+  "RTN": [
+   "V1.n",
+   "L1.b",
+   "C1.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "G": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}

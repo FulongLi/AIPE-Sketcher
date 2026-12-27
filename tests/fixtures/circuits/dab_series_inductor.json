@@ -1,0 +1,194 @@
+{
+ "version": 1,
+ "name": "DAB with series inductor",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "T1",
+   "kind": "transformer"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "GND2",
+   "kind": "gnd"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q3",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q4",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q5",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q6",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q7",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q8",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G3",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G4",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G5",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G6",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G7",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G8",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "C1.a",
+   "Q1.d",
+   "Q3.d"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "Q2.s",
+   "Q4.s",
+   "GND1.t"
+  ],
+  "A": [
+   "Q1.s",
+   "Q2.d",
+   "L1.a"
+  ],
+  "l": [
+   "L1.b",
+   "T1.p1"
+  ],
+  "B": [
+   "Q3.s",
+   "Q4.d",
+   "T1.p2"
+  ],
+  "C": [
+   "Q5.s",
+   "Q6.d",
+   "T1.s1"
+  ],
+  "D": [
+   "Q7.s",
+   "Q8.d",
+   "T1.s2"
+  ],
+  "P2": [
+   "Q5.d",
+   "Q7.d",
+   "C2.a",
+   "R1.a"
+  ],
+  "N2": [
+   "Q6.s",
+   "Q8.s",
+   "C2.b",
+   "R1.b",
+   "GND2.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ],
+  "g3": [
+   "Q3.g",
+   "G3.t"
+  ],
+  "g4": [
+   "Q4.g",
+   "G4.t"
+  ],
+  "g5": [
+   "Q5.g",
+   "G5.t"
+  ],
+  "g6": [
+   "Q6.g",
+   "G6.t"
+  ],
+  "g7": [
+   "Q7.g",
+   "G7.t"
+  ],
+  "g8": [
+   "Q8.g",
+   "G8.t"
+  ]
+ }
+}

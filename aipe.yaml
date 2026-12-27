@@ -46,7 +46,7 @@ documentation:
   - THIRD_PARTY_NOTICES.md
 extensions:
   aipe.sketch:
-    package: aipe-sketcher 0.2.0
+    package: aipe-sketcher 0.3.0
     python_package: aipe_sketch
     python: ">=3.9"
     runtime_requirements: {required: [], optional: {}}

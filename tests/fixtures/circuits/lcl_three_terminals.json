@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "name": "LCL filter",
+ "components": [
+  {
+   "ref": "IN",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "IN"
+   }
+  },
+  {
+   "ref": "OUT",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "OUT"
+   }
+  },
+  {
+   "ref": "RET",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "RET"
+   }
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "L2",
+   "kind": "ind"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  }
+ ],
+ "nets": {
+  "i": [
+   "IN.t",
+   "L1.a"
+  ],
+  "m": [
+   "L1.b",
+   "L2.a",
+   "C1.a"
+  ],
+  "o": [
+   "L2.b",
+   "OUT.t"
+  ],
+  "d": [
+   "C1.b",
+   "R1.a"
+  ],
+  "r": [
+   "R1.b",
+   "RET.t"
+  ]
+ }
+}

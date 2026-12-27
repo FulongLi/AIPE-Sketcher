@@ -13,3 +13,4 @@
 | [auto-planning-results.md](auto-planning-results.md) | Automatic versus manual layout scores (`python3 tools/compare_plans.py`) |
 | [media/README.md](media/README.md) | Quick Start tutorial video (V2): storyboard, verified install actions, AIPE video template, YouTube text and [verification report](media/verification.md) |
 | [licence-history.md](licence-history.md) | Licence changes with dates |
+| [../CHANGELOG.md](../CHANGELOG.md) | What changed in each version |

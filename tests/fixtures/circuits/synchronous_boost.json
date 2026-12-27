@@ -1,0 +1,81 @@
+{
+ "version": 1,
+ "name": "Synchronous boost",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "C1.a",
+   "L1.a"
+  ],
+  "S": [
+   "L1.b",
+   "Q1.d",
+   "Q2.s"
+  ],
+  "OUT": [
+   "Q2.d",
+   "C2.a",
+   "R1.a"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "Q1.s",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ]
+ }
+}

@@ -49,8 +49,18 @@ class TestLookupPriority(unittest.TestCase):
     def test_standard_devices_come_from_the_library(self):
         for kind in self.STANDARD:
             spec = registry()[kind]
-            self.assertEqual(spec.source, LIBRARY, kind)
+            # the battery is the sheet's symbol without the square the sheet
+            # frames it in; its geometry is still the sheet's own
+            want = CLEANED_LIBRARY if kind == 'battery' else LIBRARY
+            self.assertEqual(spec.source, want, kind)
             self.assertTrue(spec.symbol_id, f'{kind} has no symbol id')
+
+    def test_battery_is_its_plates_and_leads_without_the_sheet_frame(self):
+        spec = registry()['battery']
+        self.assertAlmostEqual(spec.height, 2 * 2.646, places=2)
+        # the terminals are at the ends of the symbol, not inside a frame
+        self.assertAlmostEqual(spec.ports['p'][1], spec.bbox[1], places=2)
+        self.assertAlmostEqual(spec.ports['n'][1], spec.bbox[3], places=2)
 
     def test_every_library_symbol_id_exists_in_the_master_sheet(self):
         symbols = symlib.load(build.SRC)[1]

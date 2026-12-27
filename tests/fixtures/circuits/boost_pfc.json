@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "name": "Boost PFC with diode bridge",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "D3",
+   "kind": "diode"
+  },
+  {
+   "ref": "D4",
+   "kind": "diode"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "D5",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "AC1": [
+   "V1.p",
+   "D1.a",
+   "D2.k"
+  ],
+  "AC2": [
+   "V1.n",
+   "D3.a",
+   "D4.k"
+  ],
+  "REC": [
+   "D1.k",
+   "D3.k",
+   "L1.a"
+  ],
+  "SW": [
+   "L1.b",
+   "Q1.d",
+   "D5.a"
+  ],
+  "OUT": [
+   "D5.k",
+   "C1.a",
+   "R1.a"
+  ],
+  "RTN": [
+   "D2.a",
+   "D4.a",
+   "Q1.s",
+   "C1.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "G": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}

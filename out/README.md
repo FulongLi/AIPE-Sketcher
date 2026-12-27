@@ -1,0 +1,12 @@
+# Generated files
+
+Everything in this directory is generated; do not edit it by hand.
+
+| Files | Produced by |
+| --- | --- |
+| `<reference circuit>.svg` (14) | `aipe-sketcher examples --all -o out` (or `python3 build.py`); a test compares each with a fresh render |
+| `catalog*.svg` | `python3 tools/catalog.py`, review sheets of the symbol library |
+| `transformer_candidates/` | `python3 tools/inspect_symbol.py`, the sheet's transformer symbols considered when one was chosen |
+
+The symbol geometry in these files comes from the CC0 symbol sheet; see
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

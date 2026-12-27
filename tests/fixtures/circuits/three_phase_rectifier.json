@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "name": "Three-phase diode rectifier",
+ "components": [
+  {
+   "ref": "Va",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Vb",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Vc",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "D3",
+   "kind": "diode"
+  },
+  {
+   "ref": "D4",
+   "kind": "diode"
+  },
+  {
+   "ref": "D5",
+   "kind": "diode"
+  },
+  {
+   "ref": "D6",
+   "kind": "diode"
+  }
+ ],
+ "nets": {
+  "N": [
+   "Va.n",
+   "Vb.n",
+   "Vc.n"
+  ],
+  "P": [
+   "C1.a",
+   "R1.a",
+   "D1.k",
+   "D3.k",
+   "D5.k"
+  ],
+  "M": [
+   "C1.b",
+   "R1.b",
+   "D2.a",
+   "D4.a",
+   "D6.a"
+  ],
+  "a": [
+   "Va.p",
+   "D1.a",
+   "D2.k"
+  ],
+  "b": [
+   "Vb.p",
+   "D3.a",
+   "D4.k"
+  ],
+  "c": [
+   "Vc.p",
+   "D5.a",
+   "D6.k"
+  ]
+ }
+}

@@ -65,6 +65,61 @@ geometry dropped it onto the rail. It is now 1.0 / 1.0, error 0.
 > anode belongs on the rail. Rebalancing it would lift it off the rail, which
 > is not how a buck is drawn.
 
+## Circuits beyond the reference shapes
+
+The same grammar draws circuits that are not reference circuits. The rules
+below are general: none looks at a circuit name or a designator, and each is
+pinned by a test in `tests/test_general_layout.py`.
+
+| situation | rule |
+|---|---|
+| a shunt block across the rails of a bridge, at the same distance from the source | it is that bridge's DC link and is drawn before the legs, never after them |
+| two devices that share only the reference node | not a leg: the node between the devices of a leg is a switching node (a Cuk converter's switch and diode both hang from their own nodes) |
+| a source across the midpoints of two legs | the legs stay a bridge (a rectifier), and source and bridge are level |
+| equivalent series paths (the phases of a three-phase circuit) | parallel **lanes**: each path on a row of its own, one component dimension apart, its members in shared columns |
+| equivalent sources that feed separate paths or the legs of one bridge | stacked in one column, each lying on its lane with its positive terminal towards the path; their common node is one vertical line, a reference hangs at its foot |
+| bridge midpoints that each feed, or are fed by, an equivalent series path | the window between the upper and lower devices is made tall enough for one lane per leg; a part feeding a midpoint is drawn on that midpoint's lane, so it meets the leg without a step |
+| diodes over switches with no source across their rails (boost stages, however many) | not legs: each switch hangs from the node its inductor feeds, each diode lies in the line to the output |
+| equivalent parts fed from one node (the phases of an interleaved boost) | fan out onto lanes above the node, on the upper rail between source and switches |
+| a winding, a source or a load network between the two midpoints of a bridge | its two terminals meet their legs inside the midpoint window, half a dimension above and below the middle row; the series path into the upper terminal is drawn on that row |
+| a transformer fed through a series path | drawn after everything on that winding and aligned with the path |
+| a transformer winding with one terminal on the series path and one on a return | the path terminal is drawn on top. The symbol is turned over, or drawn with the dot of its secondary at the lower end, so the dots stay with `p1` and `s1` (a flyback) |
+| one switch closing a primary winding to the return | it hangs straight under the winding, in the transformer's column |
+| a clamp across a switched primary: a diode from the switched node into a network that returns to the supply end of the winding | the network stands beside the winding, between the supply row and the row of the winding's foot; the diode stands under the part nearest the winding and reaches the switched node between the winding and the switch |
+| several sources that are not equivalent | the first one named is the input; any other (a battery being charged, a second DC bus) is drawn where a load would be, and keeps its own name |
+| two like passives in series across a known rail pair, tapped between them (a split DC link, the capacitor leg of a half-bridge converter, the arms of a measuring bridge) | a leg of the bridge on those rails; two such legs across a source are a bridge of their own. One alone is a divider. The tap is never a reference node, and a source terminal only when the source's other terminal leads to another leg (a voltage doubler) |
+| unlike legs on the same rails (a diode over a switch, a switch over a diode) | one bridge only when a branch joins their midpoints (a two-switch forward converter); otherwise two stages (a boost followed by a buck) |
+| a bridge reached through one of its midpoints | drawn after the series path into its other midpoint (the secondary side of a CLLC converter) |
+| a series part that feeds a midpoint from a rail row | drawn on the middle row, where the leg's tap is |
+| series parts and branches between the two midpoints of a bridge (an LCL filter and its load, a resonant tank) | the parts on the midpoint where the path starts lie on the upper lane; every part on the other midpoint stands between the two lanes, in the order of the path |
+| a two-part branch from the supply row to the return (a damping branch) | one upright stack, like the devices of a leg; across the rails of a bridge it is drawn with the DC link, before the legs |
+| a circuit without a source | entered from the net that leads to its interface; two interfaces never stand on one point |
+| an upright part whose upper terminal as drawn belongs on the lower net | turned upside down about its own vertical axis (a diode with its cathode on the return) |
+| three or more parts in parallel | every label on the right of its part, and the next part keeps clear of it |
+
+When these rules do not place a circuit, the second routing pass (see
+[architecture.md](architecture.md)) leads the conflicting nets round the
+other wires. The drawing is then electrically right, and the read-back proves
+it, but those nets were placed by a search and not by a rule, and on the
+circuits tried such drawings read poorly more often than well. So any net the
+second pass had to place makes the layout **not acceptable**:
+`layout.not_acceptable_because` says so, `layout.rerouted_nets` and
+`layout.faults` name the nets, and the drawing is written only with
+`--force-layout`.
+
+### How far the rules reach
+
+The rules were written against one set of circuits and then tried, twice, on
+sets that had not been looked at before (18 and 16 everyday converters and
+networks). Each time about half were acceptable at the first attempt; the
+others were refused as above, and none was drawn wrongly. The rules those
+failures called for were then added. `tests/fixtures/circuits` holds all 64
+circuits: 58 are drawn by the rules alone, 6 are kept as known limits (a
+three-level NPC leg, a flying-capacitor leg, an inverter with a delta load,
+an inverter with an LC filter to a star point, two bucks on one supply, a
+three-terminal filter without a reference). Expect a circuit of a kind not
+tried yet to have a fair chance of being refused, with the reason.
+
 ## Main power path
 
 A resonant converter's primary side -- switching node, Cr, Lr, transformer --
@@ -141,11 +196,27 @@ Four visually distinct things:
 |---|---|
 | exposed power boundary (an output port, a phase terminal) | open circle, r = 0.6 mm |
 | electrical junction | filled dot, r = 0.4 mm |
-| control port, ordinary connection, crossing | nothing |
+| a gate joined to nothing but its control terminal | small open circle, r = 0.45 mm, at the end of the symbol's own gate lead |
+| ordinary connection, crossing, a tee beside a symbol's own node dot | nothing |
 
-**A boundary marker is reserved for main power-side interfaces.** Gate drives,
-control ports, switching nodes, transformer connections and every other
-internal node carry none — a wire ending somewhere is never reason enough.
+**A boundary marker is reserved for main power-side interfaces.** Switching
+nodes, transformer connections and every other internal node carry none — a
+wire ending somewhere is never reason enough.
+
+A gate lead that goes nowhere is the one end that would otherwise hang in
+the air on every switch. It ends in a ring smaller than a boundary marker
+(`gate_mark`, not `marker`, so the boundary rules above are unchanged);
+`--bare-gate-leads` leaves it bare. A gate wired to a driver has no ring.
+
+A junction dot is drawn where three or more wire ends of one net meet,
+except where a wire ends on the terminal of a switch drawn with its diode:
+the symbol's own node dot is half a step away, a tee needs no dot to be read
+as joined, and two dots that close read as a blot. Where four lines meet the
+dot stays, or the joint would read as a crossing. For the same reason a
+reference symbol hangs under a diode or a plain part when its net has one.
+
+The rails are twelve grid steps apart when a leg of two devices stands
+between them and eight when only upright parts and a source do.
 
 Interface status is explicit metadata on the component, one of:
 
@@ -180,8 +251,18 @@ A net may be *called* `VOUT` for analysis without that implying any rendered
 text. Semantic net name and drawn label are separate concerns, and nothing
 creates a label merely because a circuit has an input and an output.
 
-**Input.** When a circuit has an explicit source, the source carries the name
+**Input.** When a circuit has one source, the source carries the name
 itself — labelled `V_in`, not `V1` with a second `VIN` annotation beside it.
+That holds for a source with a plain designator (`V1`, `Vin`, `I1`). A source
+the user named (`Vbus`), and every source of a circuit that has several, keeps
+its own designator: three sources must not all read `V_in`.
+
+**Designators.** A letter with up to five letters or digits is drawn as the
+letter in italics with a subscript (`Cout`, `Rsense`, `Qh1`); an underscore
+asks for the subscript (`R_sense`). A longer name, or one that does not begin
+with a Latin letter, is the user's own word and is drawn whole and upright.
+Wide (East Asian) characters are measured a full em wide when label room is
+reserved.
 
 **Output.** No output port is appended just to say "this is the output". A
 converter that ends in `Cout + RL` simply ends there. A port appears only

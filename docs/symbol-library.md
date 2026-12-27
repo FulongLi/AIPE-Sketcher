@@ -207,3 +207,13 @@ The transformer comes from the sheet as well — `g7138`, cleaned to its own six
 child elements. It is 2.5 G × 4.0 G, a width-to-height ratio of 0.63;
 `transformer_spread` fails anything wider than tall, since a spread-out
 transformer reads as two separate inductors.
+
+The sheet draws both winding dots at the upper end. A circuit whose dotted
+secondary terminal belongs at the lower end (a flyback) is drawn with a
+variant of the same symbol: the sheet's geometry without its upper secondary
+dot, and a dot of the same size drawn at the lower end (`parts.DECOR`,
+`pins.PARTS['_transformer_secondary_reversed']`). The variant is a drawing
+decision, not a kind: Circuit IR names only `transformer`, `kinds` does not
+list it, and `s1` is the dotted terminal in both. The two remaining
+arrangements (both dots below, primary dot below) are the two symbols turned
+upside down about their vertical axis.

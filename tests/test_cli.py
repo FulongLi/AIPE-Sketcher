@@ -190,6 +190,71 @@ class TestValidate(TempDir):
         self.assertEqual(status, 1)
         self.assertNotIn('svg', report['outputs'])
 
+    def test_unknown_kind_names_the_kind_and_the_kinds_there_are(self):
+        odd = json.loads(json.dumps(CUSTOM))
+        odd['components'][1]['kind'] = 'resistr'
+        odd['components'].append({'ref': 'U1', 'kind': 'opamp'})
+        _, problems = check_circuit(odd)
+        text = '\n'.join(problems)
+        self.assertIn("R1: unknown kind 'resistr'; did you mean 'resistor'?", text)
+        self.assertIn("U1: unknown kind 'opamp'.", text)
+        self.assertIn('Known kinds: battery, cap,', text)
+        self.assertNotIn('declare unique electrical ports', text)
+        # the unknown components are reported once, not again as net faults
+        self.assertFalse([p for p in problems if p.startswith('net ')], problems)
+
+    def test_refused_drawing_is_reported_as_an_engine_limit(self):
+        from unittest.mock import patch
+        fault = RuntimeError('CONNECTIVITY FAULT -- drawing does not match the netlist:\n'
+                             '  nets A and B were shorted together\n'
+                             'probable cause:\n  net A: R1.a faces left')
+        with patch('aipe_sketch.pipeline.Schematic.render', side_effect=fault):
+            status, report = run_json('render', self.write('c.json', CUSTOM), '-o', self.dir)
+        self.assertEqual(status, 1)
+        check = report['drawing_connectivity']
+        self.assertEqual(check['status'], 'failed')
+        self.assertEqual(check['faults'], ['nets A and B were shorted together'])
+        self.assertEqual(check['engine_hints'], ['net A: R1.a faces left'])
+        self.assertIn('limit of the engine', check['explanation'])
+        self.assertNotIn('svg', report['outputs'])
+        self.assertFalse([f for f in os.listdir(self.dir) if f.endswith('.svg')])
+        with patch('aipe_sketch.pipeline.Schematic.render', side_effect=fault):
+            status, text = run('render', self.write('c.json', CUSTOM), '-o', self.dir)
+        self.assertIn('no SVG was written', text)
+        self.assertNotIn('faces left', text)
+
+    def test_not_acceptable_layout_says_why(self):
+        fixture = os.path.join(ROOT, 'tests', 'fixtures', 'circuits', 'npc_leg.json')
+        status, report = run_json('render', fixture, '-o', self.dir)
+        self.assertEqual(status, 1)
+        self.assertEqual(report['drawing_connectivity']['status'], 'passed')
+        layout = report['layout']
+        self.assertFalse(layout['acceptable'])
+        self.assertTrue(layout['rerouted_nets'])
+        reasons = layout['not_acceptable_because']
+        self.assertTrue(any('led round other wires' in r for r in reasons), reasons)
+        self.assertNotIn('svg', report['outputs'])
+        status, text = run('render', fixture, '-o', self.dir)
+        self.assertIn('because: ', text)
+        status, report = run_json('render', fixture, '-o', self.dir, '--force-layout')
+        self.assertEqual(status, 0)
+        self.assertTrue(report['layout']['forced'])
+        self.assertTrue(report['layout']['not_acceptable_because'])
+
+    def test_bare_gate_leads_option(self):
+        ir = self.write('hb.json', CIRCUITS['half_bridge']().to_dict())
+        for flag, rings in (((), 2), (('--bare-gate-leads',), 0)):
+            status, report = run_json('render', ir, '-o', self.dir, *flag)
+            self.assertEqual(status, 0)
+            with open(report['outputs']['svg'], encoding='utf-8') as fh:
+                self.assertEqual(fh.read().count('r="0.45"'), rings)
+
+    def test_acceptable_layout_gives_no_reason(self):
+        status, report = run_json('render', self.write('c.json', CUSTOM), '-o', self.dir)
+        self.assertEqual(status, 0)
+        self.assertEqual(report['layout']['not_acceptable_because'], [])
+        self.assertEqual(report['layout']['rerouted_nets'], [])
+
     def test_terminal_needs_an_interface(self):
         bad = json.loads(json.dumps(CUSTOM))
         bad['components'][3].pop('interface')

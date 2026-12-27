@@ -1,0 +1,115 @@
+# Changelog
+
+What a user of AIPE Sketcher would notice, newest first. Version numbers are
+those of the package, the two plugin manifests, `aipe.yaml` and the README,
+which a test keeps in step.
+
+## 0.3.0
+
+### Added
+
+- Many everyday circuits that 0.2.0 refused now draw, from placement rules
+  alone and with the connectivity read-back unchanged: flyback (three dot
+  arrangements, also with an RCD clamp), forward and two-switch forward,
+  buck-boost, SEPIC, Cuk and Zeta, synchronous buck with input filter (plain
+  or damped), synchronous boost, boost followed by buck, four-switch
+  buck-boost, interleaved boost and buck, single-phase and three-phase diode
+  rectifiers, a voltage doubler, boost and totem-pole PFC stages, an active
+  three-phase rectifier, half and full bridges with LC or LCL filters or a
+  split DC link, three-phase inverters with output inductors or an RL load,
+  full-bridge LLC, LLC with bridge rectifier or split resonant capacitors,
+  CLLC, LCC and series resonant converters, DAB with series inductor,
+  isolated half-bridge and phase-shifted and current-fed full bridges, a
+  bidirectional converter with a battery, a three-phase source with star
+  load, a Wheatstone bridge, and passive networks (ladders, pi and T
+  networks, many parallel branches). The rules are listed in
+  [docs/layout-rules.md](docs/layout-rules.md), which also says how far they
+  have been tried: on two sets of circuits not looked at before, about half
+  were acceptable at the first attempt and none was drawn wrongly. 64
+  circuits are kept as regression inputs in `tests/fixtures/circuits`: 58
+  drawn by the rules, 6 as known limits.
+- A transformer's winding dots are drawn where the circuit puts them: the
+  symbol is turned over, or drawn with the dot of its secondary at the lower
+  end, so a flyback shows its dots at opposite ends. Circuit IR is unchanged:
+  `p1` and `s1` are the dotted terminals.
+- A second, net-aware routing pass for nets the first pass leaves touching
+  another net. A circuit the rules cannot place is then still drawn right
+  when the layout is forced, instead of not at all. The report lists the
+  nets under `layout.rerouted_nets`.
+- With several sources that are not equivalent, the first one named is the
+  input and the others (a battery being charged, a second DC bus) are drawn
+  where a load would be.
+
+- `--bare-gate-leads` (and `Schematic.from_netlist(gate_marks=False)`) leaves
+  a gate lead that goes nowhere bare, as 0.2.0 drew it.
+
+### Changed
+
+- A gate joined to nothing but its control terminal ends in a small open
+  ring, so the lead reads as a terminal and not as an unfinished wire. A
+  gate that is wired to something is drawn as before.
+- A reference symbol hangs under a diode or a plain part, not under a switch
+  drawn with its diode, and a wire ending on such a switch's terminal gets
+  no junction dot of its own: the symbol's own node dot is half a step away
+  and two dots side by side read as a blot. Where four lines meet the dot
+  stays.
+- The rails are drawn closer together (eight grid steps instead of twelve)
+  when nothing stands between them but upright parts and a source, so a
+  small loop is no longer as tall as a bridge leg.
+- All 14 reference drawings change for these three reasons and are
+  regenerated in `out/`; their placement and routing are otherwise as in
+  0.2.0, except `parallel_rc_block` (below).
+- A drawing in which any net had to be led round other wires by the second
+  routing pass is reported as not acceptable, with the nets named, and is
+  written only with `--force-layout`. Such a drawing is electrically right;
+  it was placed by a search, not by a layout rule.
+- When a layout is not acceptable the report says why in plain words under
+  `layout.not_acceptable_because`, and the human summary prints it first;
+  the detailed measurements follow under a heading that says an acceptable
+  drawing may have some of them.
+- Labels: a source keeps its own designator when the circuit has several
+  sources or when the user named it (three sources no longer all read
+  V<sub>in</sub>); the only source with a plain ref (`V1`, `Vin`) is still
+  drawn V<sub>in</sub>. A designator that is a word (`Rsense_shunt_1`) or does
+  not begin with a Latin letter (a Chinese name) is drawn whole and upright
+  instead of as one character with the rest as a subscript. `R_sense` asks for
+  a subscript with an underscore.
+- `battery`: the square the symbol sheet frames its battery in is left out,
+  so the leads end on the wires instead of inside a box. A battery is two
+  grid steps tall.
+- A circuit whose symmetry no conventional drawing shows (a T network) is
+  drawn instead of failing with "placement breaks a repeated structure".
+- `parallel_rc_block` (reference circuit): the label of C1 no longer stands
+  between C1 and R1; with three or more parts in parallel every label goes
+  to the right of its part and the next part keeps clear of it.
+- Rendering is several times faster: the symbol sheet is read once per run
+  instead of once per layout candidate. All 14 reference circuits now render
+  in about 1 s instead of 10 s.
+- An unknown component kind is reported as such, with the nearest known kind
+  and the list of kinds, instead of "declare unique electrical ports". A net
+  that is short only because of a component already reported is no longer
+  reported a second time.
+- When the engine cannot lay a circuit out without wires of different nets
+  touching, the report says so in plain words under
+  `drawing_connectivity.explanation`: it is a limit of the engine, the Circuit
+  IR is not at fault, and no SVG was written. Internal layout hints moved from
+  the fault list to `drawing_connectivity.engine_hints` and are no longer
+  printed in the human summary.
+
+## 0.2.0
+
+- Codex and Claude Code plugin with one shared Skill, the `aipe-sketcher`
+  command line (`validate`, `render`, `examples`, `kinds`, `state`), a JSON
+  report for every drawing, and packaging as a Python wheel that carries the
+  symbol sheet.
+- Product renamed from AIPE Sketch to AIPE Sketcher; every machine identifier
+  (`aipe.sketch`, the Engineering State extension, the Python package
+  `aipe_sketch`) is unchanged.
+- Licence changed to MIT for code and documentation on 2026-12-12
+  ([history](docs/licence-history.md)); the symbol sheet stays CC0 1.0.
+
+## 0.1.0
+
+- Circuit IR as the electrical source of truth, automatic planning from the
+  circuit graph, 14 reference circuits, connectivity read back from the drawn
+  wires, and the AIPE Engineering State adapter with a provenance sidecar.

@@ -1,0 +1,58 @@
+{
+ "version": 1,
+ "name": "Long labels",
+ "components": [
+  {
+   "ref": "Vsupply_main",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Rsense_shunt_1",
+   "kind": "res"
+  },
+  {
+   "ref": "Cbulk_electrolytic",
+   "kind": "cap"
+  },
+  {
+   "ref": "Lfilter_common",
+   "kind": "ind"
+  },
+  {
+   "ref": "OUT",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "VOUT_ISOLATED_48V_RAIL"
+   }
+  },
+  {
+   "ref": "RET",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "RETURN_CHASSIS"
+   }
+  }
+ ],
+ "nets": {
+  "A": [
+   "Vsupply_main.p",
+   "Rsense_shunt_1.a"
+  ],
+  "B": [
+   "Rsense_shunt_1.b",
+   "Lfilter_common.a"
+  ],
+  "C": [
+   "Lfilter_common.b",
+   "Cbulk_electrolytic.a",
+   "OUT.t"
+  ],
+  "D": [
+   "Vsupply_main.n",
+   "Cbulk_electrolytic.b",
+   "RET.t"
+  ]
+ }
+}

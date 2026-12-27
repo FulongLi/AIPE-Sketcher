@@ -4,7 +4,7 @@ Importing Netlist does not import the SVG, placement or routing backend.
 """
 from importlib import import_module
 
-__version__ = '0.2.0'
+__version__ = '0.3.0'
 from .netlist import Component, Netlist
 
 _EXPORTS = {

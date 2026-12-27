@@ -24,6 +24,23 @@ MIN_STACK_OFFSET = config.MIN_STACK_OFFSET_MM
 GLYPH_W, LINE_H = config.GLYPH_W, config.LINE_H
 
 
+def _runs_beside(a, b):
+    """Two wire segments parallel, under one grid step apart, for over a step."""
+    a_flat = abs(a[0][1] - a[1][1]) < router.TOL
+    if a_flat != (abs(b[0][1] - b[1][1]) < router.TOL):
+        return False
+    axis, across = (0, 1) if a_flat else (1, 0)
+    gap = abs(a[0][across] - b[0][across])
+    if not router.TOL < gap < G - router.TOL:
+        return False
+    lo = max(min(a[0][axis], a[1][axis]), min(b[0][axis], b[1][axis]))
+    hi = min(max(a[0][axis], a[1][axis]), max(b[0][axis], b[1][axis]))
+    return hi - lo > G + router.TOL
+
+
+GATE_MARK_R = 0.45          # mm; smaller than a power terminal's ring
+
+
 class Schematic:
     """A schematic view of Circuit IR, with automatic or expert planning."""
 
@@ -35,7 +52,7 @@ class Schematic:
         self.fixed_size = size            # None means fit the sheet to content
         self.size = size or (0, 0)
         self.title = title or netlist.name
-        self.symbols = symlib.load(source)[1]
+        self.symbols = symlib.load_shared(source)[1]
         self.specs = build_specs(self.symbols)
 
         problems = netlist.validate() + netlist.validate(port_table(self.symbols))
@@ -63,7 +80,12 @@ class Schematic:
                 part.label, part.sub, part.italic = style.label, style.sub, style.italic
 
         regularity = placement.check_regularity(self.placed, self.classes)
-        if regularity:
+        # A hand-made plan that breaks a repeated structure is a mistake in
+        # the plan.  The automatic plan may meet a circuit whose symmetry no
+        # conventional drawing shows (the three arms of a T network are
+        # equivalent, and two of them are still drawn in line and one
+        # upright); the scorer reports it, and the drawing goes on.
+        if regularity and getattr(plan, 'semantic', None) is None:
             raise ValueError('placement breaks a repeated structure:\n  ' +
                              '\n  '.join(regularity))
 
@@ -77,6 +99,8 @@ class Schematic:
         self.texts = []
         self._notes = []          # free annotations, kept across label rebuilds
         self.homeless_labels = []
+        self.rerouted_nets = ()
+        self.gate_marks = True      # open ring on a gate lead that goes nowhere
 
     def _coalesce_gate_interfaces(self):
         """Put an invisible control interface directly on its switch gate.
@@ -110,12 +134,13 @@ class Schematic:
 
     @classmethod
     def from_netlist(cls, circuit, *, source=None, plan=None, text=None,
-                     size=None, title=None, candidates=12):
+                     size=None, title=None, candidates=12, gate_marks=True):
         """Generate a schematic view; manual geometry is an optional override."""
         from .paths import master_path
         if not 1 <= candidates <= 12:
             raise ValueError('candidate count must be between 1 and 12')
         schematic = cls(source or master_path(), circuit, plan, size=size, title=title, text=text)
+        schematic.gate_marks = gate_marks
         if plan is None and candidates > 1:
             from .candidates import select
             return select(schematic, candidates, text=text)
@@ -175,7 +200,12 @@ class Schematic:
                 orient, gpos = spec
                 offset = 0.0 if local_trunk else self._route_offset[0 if orient == 'v' else 1]
                 if isinstance(gpos, str):
-                    if gpos in self.plan.rows:       # a named row
+                    if '.' in gpos and gpos.split('.')[0] in self.placed:
+                        ref, port = gpos.split('.', 1)   # a port's own axis
+                        point = self.placed[ref].port(port)
+                        gpos = (point[0] if orient == 'v' else point[1]) / G
+                        offset = 0.0
+                    elif gpos in self.plan.rows:     # a named row
                         gpos = self.plan.rows[gpos]
                     else:                            # a component's own axis
                         ref = self.placed[gpos]
@@ -186,7 +216,26 @@ class Schematic:
             else:
                 self.paths[net] = [router.route_pair(pts[0], pts[1],
                                                      obstacles, G)]
+        self._reroute_conflicts()
         return self.paths
+
+    def _reroute_conflicts(self):
+        """Route again, around everything else, the nets that touch another
+        net, pass over a foreign port or run through a body.
+
+        The trunk router draws each net on its own.  Where that is enough,
+        which includes every reference circuit, nothing changes here.  The
+        connectivity check still decides whether the drawing is written.
+        """
+        from . import netroute
+        self.rerouted_nets = ()
+        bad = netroute.conflicts(self.netlist, self.placed, self.paths)
+        if not bad:
+            return
+        fixed = netroute.reroute(self.netlist, self.placed, self.paths, bad)
+        if fixed is not None:
+            self.paths.update(fixed)
+            self.rerouted_nets = tuple(bad)
 
     # -------------------------------------------------------------- labels
     def build_labels(self):
@@ -252,8 +301,19 @@ class Schematic:
         actually arrives, so nothing has to be declared by hand.
         """
         from .parts import TERMINAL_R
+        gates = self._open_gates() if self.gate_marks else {}
         for ref, part in self.placed.items():
             part.marker = None
+            part.gate_mark = None
+            if ref in gates:
+                # A gate with nothing drawn on it but its control terminal:
+                # the symbol's own lead ends in a small open ring, so it
+                # reads as a terminal and not as a wire left unfinished.
+                pt = part.port(next(iter(part.ports)))
+                dx, dy = gates[ref]
+                part.gate_mark = (round(pt[0] + dx * GATE_MARK_R, 4),
+                                  round(pt[1] + dy * GATE_MARK_R, 4), GATE_MARK_R)
+                continue
             if not part.marks_boundary:
                 continue
             pt = part.port(next(iter(part.ports)))
@@ -266,6 +326,48 @@ class Schematic:
                          min(part.bbox[1], cy - TERMINAL_R),
                          max(part.bbox[2], cx + TERMINAL_R),
                          max(part.bbox[3], cy + TERMINAL_R))
+
+    def _symbol_nodes(self, net):
+        """Power terminals on ``net`` of switches whose symbol has node dots."""
+        return [self.placed[r].port(p) for r, p in self.netlist.nets[net]
+                if self.placed[r].kind in ('nmos', 'nmos_don', 'igbt')
+                and p in analysis.POLARITY[self.placed[r].kind]]
+
+    @staticmethod
+    def _branches_at(net_paths, point):
+        """Wire ends and passages at a point: an end counts one, a passage two."""
+        count = 0
+        for pts in net_paths:
+            for a, b in router.path_segments(pts):
+                for end in (a, b):
+                    if abs(end[0] - point[0]) < router.TOL and abs(end[1] - point[1]) < router.TOL:
+                        count += 1
+                        break
+                else:
+                    flat = abs(a[1] - b[1]) < router.TOL
+                    axis, across = (0, 1) if flat else (1, 0)
+                    if abs(point[across] - a[across]) < router.TOL and \
+                            min(a[axis], b[axis]) < point[axis] < max(a[axis], b[axis]):
+                        count += 2
+        return count
+
+    def _open_gates(self):
+        """{control terminal: unit vector along its gate lead, away from the
+        switch} for every gate joined to nothing but one control terminal."""
+        from .electrical import CONTROL_PORTS
+        out = {}
+        for members in self.netlist.nets.values():
+            if len(members) != 2:
+                continue
+            gate = [(r, p) for r, p in members
+                    if p in CONTROL_PORTS.get(self.netlist.components[r].kind, ())]
+            control = [r for r, p in members
+                       if self.netlist.components[r].interface == 'control']
+            if len(gate) == 1 and len(control) == 1:
+                switch = self.placed[gate[0][0]]
+                dx, dy = placement._transform((-1.0, 0.0), switch.rot, switch.mirror)
+                out[control[0]] = (round(dx), round(dy))
+        return out
 
     def _outward(self, pt):
         """Unit vector pointing away from the wire that reaches this point."""
@@ -330,6 +432,12 @@ class Schematic:
                                   for g in self.plan.groups],
                               notes=self._notes,
                               registry=self.specs)
+        tangled = self._tangled_nets()
+        card.raw['tangled'] = len(tangled)
+        if tangled:
+            card.sub['routing'] = max(0, card.sub['routing'] - 25 * len(tangled))
+            card.cost += 20000 * len(tangled)
+            card.faults.extend(tangled)
         card.raw['unplaced_labels'] = len(self.homeless_labels)
         if self.homeless_labels:
             card.sub['labelling'] = max(0, card.sub['labelling'] - 20 * len(self.homeless_labels))
@@ -337,6 +445,34 @@ class Schematic:
             card.faults.extend(f'{ref}: label has no collision-free position'
                                for ref in self.homeless_labels)
         return card
+
+    def _tangled_nets(self):
+        """One sentence for every net the second routing pass had to place.
+
+        A net led round other wires is electrically right, and the read-back
+        proves it.  But it was placed by a search, not by a layout rule, and
+        on the circuits tried such drawings read poorly more often than
+        well.  So a drawing with any such net is not acceptable: it is
+        written only when the caller forces it, and says so.
+        """
+        out = []
+        rerouted = set(getattr(self, 'rerouted_nets', ()))
+        segments = {net: [seg for pts in wires for seg in router.path_segments(pts)]
+                    for net, wires in self.paths.items()}
+        for net in sorted(rerouted):
+            wires = self.paths.get(net) or []
+            if not wires:
+                continue
+            bends = sum(router.bend_count(pts) for pts in wires)
+            close = sorted({other for other, others in segments.items() if other != net
+                            and any(_runs_beside(a, b) for a in segments[net] for b in others)})
+            if close:
+                out.append(f'net {net} had to be led round other wires and runs less '
+                           f'than one grid step beside net {close[0]}')
+            else:
+                out.append(f'net {net} had to be led round other wires ({bends} bend(s)): '
+                           'the layout rules found no place for it')
+        return out
 
     def repair(self):
         """Report geometry selection and any unresolved label placement.
@@ -389,7 +525,16 @@ class Schematic:
                 sketch.wire(*pts)
             terms = [self.placed[r].port(p)
                      for r, p in self.netlist.nets[net]]
+            own = self._symbol_nodes(net)
             for dot in router.junction_points(net_paths, terms):
+                # A wire that ends on the terminal of a switch drawn with its
+                # diode meets it half a step from the symbol's own node dot.
+                # A tee needs no dot to be read as joined, and a second dot
+                # that close reads as a blot; where four lines meet, the dot
+                # stays, or the joint would read as a crossing.
+                if any(abs(dot[0] - p[0]) < router.TOL and abs(dot[1] - p[1]) < router.TOL
+                       for p in own) and self._branches_at(net_paths, dot) <= 2:
+                    continue
                 sketch.dot(dot)
         for t in self.texts:
             sketch.label(t['x'], t['y'], t['text'], sub=t['sub'],
@@ -412,6 +557,9 @@ class Schematic:
             if part.marker:
                 cx, cy, r = part.marker
                 part.marker = (cx + dx, cy + dy, r)
+            if part.gate_mark:
+                cx, cy, r = part.gate_mark
+                part.gate_mark = (cx + dx, cy + dy, r)
         self.paths = {net: [[(x + dx, y + dy) for x, y in pts] for pts in ps]
                       for net, ps in self.paths.items()}
         for note in self._notes:
@@ -424,7 +572,7 @@ class Schematic:
     def _draw(self, sketch, part):
         spec = part.spec
         if spec.compound is None:
-            sketch.place(part.kind, part.x, part.y, rot=part.rot,
+            sketch.place(part.symbol, part.x, part.y, rot=part.rot,
                          mirror=part.mirror)
         else:
             for kind, dx, dy, rot, mirror in spec.compound['symbols']:
@@ -443,10 +591,23 @@ class Schematic:
 
         for a, b in decor.get('strokes', ()):
             sketch.wire(at(a), at(b))
+        for dx, dy, r in decor.get('dots', ()):
+            sketch.dot(tuple(round(v, 4) for v in at((dx, dy))), r=r)
         # An open ring marks a main power-side boundary and nothing else:
         # not a gate drive, not a control port, never an internal node.
         if part.marker:
             sketch.open_circle(*part.marker)
+        # A smaller ring on a gate lead that goes nowhere.  It is not a
+        # boundary marker: those stay reserved for power interfaces.
+        if part.gate_mark:
+            sketch.open_circle(*part.gate_mark)
         for tx, ty, text, size in decor.get('texts', ()):
-            x, y = at((tx, ty))
+            if part.rot or part.mirror:
+                # The mark is positioned by its baseline; what has to turn
+                # with the symbol is the middle of the glyph.
+                lift = 0.3 * size
+                x, y = at((tx, ty - lift))
+                y += lift
+            else:
+                x, y = at((tx, ty))
             sketch.label(x, y, text, size=size, anchor='middle', italic=False)

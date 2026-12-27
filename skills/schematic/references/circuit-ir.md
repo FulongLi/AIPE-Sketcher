@@ -27,7 +27,7 @@ or routing hints; the engine decides all geometry.
 | --- | --- | --- |
 | `version` | yes | Always `1` |
 | `name` | no | Circuit name; also the drawing title |
-| `components[].ref` | yes | Unique designator. The label is drawn from it: first letter plus subscript (`Q1` -> Q<sub>1</sub>, `Lr` -> L<sub>r</sub>) |
+| `components[].ref` | yes | Unique designator. The label is drawn from it: a letter followed by up to five letters or digits is the letter with a subscript (`Q1` -> Q<sub>1</sub>, `Lr` -> L<sub>r</sub>, `Cout` -> C<sub>out</sub>); `R_sense` asks for the subscript with an underscore; any other name (`Rsense_shunt_1`, a name in Chinese) is drawn whole and upright. The only source of a circuit, when its ref is a plain one (`V1`, `Vin`, `I1`), is drawn V<sub>in</sub> or I<sub>in</sub>; a source among several, or one with a name of its own, keeps its designator |
 | `components[].kind` | yes | A kind or alias from the table below |
 | `components[].ports` | no | Defaults to the kind's ports; must match them for built-in kinds |
 | `components[].interface` | terminals only | `"power"` (drawn with an open boundary circle) or `"control"` |
@@ -59,7 +59,7 @@ or routing hints; the engine decides all geometry.
 | `nmos` | `d`, `s`, `g` | n-channel MOSFET (enhancement). Aliases `mosfet`, `n_mosfet`, `switch` |
 | `nmos_don` | `d`, `s`, `g` | Depletion-mode n-MOSFET |
 | `igbt` | `c`, `e`, `g` | |
-| `transformer` | `p1`, `p2`, `s1`, `s2` | Two windings; `p1` and `s1` are the dot-marked terminals |
+| `transformer` | `p1`, `p2`, `s1`, `s2` | Two windings; `p1` and `s1` are the dot-marked terminals. Connect them as the circuit's dot convention requires (a flyback: `p1` to the input, `s2` to the rectifier); the engine draws each dot at whichever end its terminal ends up |
 | `power_ground` | `t` | Earth-bar symbol. Aliases `gnd`, `ground`, `pgnd` |
 | `digital_ground` | `t` | Open triangle. Aliases `dgnd`, `digital_gnd`, `signal_ground` |
 | `terminal` | `t` | External interface; needs `interface` |
@@ -74,7 +74,8 @@ different kind without the user's agreement.
 1. **Gate drives.** A switch's gate port must be connected. If the user gives
    no gate-drive circuit, add one `terminal` with `"interface": "control"` per
    gate (`G1` for `Q1`, ...) on its own net (`G_1: ["Q1.g", "G1.t"]`). It is
-   drawn on the switch's own gate lead, with no extra wire.
+   drawn on the switch's own gate lead, with no extra wire; the lead ends
+   in a small open ring.
 2. **Ground symbol.** When the user names a ground, return or 0 V node, put
    one `power_ground` on that net. Galvanically isolated sides get separate
    grounds on separate nets (`GND1`, `GND2`) unless the user says they are
@@ -94,6 +95,10 @@ user or from a reference circuit they chose. Ask when it is missing.
 - Layout inference is structural. Multi-source, cyclic or very irregular
   graphs may fail layout gates; the engine then refuses or flags the drawing
   rather than altering the circuit.
-- Bridge recognition covers two-device legs; multilevel stacks are not yet
-  laid out specially.
+- Bridge recognition covers two-device legs; multilevel stacks (an NPC leg)
+  and snubbers across a switch are not yet laid out specially. Such a circuit is drawn electrically right but may be reported
+  `layout.acceptable: false` with a fault naming the net that takes a detour.
+- `layout.rerouted_nets` lists nets the engine had to lead round other
+  wires. An empty list means the placement rules drew the circuit on their
+  own.
 - Twelve geometry candidates are searched by default (`--candidates 1-12`).

@@ -60,12 +60,14 @@ class Item:
     member of a repeated structure the same offset keeps them identical.
     """
 
-    __slots__ = ('ref', 'row', 'rot', 'mirror', 'label_side', 'dx', 'dy', 'align_port')
+    __slots__ = ('ref', 'row', 'rot', 'mirror', 'label_side', 'dx', 'dy', 'align_port',
+                 'variant')
 
     def __init__(self, ref, row, rot=0, mirror=False, label_side=None,
                  dx=0, dy=0):
         self.ref = ref
         self.align_port = None
+        self.variant = None               # a drawing variant of the kind, or None
         self.row = row
         self.rot = rot
         self.mirror = mirror
@@ -85,6 +87,9 @@ class Group:
     """A functional block: a run of slots with uniform internal pitch."""
 
     def __init__(self, gid, role, slots, pitch=None, gap_before=None):
+        # True when every label of the group stands on the right of its part
+        # and the placer leaves room for it before the next part.
+        self.label_room = False
         self.id = gid
         self.role = role
         self.slots = list(slots)

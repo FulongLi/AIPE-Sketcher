@@ -1,0 +1,166 @@
+{
+ "version": 1,
+ "name": "Full-bridge LLC with bridge rectifier",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q3",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q4",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G3",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G4",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "Cr",
+   "kind": "cap"
+  },
+  {
+   "ref": "Lr",
+   "kind": "ind"
+  },
+  {
+   "ref": "T1",
+   "kind": "transformer"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "D3",
+   "kind": "diode"
+  },
+  {
+   "ref": "D4",
+   "kind": "diode"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "GND2",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "C1.a",
+   "Q1.d",
+   "Q3.d"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "Q2.s",
+   "Q4.s",
+   "GND1.t"
+  ],
+  "A": [
+   "Q1.s",
+   "Q2.d",
+   "Cr.a"
+  ],
+  "B": [
+   "Q3.s",
+   "Q4.d",
+   "T1.p2"
+  ],
+  "r": [
+   "Cr.b",
+   "Lr.a"
+  ],
+  "t": [
+   "Lr.b",
+   "T1.p1"
+  ],
+  "s1": [
+   "T1.s1",
+   "D1.a",
+   "D2.k"
+  ],
+  "s2": [
+   "T1.s2",
+   "D3.a",
+   "D4.k"
+  ],
+  "OP": [
+   "D1.k",
+   "D3.k",
+   "C2.a",
+   "R1.a"
+  ],
+  "ON": [
+   "D2.a",
+   "D4.a",
+   "C2.b",
+   "R1.b",
+   "GND2.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ],
+  "g3": [
+   "Q3.g",
+   "G3.t"
+  ],
+  "g4": [
+   "Q4.g",
+   "G4.t"
+  ]
+ }
+}

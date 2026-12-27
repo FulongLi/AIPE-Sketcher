@@ -74,8 +74,10 @@ host at a throwaway home: `CODEX_HOME=$(mktemp -d) codex plugin marketplace
 add .` or `CLAUDE_CONFIG_DIR=$(mktemp -d) claude plugin marketplace add .`.
 Model invocations need a logged-in host.
 
-Keep `version` equal in `aipe_sketch/__init__.py`, `plugin.json` and
-`.claude-plugin/plugin.json` (a test enforces it). Claude Code pins installs
+Keep `version` equal in `aipe_sketch/__init__.py`, `plugin.json`,
+`.claude-plugin/plugin.json`, `aipe.yaml` and the README, and add a
+`CHANGELOG.md` entry for everything a user would notice (tests enforce the
+version strings). Claude Code pins installs
 to the manifest `version`, so bump it for every release users should receive.
 
 ## Packaging convention for AIPE engineering plugins

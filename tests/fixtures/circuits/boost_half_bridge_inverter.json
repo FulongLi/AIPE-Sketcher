@@ -1,0 +1,114 @@
+{
+ "version": 1,
+ "name": "Battery, boost and half-bridge inverter",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "battery"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "L2",
+   "kind": "ind"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q3",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G3",
+   "kind": "terminal",
+   "interface": "control"
+  }
+ ],
+ "nets": {
+  "B": [
+   "V1.p",
+   "L1.a"
+  ],
+  "S": [
+   "L1.b",
+   "Q1.d",
+   "D1.a"
+  ],
+  "P": [
+   "D1.k",
+   "C1.a",
+   "Q2.d"
+  ],
+  "M": [
+   "C1.b",
+   "C2.a",
+   "R1.b"
+  ],
+  "N": [
+   "V1.n",
+   "Q1.s",
+   "C2.b",
+   "Q3.s",
+   "GND1.t"
+  ],
+  "A": [
+   "Q2.s",
+   "Q3.d",
+   "L2.a"
+  ],
+  "O": [
+   "L2.b",
+   "R1.a"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ],
+  "g3": [
+   "Q3.g",
+   "G3.t"
+  ]
+ }
+}

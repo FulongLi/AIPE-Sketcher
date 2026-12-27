@@ -96,6 +96,7 @@ class Scorecard:
                 not self.raw.get('external_marker') and
                 not self.raw.get('transformer_spread') and
                 not self.raw.get('symbol_distortion') and
+                not self.raw.get('tangled') and
                 not self.raw.get('unplaced_labels'))
 
     def as_dict(self):

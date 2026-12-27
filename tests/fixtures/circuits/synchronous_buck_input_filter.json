@@ -1,0 +1,109 @@
+{
+ "version": 1,
+ "name": "Synchronous buck with input filter",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Lf",
+   "kind": "ind"
+  },
+  {
+   "ref": "Cf",
+   "kind": "cap"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "L2",
+   "kind": "ind"
+  },
+  {
+   "ref": "C3",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "Lf.a"
+  ],
+  "F": [
+   "Lf.b",
+   "Cf.a",
+   "C1.a",
+   "Q1.d"
+  ],
+  "SW": [
+   "Q1.s",
+   "Q2.d",
+   "L1.a"
+  ],
+  "M": [
+   "L1.b",
+   "C2.a",
+   "L2.a"
+  ],
+  "O": [
+   "L2.b",
+   "C3.a",
+   "R1.a"
+  ],
+  "RTN": [
+   "V1.n",
+   "Cf.b",
+   "C1.b",
+   "Q2.s",
+   "C2.b",
+   "C3.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "G1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "G2": [
+   "Q2.g",
+   "G2.t"
+  ]
+ }
+}
