@@ -183,6 +183,13 @@ def graph_analysis(netlist):
                          n.components[leg.low].kind != 'diode')
         if len(family) < 2 and (not support or (mixed_reverse and not source_pair)):
             continue
+        # Diodes over switches with no source across their rails are boost
+        # stages, however many there are: each switch hangs from the node
+        # its inductor feeds and each diode lies in the line to the output.
+        if mixed_reverse and not source_pair and all(
+                n.components[l.high].kind == 'diode' and n.components[l.low].kind != 'diode'
+                for l in family):
+            continue
         valid = [l for l in family
                  if len({r for r, p in n.nets[l.mid]
                          if p not in CONTROL_PORTS.get(n.components[r].kind, ())}) >= 3]

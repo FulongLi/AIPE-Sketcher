@@ -181,14 +181,6 @@ class LayoutRules(unittest.TestCase):
         self.assertLess(rows[2], placed['Q2'].port('c')[1])
         self.assertEqual(len({round(placed[r].x, 3) for r in ('La', 'Lb', 'Lc')}), 1)
 
-    def test_interleaved_phases_meet_their_legs_without_a_step(self):
-        schematic = drawn('interleaved_boost')[0]
-        for inductor, net in (('L1', 'S1'), ('L2', 'S2')):
-            y = schematic.placed[inductor].port('b')[1]
-            for pts in schematic.paths[net]:
-                if any(abs(p[0] - schematic.placed[inductor].port('b')[0]) < 1e-3 for p in pts):
-                    self.assertEqual({round(p[1], 3) for p in pts}, {round(y, 3)})
-
     def test_load_between_two_midpoints_stands_between_two_lanes(self):
         placed = drawn('h_bridge_lc_filter')[0].placed
         top, foot = placed['C2'].port('a')[1], placed['C2'].port('b')[1]
@@ -332,7 +324,7 @@ class MoreLayoutRules(unittest.TestCase):
         self.assertAlmostEqual(placed['Cp'].port('a')[1], placed['Cs'].y, places=3)
 
     def test_inductors_joined_at_the_supply_are_not_a_path_between_midpoints(self):
-        placed = drawn('interleaved_boost')[0].placed
+        placed = drawn('interleaved_buck')[0].placed
         self.assertEqual(placed['L1'].rot % 180, 90)
         self.assertEqual(placed['L2'].rot % 180, 90)
 
@@ -369,6 +361,106 @@ class MoreLayoutRules(unittest.TestCase):
         schematic, card = drawn('igbt_buck_battery')
         self.assertEqual(card.raw['wire_component_collision'], 0)
         self.assertTrue(card.acceptable)
+
+
+class DrawingDefaults(unittest.TestCase):
+    """What 0.3.0 draws differently on every circuit, the references included."""
+
+    def render(self, netlist, **options):
+        schematic = Schematic.from_netlist(netlist, **options)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'x.svg')
+            schematic.render(path)
+            root = ET.parse(path).getroot()
+        circles = [(float(el.get('cx')), float(el.get('cy')), el.get('r'), el.get('style'))
+                   for el in root.iter() if el.tag.endswith('circle')]
+        return schematic, circles
+
+    def test_open_gate_lead_ends_in_a_small_ring(self):
+        from aipe_sketch.topologies import CIRCUITS
+        schematic, circles = self.render(CIRCUITS['half_bridge']())
+        rings = [c for c in circles if c[2] == '0.45']
+        self.assertEqual(len(rings), 2)
+        for gate, switch in (('G1', 'Q1'), ('G2', 'Q2')):
+            x, y = schematic.placed[switch].port('g')
+            ring = min(rings, key=lambda c: abs(c[0] - x) + abs(c[1] - y))
+            self.assertAlmostEqual(ring[1], y, places=3)
+            self.assertAlmostEqual(x - ring[0], 0.45, places=3)       # beyond the lead's end
+            self.assertIn('fill:#ffffff', ring[3])
+            self.assertIsNone(schematic.placed[gate].marker)          # not a boundary marker
+        # the read-back is unaffected: the ring is not a wire
+        self.assertEqual(validate.check(schematic.netlist, schematic.placed, schematic.paths), [])
+
+    def test_bare_gate_leads_on_request(self):
+        from aipe_sketch.topologies import CIRCUITS
+        _, circles = self.render(CIRCUITS['half_bridge'](), gate_marks=False)
+        self.assertFalse([c for c in circles if c[2] == '0.45'])
+
+    def test_wired_gate_has_no_ring(self):
+        n = Netlist('driven')
+        n.add('V1', 'vsource')
+        n.add('Q1', 'nmos')
+        n.add('Rg', 'resistor')
+        n.add('R1', 'resistor')
+        n.add('DRV', 'terminal', interface='power')
+        n.connect('P', 'V1.p', 'R1.a')
+        n.connect('D', 'R1.b', 'Q1.d')
+        n.connect('G', 'Q1.g', 'Rg.b')
+        n.connect('X', 'Rg.a', 'DRV.t')
+        n.connect('N', 'V1.n', 'Q1.s')
+        schematic = Schematic.from_netlist(n)
+        if not schematic.paths:
+            schematic.route()
+        schematic.resolve_markers()
+        self.assertFalse([p for p in schematic.placed.values() if p.gate_mark])
+
+    def test_reference_hangs_clear_of_a_switch_and_tee_dots_are_not_doubled(self):
+        from aipe_sketch.topologies import CIRCUITS
+        schematic, circles = self.render(CIRCUITS['half_bridge']())
+        placed = schematic.placed
+        self.assertAlmostEqual(placed['GND1'].x, placed['C1'].x, places=3)
+        dots = [(c[0], c[1]) for c in circles if c[2] == '0.4']
+        for switch, port in (('Q1', 'd'), ('Q2', 's')):
+            x, y = placed[switch].port(port)
+            self.assertFalse([d for d in dots if abs(d[0] - x) < 0.05 and abs(d[1] - y) < 0.05],
+                             f'{switch}.{port} carries a second dot')
+        # the tap of the leg, between the devices, keeps its dot
+        tap = placed['VOUT'].port('t')[1]
+        self.assertTrue([d for d in dots if abs(d[0] - placed['Q1'].x) < 0.05
+                         and abs(d[1] - tap) < 0.05])
+
+    def test_dot_stays_where_four_lines_meet(self):
+        schematic = drawn('synchronous_boost')[0]
+        self.assertEqual(Schematic._branches_at([[(0, 0), (4, 0)], [(2, 0), (2, 3)]], (2, 0)), 3)
+        self.assertEqual(Schematic._branches_at([[(0, 0), (4, 0)], [(2, -3), (2, 3)]], (2, 0)), 4)
+        self.assertEqual(Schematic._branches_at([[(0, 0), (2, 0)], [(2, 0), (2, 3)]], (2, 0)), 2)
+
+    def test_rails_are_closer_when_only_upright_parts_stand_between_them(self):
+        from aipe_sketch.synthetic import CIRCUITS as SYNTHETIC
+        from aipe_sketch.topologies import CIRCUITS
+        g = netroute.G
+
+        def height(netlist):
+            schematic = Schematic.from_netlist(netlist)
+            return (schematic.plan.rows['dc_neg'] - schematic.plan.rows['dc_pos'])
+
+        self.assertEqual(height(SYNTHETIC['series_rlc']()), 8)
+        self.assertEqual(height(CIRCUITS['boost']()), 8)
+        self.assertEqual(height(CIRCUITS['buck']()), 12)              # a leg needs the height
+        self.assertEqual(height(circuit('flyback')), 12)             # so does a switch under a winding
+
+    def test_interleaved_boost_is_drawn_like_a_boost(self):
+        blocks = [(b.motif, b.members) for b in graph_analysis(circuit('interleaved_boost')).blocks]
+        self.assertNotIn('bridge', [motif for motif, _ in blocks])
+        placed = drawn('interleaved_boost')[0].placed
+        for inductor, switch, diode in (('L1', 'Q1', 'D1'), ('L2', 'Q2', 'D2')):
+            self.assertLess(placed['V1'].x, placed[inductor].x)
+            self.assertLess(placed[inductor].x, placed[switch].x)
+            self.assertLess(placed[switch].x, placed[diode].x)
+            self.assertAlmostEqual(placed[inductor].y, placed[diode].y, places=3)
+            self.assertLess(placed[inductor].y, placed[switch].port('d')[1])   # on the upper rail
+        self.assertAlmostEqual(placed['L1'].x, placed['L2'].x, places=3)
+        self.assertAlmostEqual(placed['Q1'].y, placed['Q2'].y, places=3)
 
 
 class FlybackTransformer(unittest.TestCase):

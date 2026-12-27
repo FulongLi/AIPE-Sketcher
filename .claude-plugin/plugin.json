@@ -1,7 +1,7 @@
 {
   "name": "aipe-sketcher",
   "displayName": "AIPE Sketcher",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "AI-powered electrical schematic generation for power electronics and circuit engineering: turns a circuit description into explicit Circuit IR, renders an SVG schematic with the bundled Python engine and checks that every drawn connection matches the circuit. No API key, cloud service or Python packages required.",
   "author": {
     "name": "AIPE Labs / Spirit Connect",

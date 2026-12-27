@@ -79,7 +79,8 @@ pinned by a test in `tests/test_general_layout.py`.
 | equivalent series paths (the phases of a three-phase circuit) | parallel **lanes**: each path on a row of its own, one component dimension apart, its members in shared columns |
 | equivalent sources that feed separate paths or the legs of one bridge | stacked in one column, each lying on its lane with its positive terminal towards the path; their common node is one vertical line, a reference hangs at its foot |
 | bridge midpoints that each feed, or are fed by, an equivalent series path | the window between the upper and lower devices is made tall enough for one lane per leg; a part feeding a midpoint is drawn on that midpoint's lane, so it meets the leg without a step |
-| equivalent parts fed from one node (interleaved phases without a bridge) | fan out onto lanes above the node |
+| diodes over switches with no source across their rails (boost stages, however many) | not legs: each switch hangs from the node its inductor feeds, each diode lies in the line to the output |
+| equivalent parts fed from one node (the phases of an interleaved boost) | fan out onto lanes above the node, on the upper rail between source and switches |
 | a winding, a source or a load network between the two midpoints of a bridge | its two terminals meet their legs inside the midpoint window, half a dimension above and below the middle row; the series path into the upper terminal is drawn on that row |
 | a transformer fed through a series path | drawn after everything on that winding and aligned with the path |
 | a transformer winding with one terminal on the series path and one on a return | the path terminal is drawn on top. The symbol is turned over, or drawn with the dot of its secondary at the lower end, so the dots stay with `p1` and `s1` (a flyback) |
@@ -195,11 +196,27 @@ Four visually distinct things:
 |---|---|
 | exposed power boundary (an output port, a phase terminal) | open circle, r = 0.6 mm |
 | electrical junction | filled dot, r = 0.4 mm |
-| control port, ordinary connection, crossing | nothing |
+| a gate joined to nothing but its control terminal | small open circle, r = 0.45 mm, at the end of the symbol's own gate lead |
+| ordinary connection, crossing, a tee beside a symbol's own node dot | nothing |
 
-**A boundary marker is reserved for main power-side interfaces.** Gate drives,
-control ports, switching nodes, transformer connections and every other
-internal node carry none — a wire ending somewhere is never reason enough.
+**A boundary marker is reserved for main power-side interfaces.** Switching
+nodes, transformer connections and every other internal node carry none — a
+wire ending somewhere is never reason enough.
+
+A gate lead that goes nowhere is the one end that would otherwise hang in
+the air on every switch. It ends in a ring smaller than a boundary marker
+(`gate_mark`, not `marker`, so the boundary rules above are unchanged);
+`--bare-gate-leads` leaves it bare. A gate wired to a driver has no ring.
+
+A junction dot is drawn where three or more wire ends of one net meet,
+except where a wire ends on the terminal of a switch drawn with its diode:
+the symbol's own node dot is half a step away, a tee needs no dot to be read
+as joined, and two dots that close read as a blot. Where four lines meet the
+dot stays, or the joint would read as a crossing. For the same reason a
+reference symbol hangs under a diode or a plain part when its net has one.
+
+The rails are twelve grid steps apart when a leg of two devices stands
+between them and eight when only upright parts and a source do.
 
 Interface status is explicit metadata on the component, one of:
 

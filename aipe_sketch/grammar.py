@@ -355,10 +355,15 @@ def lower(plan, netlist):
         order = {item.ref: (gi, si) for gi, group in enumerate(groups)
                  for si, sl in enumerate(group.slots) for item in sl.items}
         candidates.sort(key=lambda r: order[r])
-        target = next((r for r in candidates
-                       if netlist.components[r].kind in ('nmos', 'igbt', 'diode')),
+        # Under a diode's foot when there is one, else under a plain part.
+        # A switch drawn with its diode has a node dot of its own just above
+        # its terminal; a reference hung there puts two dots side by side.
+        dotted = ('nmos', 'nmos_don', 'igbt')
+        target = next((r for r in candidates if netlist.components[r].kind == 'diode'),
                       next((r for r in reversed(candidates)
-                            if netlist.components[r].kind != 'transformer'), candidates[-1]))
+                            if netlist.components[r].kind not in dotted + ('transformer',)),
+                           next((r for r in candidates
+                                 if netlist.components[r].kind in dotted), candidates[-1])))
         locations[target].items.append(Item(ref, 'dc_neg'))
         locations[ref] = locations[target]
 
@@ -394,6 +399,20 @@ def lower(plan, netlist):
         if any(net == l[2] for b in plan.blocks for l in b.legs):
             continue
         trunks.setdefault(net, ('h', row))
+    # Nothing stands between the rails but upright parts and a source: the
+    # rails are as far apart as such a part needs with a lead at each end,
+    # not as far as a leg of two devices would need.
+    tall = {'high', 'low', 'mid', 'gate_high', 'gate_low'}
+
+    def plain(row):
+        if isinstance(row, (tuple, list)):
+            return all(plain(r) for r in row)
+        return row in ('dc_pos', 'dc_neg') or (
+            not isinstance(row, str) and row <= rows['dc_pos'])
+
+    if not any(b.legs for b in plan.blocks) and all(
+            plain(item.row) and not item.dy for g in groups for s in g.slots for item in s.items):
+        rows['dc_neg'] = rows['dc_pos'] + 8
     result = LayoutPlan(groups, rows=rows)
     result.trunks = trunks
     result.semantic = plan
@@ -620,6 +639,11 @@ def _leads_to(netlist, plan, start, goal, barred, came_from):
         # point on a path between the two midpoints
         if net in plan.return_nets or any(
                 netlist.components[r].kind in SOURCES for r, _ in netlist.nets[net]):
+            continue
+        # nor is a node with a branch to the return: that is an output node,
+        # where two phases meet, not a point on a path from leg to leg
+        if any(other in plan.return_nets for r, _ in netlist.nets[net]
+               for other, _ in netlist.ports_of(r)):
             continue
         for ref, port in netlist.nets[net]:
             component = netlist.components[ref]

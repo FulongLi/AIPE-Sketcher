@@ -4,7 +4,7 @@ What a user of AIPE Sketcher would notice, newest first. Version numbers are
 those of the package, the two plugin manifests, `aipe.yaml` and the README,
 which a test keeps in step.
 
-## Unreleased (towards 0.3.0)
+## 0.3.0
 
 ### Added
 
@@ -40,8 +40,25 @@ which a test keeps in step.
   input and the others (a battery being charged, a second DC bus) are drawn
   where a load would be.
 
+- `--bare-gate-leads` (and `Schematic.from_netlist(gate_marks=False)`) leaves
+  a gate lead that goes nowhere bare, as 0.2.0 drew it.
+
 ### Changed
 
+- A gate joined to nothing but its control terminal ends in a small open
+  ring, so the lead reads as a terminal and not as an unfinished wire. A
+  gate that is wired to something is drawn as before.
+- A reference symbol hangs under a diode or a plain part, not under a switch
+  drawn with its diode, and a wire ending on such a switch's terminal gets
+  no junction dot of its own: the symbol's own node dot is half a step away
+  and two dots side by side read as a blot. Where four lines meet the dot
+  stays.
+- The rails are drawn closer together (eight grid steps instead of twelve)
+  when nothing stands between them but upright parts and a source, so a
+  small loop is no longer as tall as a bridge leg.
+- All 14 reference drawings change for these three reasons and are
+  regenerated in `out/`; their placement and routing are otherwise as in
+  0.2.0, except `parallel_rc_block` (below).
 - A drawing in which any net had to be led round other wires by the second
   routing pass is reported as not acceptable, with the nets named, and is
   written only with `--force-layout`. Such a drawing is electrically right;
@@ -64,8 +81,7 @@ which a test keeps in step.
   drawn instead of failing with "placement breaks a repeated structure".
 - `parallel_rc_block` (reference circuit): the label of C1 no longer stands
   between C1 and R1; with three or more parts in parallel every label goes
-  to the right of its part and the next part keeps clear of it. The other 13
-  reference drawings are byte-for-byte unchanged.
+  to the right of its part and the next part keeps clear of it.
 - Rendering is several times faster: the symbol sheet is read once per run
   instead of once per layout candidate. All 14 reference circuits now render
   in about 1 s instead of 10 s.

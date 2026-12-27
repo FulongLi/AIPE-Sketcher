@@ -16,7 +16,7 @@ class Placed:
                  'group', 'slot', 'row', 'spec', 'label', 'sub', 'label_side',
                  'italic', 'interface', 'label_offset', 'marker',
                  'margin_override', 'label_side_local', 'label_side_flat', 'label_keepout',
-                 'symbol')
+                 'symbol', 'gate_mark')
 
     def __init__(self, ref, kind, x, y, rot, mirror, ports, bbox, spec):
         self.ref, self.kind = ref, kind
@@ -35,6 +35,7 @@ class Placed:
         self.italic = True
         self.interface = None
         self.marker = None          # (cx, cy, r) once routing is known
+        self.gate_mark = None       # (cx, cy, r) of a ring on an open gate lead
         self.label_keepout = None
         self.margin_override = None  # tightened keep-out on chain-facing sides
 

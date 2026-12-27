@@ -118,7 +118,7 @@ def validate_document(data, symbols=True):
 
 
 def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
-                   title=None):
+                   title=None, gate_marks=True):
     """Render a validated Netlist; write ``<stem>.svg`` and ``<stem>.report.json``."""
     from .circuit_io import symbol_problems
     from .pipeline import Schematic
@@ -139,7 +139,7 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
     if not unsupported:
         try:
             schematic = Schematic.from_netlist(circuit, candidates=candidates,
-                                               title=title)
+                                               title=title, gate_marks=gate_marks)
             card, log = schematic.render(svg, force=force_layout)
         except (RuntimeError, ValueError) as exc:
             message = str(exc)
@@ -238,11 +238,13 @@ def _human_validation(report):
         lines.append(f'layout:                {state}, score {layout["overall_score"]}/100')
         if layout.get('not_acceptable_because'):
             lines.append('  because: ' + '; '.join(layout['not_acceptable_because']))
-        if layout['faults'] or layout['checklist_attention']:
+        if layout['faults']:
             lines.append('  details (measured against the layout rules; a drawing may be '
                          'acceptable with some of these):')
         lines += [f'  - {f}' for f in layout['faults']]
-        lines += [f'  ! rule {q}: {v}' for q, v in layout['checklist_attention'].items()]
+        if layout['checklist_attention']:
+            lines.append(f'  ({len(layout["checklist_attention"])} item(s) of the review '
+                         'checklist need a look; see layout.checklist_attention in the report)')
     if report.get('error') and 'drawing_connectivity' in report and \
             report['drawing_connectivity']['status'] != 'failed':
         lines.append('error: ' + report['error'].splitlines()[0])
@@ -283,7 +285,8 @@ def cmd_render(args):
         _emit(args, report, _human_validation)
         return EXIT_INVALID
     report = render_circuit(circuit, out_dir, stem, candidates=args.candidates,
-                            force_layout=args.force_layout, title=args.title)
+                            force_layout=args.force_layout, title=args.title,
+                            gate_marks=not args.bare_gate_leads)
     _emit(args, report, _human_validation)
     return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
 
@@ -317,7 +320,8 @@ def cmd_examples(args):
             _write_json(path, circuit.to_dict())
             results.append({'name': name, 'status': 'ok', 'circuit_ir': path})
             continue
-        report = render_circuit(circuit, out_dir, name, candidates=args.candidates)
+        report = render_circuit(circuit, out_dir, name, candidates=args.candidates,
+                                gate_marks=not args.bare_gate_leads)
         failed |= report['status'] != 'ok'
         results.append(dict(report, name=name))
     if args.json:
@@ -410,6 +414,9 @@ def build_parser():
     p.add_argument('--force-layout', action='store_true',
                    help='write a layout that fails soft quality gates; '
                         'never bypasses connectivity validation')
+    p.add_argument('--bare-gate-leads', action='store_true',
+                   help='leave a gate lead that goes nowhere bare instead of '
+                        'ending it in a small open ring')
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser('examples', parents=[common], help='list or render reference circuits')
@@ -419,6 +426,8 @@ def build_parser():
     p.add_argument('--ir-only', action='store_true', help='write Circuit IR JSON, no SVG')
     p.add_argument('-o', '--out-dir', help='output directory (default: current directory)')
     p.add_argument('--candidates', type=int, default=12, choices=range(1, 13), metavar='1-12')
+    p.add_argument('--bare-gate-leads', action='store_true',
+                   help='leave unconnected gate leads bare')
     p.set_defaults(func=cmd_examples)
 
     p = sub.add_parser('kinds', parents=[common], help='list component kinds and ports')

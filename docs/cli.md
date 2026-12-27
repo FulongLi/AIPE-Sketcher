@@ -35,6 +35,9 @@ Exit status: `0` success; `1` the circuit failed electrical validation, a kind
 cannot be drawn, or the drawing failed connectivity or layout gates; `2` bad
 arguments, a missing file or malformed JSON.
 
+`--bare-gate-leads` (also on `examples`) leaves a gate lead that goes nowhere
+bare instead of ending it in a small open ring.
+
 `--force-layout` writes a drawing that fails soft layout gates (for example an
 unplaced label) and marks it `forced` in the report. It never bypasses
 connectivity validation: a drawing whose wires do not reproduce the Circuit IR

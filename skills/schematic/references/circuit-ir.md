@@ -74,7 +74,8 @@ different kind without the user's agreement.
 1. **Gate drives.** A switch's gate port must be connected. If the user gives
    no gate-drive circuit, add one `terminal` with `"interface": "control"` per
    gate (`G1` for `Q1`, ...) on its own net (`G_1: ["Q1.g", "G1.t"]`). It is
-   drawn on the switch's own gate lead, with no extra wire.
+   drawn on the switch's own gate lead, with no extra wire; the lead ends
+   in a small open ring.
 2. **Ground symbol.** When the user names a ground, return or 0 V node, put
    one `power_ground` on that net. Galvanically isolated sides get separate
    grounds on separate nets (`GND1`, `GND2`) unless the user says they are

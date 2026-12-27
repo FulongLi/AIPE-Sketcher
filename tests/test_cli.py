@@ -241,6 +241,14 @@ class TestValidate(TempDir):
         self.assertTrue(report['layout']['forced'])
         self.assertTrue(report['layout']['not_acceptable_because'])
 
+    def test_bare_gate_leads_option(self):
+        ir = self.write('hb.json', CIRCUITS['half_bridge']().to_dict())
+        for flag, rings in (((), 2), (('--bare-gate-leads',), 0)):
+            status, report = run_json('render', ir, '-o', self.dir, *flag)
+            self.assertEqual(status, 0)
+            with open(report['outputs']['svg'], encoding='utf-8') as fh:
+                self.assertEqual(fh.read().count('r="0.45"'), rings)
+
     def test_acceptable_layout_gives_no_reason(self):
         status, report = run_json('render', self.write('c.json', CUSTOM), '-o', self.dir)
         self.assertEqual(status, 0)
