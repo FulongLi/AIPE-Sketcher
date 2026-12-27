@@ -148,5 +148,5 @@ def symbol_problems(circuit, source=None):
     from . import symlib
     from .parts import port_table
     from .paths import master_path
-    table = port_table(symlib.load(source or master_path())[1])
+    table = port_table(symlib.load_shared(source or master_path())[1])
     return [p for p in circuit.validate(table) if p not in circuit.validate()]

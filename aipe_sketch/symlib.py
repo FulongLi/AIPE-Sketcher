@@ -1,5 +1,5 @@
 """Extract <symbol> defs from the Inkscape electric-symbols sheet into a reusable library."""
-import xml.etree.ElementTree as ET, re, copy, math
+import xml.etree.ElementTree as ET, re, copy, math, os
 
 SVG = 'http://www.w3.org/2000/svg'
 NS = '{%s}' % SVG
@@ -105,3 +105,24 @@ def load(path):
         s = Symbol(el)
         syms[s.id] = s
     return root, syms
+
+
+_CACHE = {}
+
+
+def load_shared(path):
+    """``load(path)``, parsed once per file version and shared read-only.
+
+    Parsing the master sheet dominates the cost of a drawing, and one render
+    used to parse it once per geometry candidate.  Callers must not modify
+    the returned tree or symbols (``Symbol.body`` and the sheet writer copy
+    what they use); a tool that edits the sheet calls ``load`` instead.
+    """
+    path = os.path.abspath(os.fspath(path))
+    stat = os.stat(path)
+    key = (path, stat.st_mtime_ns, stat.st_size)
+    hit = _CACHE.get(path)
+    if hit is None or hit[0] != key:
+        hit = (key, load(path))
+        _CACHE[path] = hit
+    return hit[1]

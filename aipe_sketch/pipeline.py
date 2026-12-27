@@ -35,7 +35,7 @@ class Schematic:
         self.fixed_size = size            # None means fit the sheet to content
         self.size = size or (0, 0)
         self.title = title or netlist.name
-        self.symbols = symlib.load(source)[1]
+        self.symbols = symlib.load_shared(source)[1]
         self.specs = build_specs(self.symbols)
 
         problems = netlist.validate() + netlist.validate(port_table(self.symbols))

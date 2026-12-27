@@ -290,7 +290,7 @@ def cmd_kinds(args):
     from . import electrical, symlib
     from .parts import port_table
     from .paths import master_path
-    table = port_table(symlib.load(master_path())[1])
+    table = port_table(symlib.load_shared(master_path())[1])
     aliases = {}
     for alias, kind in electrical.ALIASES.items():
         aliases.setdefault(kind, []).append(alias)

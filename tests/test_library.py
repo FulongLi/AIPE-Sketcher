@@ -198,3 +198,41 @@ class TestMasterIsCanonical(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+
+
+class SharedSheetTests(unittest.TestCase):
+    """The master sheet is parsed once and shared; sharing changes no output."""
+
+    def test_shared_load_parses_once(self):
+        first = symlib.load_shared(MASTER)
+        from unittest.mock import patch
+        with patch('aipe_sketch.symlib.load',
+                   side_effect=AssertionError('sheet parsed again')):
+            self.assertIs(symlib.load_shared(MASTER), first)
+
+    def test_shared_load_follows_a_changed_file(self):
+        import os, shutil, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = os.path.join(tmp, 'sheet.svg')
+            shutil.copyfile(MASTER, copy)
+            first = symlib.load_shared(copy)
+            stat = os.stat(copy)
+            os.utime(copy, ns=(stat.st_atime_ns, stat.st_mtime_ns + 10**9))
+            self.assertIsNot(symlib.load_shared(copy), first)
+
+    def test_repeated_renders_are_identical_and_leave_the_sheet_alone(self):
+        import hashlib, os, tempfile
+        import xml.etree.ElementTree as ET
+        from aipe_sketch import Schematic
+        from aipe_sketch.topologies import CIRCUITS
+        root, _ = symlib.load_shared(MASTER)
+        before = hashlib.sha256(ET.tostring(root)).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            digests = []
+            for i in range(2):
+                path = os.path.join(tmp, f'{i}.svg')
+                Schematic.from_netlist(CIRCUITS['llc_resonant'](), source=MASTER).render(path)
+                with open(path, 'rb') as handle:
+                    digests.append(hashlib.sha256(handle.read()).hexdigest())
+        self.assertEqual(digests[0], digests[1])
+        self.assertEqual(hashlib.sha256(ET.tostring(root)).hexdigest(), before)

@@ -25,7 +25,7 @@ class Sketch:
     """A schematic sheet.  All coordinates are millimetres, y down."""
 
     def __init__(self, source, width, height, title='Schematic'):
-        self.src_root, self.symbols = symlib.load(source)
+        self.src_root, self.symbols = symlib.load_shared(source)
         self.width, self.height = width, height
         self.svg = ET.Element(NS + 'svg', {
             'width': f'{width}mm', 'height': f'{height}mm',
