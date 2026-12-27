@@ -223,6 +223,30 @@ class TestValidate(TempDir):
         self.assertIn('no SVG was written', text)
         self.assertNotIn('faces left', text)
 
+    def test_not_acceptable_layout_says_why(self):
+        fixture = os.path.join(ROOT, 'tests', 'fixtures', 'circuits', 'npc_leg.json')
+        status, report = run_json('render', fixture, '-o', self.dir)
+        self.assertEqual(status, 1)
+        self.assertEqual(report['drawing_connectivity']['status'], 'passed')
+        layout = report['layout']
+        self.assertFalse(layout['acceptable'])
+        self.assertTrue(layout['rerouted_nets'])
+        reasons = layout['not_acceptable_because']
+        self.assertTrue(any('take a detour' in r for r in reasons), reasons)
+        self.assertNotIn('svg', report['outputs'])
+        status, text = run('render', fixture, '-o', self.dir)
+        self.assertIn('because: ', text)
+        status, report = run_json('render', fixture, '-o', self.dir, '--force-layout')
+        self.assertEqual(status, 0)
+        self.assertTrue(report['layout']['forced'])
+        self.assertTrue(report['layout']['not_acceptable_because'])
+
+    def test_acceptable_layout_gives_no_reason(self):
+        status, report = run_json('render', self.write('c.json', CUSTOM), '-o', self.dir)
+        self.assertEqual(status, 0)
+        self.assertEqual(report['layout']['not_acceptable_because'], [])
+        self.assertEqual(report['layout']['rerouted_nets'], [])
+
     def test_terminal_needs_an_interface(self):
         bad = json.loads(json.dumps(CUSTOM))
         bad['components'][3].pop('interface')

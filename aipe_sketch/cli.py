@@ -170,11 +170,40 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
     return report
 
 
+# Why a layout is not acceptable, in the order a reader should hear it.
+_GATES = (
+    ('connectivity', 'the drawn wires do not reproduce the circuit'),
+    ('component_overlap', '{n} pair(s) of parts overlap'),
+    ('wire_component_collision', '{n} wire(s) pass through a part'),
+    ('label_overlap', '{n} label(s) lie on a part, a wire or another label'),
+    ('out_of_bounds', '{n} item(s) lie outside the sheet'),
+    ('unplaced_labels', '{n} label(s) have no free place'),
+    ('tangled', '{n} net(s) take a detour or run hard against another net'),
+    ('rail_step', 'a supply rail changes height ({n} step(s))'),
+    ('floating_end', '{n} wire end(s) end in the air'),
+    ('external_marker', '{n} terminal marker(s) do not sit at the end of their wire'),
+    ('transformer_spread', 'a transformer is drawn wider than it is tall'),
+    ('symbol_distortion', '{n} symbol(s) are not drawn at library size'),
+)
+
+
+def _reasons(card):
+    """The gates a layout failed, as sentences; empty when it is acceptable."""
+    out = []
+    for key, sentence in _GATES:
+        value = card.raw.get(key)
+        if value:
+            count = len(value) if hasattr(value, '__len__') else value
+            out.append(sentence.format(n=count))
+    return out
+
+
 def _layout(schematic, card, log, forced):
     attention = {q: f'{verdict}: {detail}' if detail else verdict
                  for q, (verdict, detail) in card.checks.items()
                  if verdict not in ('PASS', 'N/A')}
     return {'acceptable': card.acceptable, 'forced': forced and not card.acceptable,
+            'not_acceptable_because': [] if card.acceptable else _reasons(card),
             'overall_score': card.overall, 'scores': dict(card.sub),
             'faults': list(card.faults), 'checklist_attention': attention,
             'rerouted_nets': list(getattr(schematic, 'rerouted_nets', ())),
@@ -207,8 +236,13 @@ def _human_validation(report):
         state = 'acceptable' if layout['acceptable'] else (
             'NOT acceptable (forced)' if layout['forced'] else 'NOT acceptable')
         lines.append(f'layout:                {state}, score {layout["overall_score"]}/100')
+        if layout.get('not_acceptable_because'):
+            lines.append('  because: ' + '; '.join(layout['not_acceptable_because']))
+        if layout['faults'] or layout['checklist_attention']:
+            lines.append('  details (measured against the layout rules; a drawing may be '
+                         'acceptable with some of these):')
         lines += [f'  - {f}' for f in layout['faults']]
-        lines += [f'  ! {q}: {v}' for q, v in layout['checklist_attention'].items()]
+        lines += [f'  ! rule {q}: {v}' for q, v in layout['checklist_attention'].items()]
     if report.get('error') and 'drawing_connectivity' in report and \
             report['drawing_connectivity']['status'] != 'failed':
         lines.append('error: ' + report['error'].splitlines()[0])

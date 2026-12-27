@@ -68,6 +68,8 @@ Exit status: 0 success, 1 circuit or drawing failed validation, 2 bad input.
    - `electrical_validation`, `symbol_support` and `drawing_connectivity`
      status; `layout.acceptable`, `layout.overall_score`, and any
      `layout.faults` or `layout.checklist_attention` items as warnings.
+     If `layout.rerouted_nets` is not empty, say that the engine had to lead
+     those nets round other wires.
    - Every assumption you made or that the reference circuit carries.
    - This limitation, in substance: the check proves the drawing matches the
      supplied circuit description; it does not establish that the circuit
@@ -78,7 +80,8 @@ Exit status: 0 success, 1 circuit or drawing failed validation, 2 bad input.
 - `symbol_support` failed: the kind cannot be drawn yet. Show `kinds`; offer a
   supported equivalent only with the user's agreement (it changes the circuit).
 - Layout `NOT acceptable` / `layout rejected`: the drawing breaks a hard
-  quality rule (overlap, unplaced label, ...). Report the faults. You may retry
+  quality rule (overlap, unplaced label, a wire that takes a detour, ...).
+  Report `layout.not_acceptable_because`; `layout.faults` has the detail. You may retry
   with `--force-layout` (soft gates only; connectivity is still enforced) and
   must say the layout was forced. Never alter connectivity to make a layout pass.
 - `drawing_connectivity` failed: no SVG is written. Report it as an engine

@@ -119,11 +119,12 @@ will have an acceptable layout; the renderer rejects invalid candidates.
   simulation. Multi-source, cyclic and disconnected graphs may have ambiguous
   ordering; deterministic tie-breaking is reported in plan diagnostics.
 * The current bridge grammar recognises two-device legs. Arbitrary multilevel
-  stacks (a three-level NPC leg), a clamp or snubber network beside a winding,
-  and overlapping motifs need additional grammar rules. Such circuits are
-  drawn with the second routing pass, electrically right, and reported as
-  not acceptable when their wires take detours; `tests/fixtures/circuits`
-  keeps two of them as known limits.
+  stacks (a three-level NPC leg), snubbers across a switch, and overlapping
+  motifs need additional grammar rules. Such circuits are drawn with the
+  second routing pass, electrically right, and reported as not acceptable
+  when their wires take detours; `tests/fixtures/circuits` keeps the NPC leg
+  as a known limit, and a Wheatstone bridge that is drawn right but not as
+  the textbook diamond.
 * Twelve candidates explore small adjacent/bridge spacing and shunt-position
   changes. They do not exhaust group permutations, routing corridors or every
   symmetric orientation. Some candidates may be identical for a simple graph.

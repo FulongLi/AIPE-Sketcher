@@ -84,6 +84,7 @@ pinned by a test in `tests/test_general_layout.py`.
 | a transformer fed through a series path | drawn after everything on that winding and aligned with the path |
 | a transformer winding with one terminal on the series path and one on a return | the path terminal is drawn on top. The symbol is turned over, or drawn with the dot of its secondary at the lower end, so the dots stay with `p1` and `s1` (a flyback) |
 | one switch closing a primary winding to the return | it hangs straight under the winding, in the transformer's column |
+| a clamp across a switched primary: a diode from the switched node into a network that returns to the supply end of the winding | the network stands beside the winding, between the supply row and the row of the winding's foot; the diode stands under the part nearest the winding and reaches the switched node between the winding and the switch |
 | an upright part whose upper terminal as drawn belongs on the lower net | turned upside down about its own vertical axis (a diode with its cathode on the return) |
 | three or more parts in parallel | every label on the right of its part, and the next part keeps clear of it |
 

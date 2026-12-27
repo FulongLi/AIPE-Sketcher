@@ -23,6 +23,15 @@ def lower(plan, netlist):
     seeds = {net: rows['mid'] + offset for net, offset in seeds.items()}
     under = _switch_under_winding(plan, netlist)
     hung = set(under.values())
+    clamps = {}
+    for transformer, switch in under.items():
+        supply = next(b.incoming for b in plan.blocks if b.members == (transformer,))
+        switched = next(netlist.net_of(transformer, p) for p in ('p1', 'p2')
+                        if netlist.net_of(transformer, p) != supply)
+        clamp = _primary_clamp(netlist, switched, supply, switch, transformer)
+        if clamp:
+            clamps[transformer] = clamp + (switched,)
+            hung.update((clamp[0], *clamp[1]))
     groups, locations, trunks = [], {}, {}
     net_rows = {n: 'dc_neg' for n in plan.return_nets}
     controls = {}
@@ -58,8 +67,8 @@ def lower(plan, netlist):
 
     for block in plan.blocks:
         motif = block.motif
-        if len(block.members) == 1 and block.members[0] in hung:
-            continue                    # drawn under its transformer winding
+        if all(member in hung for member in block.members):
+            continue                    # drawn with its transformer winding
         for net in seeds:
             if net in net_rows:
                 net_rows[net] = seeds[net]
@@ -183,6 +192,27 @@ def lower(plan, netlist):
                     item.dx = offset
                     slots[0].items.append(item)
                     locations[item.ref] = slots[0]
+                top = rows.get(level, level)
+                if r in clamps and rows['low'] - 2 >= top + 8:
+                    # A clamp across the winding stands beside it: its
+                    # network between the supply row and the row of the
+                    # winding's foot, its diode under the part nearest the
+                    # winding, from that row down to the switched node.
+                    diode, parts, switched = clamps[r]
+                    held = next(net for net, _ in netlist.ports_of(diode) if net != switched)
+                    supply = netlist.net_of(r, upper_p)
+                    beside = []
+                    for part in parts:
+                        flip = _upside_down(netlist, part, supply, plan.return_nets)
+                        beside.append(slot(part, top + 2, rot=180 if flip else 0, mirror=flip))
+                    flip = _upside_down(netlist, diode, held, plan.return_nets)
+                    beside[-1].items.append(Item(diode, top + 6, rot=180 if flip else 0,
+                                                 mirror=flip))
+                    locations[diode] = beside[-1]
+                    slots = beside + slots
+                    net_rows[held] = top + 4
+                    trunks[switched] = ('v', '%s.%s' % (
+                        r, 'p2' if upper_p == 'p1' else 'p1'))
         else:
             for r in block.members:
                 c = netlist.components[r]
@@ -469,7 +499,11 @@ def _winding_rows(plan, netlist):
 
 
 def _switch_under_winding(plan, netlist):
-    """{transformer: switch} where one switch closes the primary to a return."""
+    """{transformer: switch} where one switch closes the primary to a return.
+
+    The switched node may also carry a clamp: a diode into a network that
+    returns to the other end of the winding (see ``_primary_clamp``).
+    """
     from .electrical import CONTROL_PORTS
     shunts = {b.members[0] for b in plan.blocks
               if b.motif == 'shunt_branch' and len(b.members) == 1}
@@ -485,15 +519,47 @@ def _switch_under_winding(plan, netlist):
         net = nets['p2' if live[0] == 'p1' else 'p1']
         others = [(r, p) for r, p in netlist.nets[net] if r != ref
                   and p not in CONTROL_PORTS.get(netlist.components[r].kind, ())]
-        if len(others) != 1:
+        switches = [(r, p) for r, p in others
+                    if netlist.components[r].kind in ('nmos', 'nmos_don', 'igbt')]
+        if len(switches) != 1:
             continue
-        switch, port = others[0]
+        switch, port = switches[0]
+        rest = [r for r, _ in others if r != switch]
+        clamp = _primary_clamp(netlist, net, block.incoming, switch, ref)
+        if rest and (clamp is None or set(rest) != {clamp[0]}):
+            continue
         kind = netlist.components[switch].kind
-        if switch in shunts and kind in ('nmos', 'nmos_don', 'igbt') \
-                and port == POLARITY[kind][0] \
+        if switch in shunts and port == POLARITY[kind][0] \
                 and netlist.net_of(switch, POLARITY[kind][1]) in plan.return_nets:
             out[ref] = switch
     return out
+
+
+def _primary_clamp(netlist, switched, supply, switch, transformer):
+    """(diode, [parts]) of a clamp across a switched primary winding, or None.
+
+    The diode leaves the switched node; the parts (a capacitor and a
+    resistor, as a rule) join its other end to the supply end of the
+    winding.  Nothing else may hang on the node between them.
+    """
+    diodes = [r for r, _ in netlist.nets[switched]
+              if netlist.components[r].kind == 'diode']
+    if len(diodes) != 1:
+        return None
+    diode = diodes[0]
+    held = next(net for net, _ in netlist.ports_of(diode)
+                if net != switched) if len({n for n, _ in netlist.ports_of(diode)}) == 2 else None
+    if held is None or held == supply:
+        return None
+    parts = [r for r, _ in netlist.nets[held] if r != diode]
+    if not parts or len(set(parts)) != len(parts):
+        return None
+    for r in parts:
+        component = netlist.components[r]
+        if len(component.ports) != 2 or component.kind in POLARITY \
+                or {net for net, _ in netlist.ports_of(r)} != {held, supply}:
+            return None
+    return diode, sorted(parts)
 
 
 def _upside_down(netlist, ref, incoming, returns):

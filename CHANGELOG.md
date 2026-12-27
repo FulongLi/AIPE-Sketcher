@@ -16,7 +16,8 @@ which a test keeps in step.
   full-bridge LLC and an LLC with bridge rectifier, an H-bridge with LC
   filter, three-phase inverters with output inductors or an RL load, a
   three-phase source with star load, two sources feeding one node, RC
-  ladders and blocks of many parallel branches. The rules are listed in
+  ladders and blocks of many parallel branches, and a flyback with an RCD
+  clamp beside its primary. The rules are listed in
   [docs/layout-rules.md](docs/layout-rules.md); 30 such circuits are kept as
   regression inputs in `tests/fixtures/circuits`.
 - A transformer's winding dots are drawn where the circuit puts them: the
@@ -30,8 +31,12 @@ which a test keeps in step.
 
 - A drawing in which a rerouted net takes a detour, or runs less than one
   grid step beside another net, is reported as not acceptable, with a fault
-  naming the net, instead of being written as a good drawing. Two known
-  cases: a flyback with an RCD clamp and a three-level NPC leg.
+  naming the net, instead of being written as a good drawing. One known
+  case: a three-level NPC leg.
+- When a layout is not acceptable the report says why in plain words under
+  `layout.not_acceptable_because`, and the human summary prints it first;
+  the detailed measurements follow under a heading that says an acceptable
+  drawing may have some of them.
 - Labels: a source keeps its own designator when the circuit has several
   sources or when the user named it (three sources no longer all read
   V<sub>in</sub>); the only source with a plain ref (`V1`, `Vin`) is still

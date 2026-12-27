@@ -25,7 +25,7 @@ FIXTURES = os.path.join(ROOT, 'tests', 'fixtures', 'circuits')
 STRUCTURED = (
     'boost_pfc', 'bridge_rectifier', 'buck_boost', 'chinese_designators',
     'chinese_terminals', 'cuk', 'flyback', 'flyback_dot_at_drain',
-    'flyback_same_dots', 'forward', 'four_switch_buck_boost', 'full_bridge_llc',
+    'flyback_rcd_clamp', 'flyback_same_dots', 'forward', 'four_switch_buck_boost', 'full_bridge_llc',
     'h_bridge_lc_filter', 'interleaved_boost', 'inverter_output_inductors',
     'inverter_rl_load', 'llc_bridge_rectifier', 'long_labels', 'parallel_rlc',
     'rc_ladder', 'sepic', 'six_parallel_branches', 'synchronous_buck_input_filter',
@@ -35,7 +35,7 @@ STRUCTURED = (
 # Drawn, and electrically right, only with the second routing pass.
 REROUTED = ('wheatstone_bridge',)
 # Not yet laid out well: the report must say so.
-NOT_ACCEPTABLE = ('flyback_rcd_clamp', 'npc_leg')
+NOT_ACCEPTABLE = ('npc_leg',)
 
 
 def circuit(name):
@@ -277,17 +277,71 @@ class NotAcceptableIsSaid(unittest.TestCase):
                 self.assertFalse(card.acceptable)
                 self.assertTrue(card.faults)
 
-    def test_detour_is_named_and_refused_unless_forced(self):
-        schematic, card = drawn('flyback_rcd_clamp')
-        self.assertGreater(card.raw['tangled'], 0)
-        self.assertTrue([f for f in card.faults if 'the engine found no' in f], card.faults)
+    def test_not_acceptable_is_refused_unless_forced(self):
+        schematic, card = drawn('npc_leg')
+        self.assertTrue(card.faults)
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, 'x.svg')
             with self.assertRaises(RuntimeError):
-                Schematic.from_netlist(circuit('flyback_rcd_clamp')).render(path)
+                Schematic.from_netlist(circuit('npc_leg')).render(path)
             self.assertFalse(os.path.exists(path))
-            Schematic.from_netlist(circuit('flyback_rcd_clamp')).render(path, force=True)
+            Schematic.from_netlist(circuit('npc_leg')).render(path, force=True)
             self.assertTrue(os.path.exists(path))
+
+    def test_a_detour_is_named(self):
+        """A rerouted net with two bends in one wire is a detour, by name."""
+        schematic, card = drawn('wheatstone_bridge')
+        self.assertTrue(schematic.rerouted_nets)
+        net = schematic.rerouted_nets[0]
+        a, b = (schematic.placed[r].port(p) for r, p in schematic.netlist.nets[net][:2])
+        # the same connection drawn the long way round: two bends in one wire
+        far = max(p.bbox[3] for p in schematic.placed.values()) + 8 * netroute.G
+        schematic.paths[net] = [[a, (a[0], far), (b[0], far), b]]
+        strained = schematic._tangled_nets()
+        self.assertEqual(len(strained), 1)
+        self.assertIn(f'net {net} is drawn with a detour (2 bends', strained[0])
+        self.assertIn('the engine found no direct place for it', strained[0])
+        self.assertFalse(schematic.evaluate().acceptable)
+
+    def test_a_wire_hard_against_another_net_is_named(self):
+        from aipe_sketch.pipeline import _runs_beside
+        g = netroute.G
+        self.assertTrue(_runs_beside(((0, 0), (4 * g, 0)), ((0, 0.5 * g), (4 * g, 0.5 * g))))
+        self.assertFalse(_runs_beside(((0, 0), (4 * g, 0)), ((0, g), (4 * g, g))))
+        self.assertFalse(_runs_beside(((0, 0), (g, 0)), ((0, 0.5 * g), (g, 0.5 * g))))
+        self.assertFalse(_runs_beside(((0, 0), (4 * g, 0)), ((g, -g), (g, g))))
+
+
+class ClampBesideAWinding(unittest.TestCase):
+    def test_clamp_stands_beside_the_primary(self):
+        schematic, card = drawn('flyback_rcd_clamp')
+        placed = schematic.placed
+        t1, q1 = placed['T1'], placed['Q1']
+        for part in ('Cc', 'Rc'):
+            self.assertLess(placed[part].x, t1.x)
+            self.assertGreater(placed[part].x, placed['C1'].x)
+            # between the supply row and the row of the winding's foot
+            self.assertAlmostEqual(placed[part].port('a')[1], t1.port('p1')[1], places=3)
+            self.assertAlmostEqual(placed[part].port('b')[1], t1.port('p2')[1], places=3)
+        dc = placed['Dc']
+        self.assertAlmostEqual(dc.x, placed['Rc'].x, places=3)
+        self.assertEqual(dc.port('k'), placed['Rc'].port('b'))      # joined directly
+        self.assertGreater(dc.port('a')[1], dc.port('k')[1])
+        # the diode reaches the switched node between the winding and the switch
+        self.assertLessEqual(dc.port('a')[1], q1.port('d')[1] + 1e-3)
+        self.assertGreater(dc.port('a')[1], t1.port('p2')[1])
+        self.assertAlmostEqual(q1.port('d')[0], t1.port('p2')[0], places=3)
+
+    def test_other_parts_on_the_switched_node_are_not_taken_for_a_clamp(self):
+        data = circuit('flyback_rcd_clamp').to_dict()
+        data['components'].append({'ref': 'Cx', 'kind': 'cap', 'ports': ['a', 'b'],
+                                   'role': None, 'interface': None, 'attrs': {}})
+        data['nets']['CL'].append('Cx.a')
+        data['nets']['RTN'].append('Cx.b')          # the clamp node is no longer a clamp's own
+        schematic = Schematic.from_netlist(Netlist.from_dict(data))
+        if not schematic.paths:
+            schematic.route()
+        self.assertEqual(validate.check(schematic.netlist, schematic.placed, schematic.paths), [])
 
 
 class Rerouting(unittest.TestCase):

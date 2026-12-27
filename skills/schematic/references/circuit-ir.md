@@ -95,8 +95,7 @@ user or from a reference circuit they chose. Ask when it is missing.
   graphs may fail layout gates; the engine then refuses or flags the drawing
   rather than altering the circuit.
 - Bridge recognition covers two-device legs; multilevel stacks (an NPC leg)
-  and clamp or snubber networks beside a winding are not yet laid out
-  specially. Such a circuit is drawn electrically right but may be reported
+  and snubbers across a switch are not yet laid out specially. Such a circuit is drawn electrically right but may be reported
   `layout.acceptable: false` with a fault naming the net that takes a detour.
 - `layout.rerouted_nets` lists nets the engine had to lead round other
   wires. An empty list means the placement rules drew the circuit on their
