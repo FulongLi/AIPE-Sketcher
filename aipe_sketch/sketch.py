@@ -100,6 +100,11 @@ class Sketch:
                           {'cx': str(p[0]), 'cy': str(p[1]),
                            'r': str(r), 'style': DOT})
 
+    def polygon(self, points):
+        """A small filled shape, such as an arrowhead."""
+        d = 'M ' + ' L '.join(f'{round(x, 4)},{round(y, 4)}' for x, y in points) + ' Z'
+        ET.SubElement(self.layer, NS + 'path', {'d': d, 'style': DOT})
+
     def label(self, x, y, text, sub=None, size=2.82222,
               anchor='middle', italic=True):
         """Designator text.  ``sub`` renders as a subscript, e.g. C/'out'."""

@@ -41,6 +41,7 @@ def select(schematic, count=12, text=None):
                               text_scale=schematic.text_scale)
             trial.gate_marks = schematic.gate_marks
             trial.figure_style = schematic.figure_style
+            trial.annotations = schematic.annotations
             trial.route()
             trial.build_labels()
             trial.resolve_markers()

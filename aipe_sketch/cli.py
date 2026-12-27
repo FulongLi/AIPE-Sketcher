@@ -221,6 +221,8 @@ def _layout(schematic, card, log, forced):
             'overall_score': card.overall, 'scores': dict(card.sub),
             'faults': list(card.faults), 'checklist_attention': attention,
             'rerouted_nets': list(getattr(schematic, 'rerouted_nets', ())),
+            'annotations': {'given': len(schematic.annotations),
+                            'unplaced': list(schematic.unplaced_notes)},
             'selected_candidate': schematic.selected_candidate,
             'candidates_evaluated': len(schematic.candidate_report) or 1,
             'notes': list(log)}

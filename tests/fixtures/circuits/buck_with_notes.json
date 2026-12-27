@@ -1,0 +1,101 @@
+{
+ "version": 1,
+ "name": "Buck with notes",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource",
+   "attrs": {
+    "voltage_v": 48
+   }
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind",
+   "attrs": {
+    "inductance_h": 4.7e-05
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "C1.a",
+   "Q1.d"
+  ],
+  "SW": [
+   "Q1.s",
+   "D1.k",
+   "L1.a"
+  ],
+  "OUT": [
+   "L1.b",
+   "C2.a",
+   "R1.a"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "D1.a",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "g": [
+   "Q1.g",
+   "G1.t"
+  ]
+ },
+ "annotations": [
+  {
+   "type": "current",
+   "through": "L1",
+   "label": "i_L"
+  },
+  {
+   "type": "voltage",
+   "across": "R1",
+   "label": "v_o"
+  },
+  {
+   "type": "net",
+   "net": "SW",
+   "label": "v_sw"
+  },
+  {
+   "type": "voltage",
+   "across": "D1",
+   "positive": "k",
+   "label": "v_D"
+  }
+ ]
+}

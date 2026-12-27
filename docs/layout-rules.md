@@ -113,11 +113,12 @@ The rules were written against one set of circuits and then tried, twice, on
 sets that had not been looked at before (18 and 16 everyday converters and
 networks). Each time about half were acceptable at the first attempt; the
 others were refused as above, and none was drawn wrongly. The rules those
-failures called for were then added. `tests/fixtures/circuits` holds all 64
-circuits: 58 are drawn by the rules alone, 6 are kept as known limits (a
+failures called for were then added. `tests/fixtures/circuits` holds all 74
+circuits: 66 are drawn by the rules alone, 8 are kept as known limits (a
 three-level NPC leg, a flying-capacitor leg, an inverter with a delta load,
 an inverter with an LC filter to a star point, two bucks on one supply, a
-three-terminal filter without a reference). Expect a circuit of a kind not
+three-terminal filter without a reference, an LED driver with an NPN
+transistor, a mains rectifier with a varistor). Expect a circuit of a kind not
 tried yet to have a fair chance of being refused, with the reason.
 
 ## Main power path
@@ -339,6 +340,20 @@ other labels like any label, and widens the room the placer reserves. Lanes
 are five grid steps apart instead of four when any part has a value. The
 value comes from `attrs` (see the Circuit IR reference) and is never
 computed.
+
+### Notes: voltages, currents and node names
+
+A voltage note is a `+` at the positive terminal, a `−` at the other and the
+name between them, in a column beside an upright part (below or above a flat
+one), on the side its designator does not prefer. A current note is an
+arrowhead on the wire that ends on the part's terminal, pointing into the
+part at the terminal the current enters, with the name beside the wire. A
+node name stands beside the longest wire of its net. Notes are placed before
+designators and reserved, so a designator moves to another side, or as a
+last resort further out on the same side, rather than a note finding no
+room; a note is refused a place that would leave its part's designator
+none. A note with no free place is reported like a label without room and
+the layout is not acceptable. Notes add no wire.
 
 ## Structure discovery
 

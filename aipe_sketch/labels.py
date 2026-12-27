@@ -249,16 +249,22 @@ class LabelPlacer:
         preferred = preferred_side(part)
         port_anchor = next(iter(part.ports.values()), None)
         best = None
-        for side in self.candidates(part):
-            x, y, anchor = anchor_for(part.bbox, side, part.label_offset, self.scale)
-            value = getattr(part, 'value', None)
-            y, value_y, box = block_layout(x, y, side, part.label, part.sub, value, anchor,
-                                           self.scale)
-            if self.blockers(part, box):
-                continue
-            cost = self.cost(part, side, box, preferred, port_anchor)
-            if best is None or cost < best[0]:
-                best = (cost, side, x, y, anchor, box, value_y)
+        # The usual distance first, on every side.  Only when no side is free
+        # at that distance is the label tried further out, beyond whatever
+        # stands beside the part (a voltage note, as a rule).
+        for reach in (0.0, 3.0 * config.G, 4.5 * config.G):
+            for side in self.candidates(part):
+                x, y, anchor = anchor_for(part.bbox, side, part.label_offset + reach, self.scale)
+                value = getattr(part, 'value', None)
+                y, value_y, box = block_layout(x, y, side, part.label, part.sub, value, anchor,
+                                               self.scale)
+                if self.blockers(part, box):
+                    continue
+                cost = self.cost(part, side, box, preferred, port_anchor)
+                if best is None or cost < best[0]:
+                    best = (cost, side, x, y, anchor, box, value_y)
+            if best is not None:
+                break
         if best is None:
             return None
         _, side, x, y, anchor, box, value_y = best

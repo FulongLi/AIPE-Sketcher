@@ -108,6 +108,9 @@ class Schematic:
         self.homeless_labels = []
         self.rerouted_nets = ()
         self.narrow = None          # set by for_width
+        from . import annotate
+        self.annotations = annotate.of(netlist)     # drawing notes, not circuit
+        self.arrowheads, self.unplaced_notes = [], []
         self.figure_style = 'default'   # or 'light'; see config.FIGURE_STYLES
         self.gate_marks = True      # open ring on a gate lead that goes nowhere
 
@@ -308,6 +311,18 @@ class Schematic:
         for note in self._notes:
             placer.reserve(note['key'], note['box'])
 
+        # Voltage, current and node notes are placed first and reserved, so
+        # that a designator moves to another side rather than a note finding
+        # no room; a voltage note prefers the side the designator does not.
+        from . import annotate
+        self.arrowheads, self.unplaced_notes = [], []
+        note_texts, note_boxes = [], []
+        if self.annotations:
+            note_texts, self.arrowheads, note_boxes, head_boxes, self.unplaced_notes = \
+                annotate.place(self, placer, self.annotations)
+            for i, box in enumerate(note_boxes + head_boxes):
+                placer.reserve(f'note {i}', box)
+
         for part in self.placed.values():
             part.label_keepout = None
         placements, homeless = placer.place_all()
@@ -331,6 +346,8 @@ class Schematic:
         for note in self._notes:
             self.texts.append(note['text_op'])
             self.labels.append((note['key'], note['box']))
+        self.texts.extend(note_texts)
+        self.labels.extend((f'note {i}', box) for i, box in enumerate(note_boxes))
         return self.labels
 
     def note(self, ref, row, text, sub=None, dx=0, dy=0, anchor='middle',
@@ -499,7 +516,10 @@ class Schematic:
             card.sub['routing'] = max(0, card.sub['routing'] - 25 * len(tangled))
             card.cost += 20000 * len(tangled)
             card.faults.extend(tangled)
-        card.raw['unplaced_labels'] = len(self.homeless_labels)
+        card.raw['unplaced_labels'] = len(self.homeless_labels) + len(self.unplaced_notes)
+        card.faults.extend(f'{note}: no free place' for note in self.unplaced_notes)
+        if self.unplaced_notes:
+            card.cost += 10000 * len(self.unplaced_notes)
         if self.homeless_labels:
             card.sub['labelling'] = max(0, card.sub['labelling'] - 20 * len(self.homeless_labels))
             card.cost += 10000 * len(self.homeless_labels)
@@ -597,6 +617,9 @@ class Schematic:
                        for p in own) and self._branches_at(net_paths, dot) <= 2:
                     continue
                 sketch.dot(dot)
+        from . import annotate
+        for head in self.arrowheads:
+            sketch.polygon(annotate.head_points(head))
         for t in self.texts:
             sketch.label(t['x'], t['y'], t['text'], sub=t['sub'],
                          size=t['size'], anchor=t['anchor'], italic=t['italic'])

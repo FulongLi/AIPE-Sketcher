@@ -34,6 +34,33 @@ or routing hints; the engine decides all geometry.
 | `components[].role` | no | Optional semantic role; normally omit |
 | `components[].attrs` | no | Electrical attributes (values, part numbers), stored and hashed. A value is drawn as a second line under the designator: `attrs.value` (a string such as `"SiC 10 A"` or `"5:1"`) as written, otherwise `resistance_ohm`, `capacitance_f`, `inductance_h`, `voltage_v` or `current_a` (a number in SI base units) with an SI prefix (`1e-7` F is drawn `100 nF`). Give only values the user stated; none is computed or assumed. For a power terminal, `attrs.name` sets its label |
 | `nets` | yes | `net name -> ["REF.port", ...]` |
+| `annotations` | no | Notes on the drawing; see below |
+
+## Annotations (optional)
+
+A top-level `annotations` list says what the figure should show besides the
+parts. It says what, never where; the engine finds the place, and a note
+with no free place makes the layout not acceptable.
+
+```json
+"annotations": [
+  {"type": "voltage", "across": "C2", "label": "v_o"},
+  {"type": "voltage", "across": "D1", "positive": "k", "label": "v_D"},
+  {"type": "current", "through": "L1", "label": "i_L"},
+  {"type": "net", "net": "SW", "label": "v_sw"}
+]
+```
+
+| Type | Fields | Drawn as |
+| --- | --- | --- |
+| `voltage` | `across` (a two-terminal part), `label`, optional `positive` (port; default the first) | `+` at the positive terminal, `−` at the other, the name between them, beside the part |
+| `current` | `through` (a two-terminal part), `label`, optional `into` (port the current enters; default the first) | an arrowhead on the wire at that terminal, the name beside it |
+| `net` | `net`, `label` | the name beside a wire of that net |
+
+Labels follow the designator rule (`v_o` is drawn v<sub>o</sub>). Notes are
+not electrical content: they do not enter the circuit's hash, add no wire and
+cannot affect the connectivity check. Add only the notes the user asked for;
+a reference direction is the user's choice, never yours.
 
 ## Rules the validator enforces
 

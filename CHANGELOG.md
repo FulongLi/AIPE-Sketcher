@@ -8,6 +8,10 @@ which a test keeps in step.
 
 ### Added
 
+- Annotations: an optional `annotations` list in the Circuit IR document
+  names voltages across parts (`+`, `−` and a name), currents through parts
+  (an arrowhead on the wire and a name) and nodes. The engine places them;
+  they are not part of the circuit's hash and add no wire.
 - `--style light`: the same drawing on the AIPE website's paper and ink
   (page `#fdfcf9`, ink `#241c10`). The default look is unchanged.
 - Narrow edition: `--narrow` (390 px) or `--width-px PX` enlarges the label
@@ -45,9 +49,9 @@ which a test keeps in step.
   networks, many parallel branches). The rules are listed in
   [docs/layout-rules.md](docs/layout-rules.md), which also says how far they
   have been tried: on two sets of circuits not looked at before, about half
-  were acceptable at the first attempt and none was drawn wrongly. 64
-  circuits are kept as regression inputs in `tests/fixtures/circuits`: 58
-  drawn by the rules, 6 as known limits.
+  were acceptable at the first attempt and none was drawn wrongly. 74
+  circuits are kept as regression inputs in `tests/fixtures/circuits`: 66
+  drawn by the rules, 8 as known limits.
 - A transformer's winding dots are drawn where the circuit puts them: the
   symbol is turned over, or drawn with the dot of its secondary at the lower
   end, so a flyback shows its dots at opposite ends. Circuit IR is unchanged:
