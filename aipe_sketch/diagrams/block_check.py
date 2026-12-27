@@ -75,6 +75,8 @@ def read_back(model, svg_text):
             pts = canvas.points_of(el)
             shapes[e['name']] = ('block', min(p[0] for p in pts), min(p[1] for p in pts),
                                  max(p[0] for p in pts), max(p[1] for p in pts))
+            if e['kind'] == 'gain' and len(pts) != 3 or e['kind'] != 'gain' and len(pts) != 4:
+                faults.append(f'block {e["name"]!r} is not drawn as a {e["kind"]}')
             text = ids.get(f'block-text-{i}')
             if e['label'] and (text is None or canvas.text_of(text) != canvas.plain(e['label'])):
                 faults.append(f'block {e["name"]!r} does not carry its label')

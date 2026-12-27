@@ -27,6 +27,31 @@ HEAD, HEAD_HALF = 2.0, 0.7
 DOT_R = 0.45
 SIGN_SIZE = 2.6
 NARROW_MIN = 80.0            # mm: a narrow edition is at least this wide
+TEXT_FLOOR_PX = 11.0         # main text, at 390 px in the narrow edition and at 1000 px
+SCORE_FLOOR = 55             # below this a faithful drawing is still not acceptable
+
+
+def score(measured):
+    """Layout score out of 100 from the measured items, and why it is low."""
+    wire, bends = measured['wire_to_forward_path'], measured['bends_per_arrow']
+    crossings, empty = measured['crossings'], measured['empty_share']
+    parts = {'wire_length': round(15 * max(0.0, wire - 2.0), 1),
+             'bends': round(20 * max(0.0, bends - 0.5), 1),
+             'crossings': 4 * crossings,
+             'empty_sheet': round(40 * max(0.0, empty - 0.6), 1)}
+    total = max(0, round(100 - sum(parts.values())))
+    reasons = []
+    if total < SCORE_FLOOR or wire > 4.5 or empty > 0.75:
+        if wire > 2.0:
+            reasons.append(f'its arrows are {wire} times as long as its forward paths')
+        if crossings:
+            reasons.append(f'{crossings} arrow(s) cross')
+        if bends > 0.5:
+            reasons.append(f'its arrows turn {bends} times each on average')
+        if empty > 0.6:
+            reasons.append(f'{round(empty * 100)} % of the sheet is empty')
+        reasons = [f'layout score {total} is under {SCORE_FLOOR}: ' + '; '.join(reasons)]
+    return total, parts, reasons
 MINUS = '\u2212'
 SIDES = {'left': (-1, 0), 'right': (1, 0), 'top': (0, -1), 'bottom': (0, 1)}
 LIMITATIONS = [
@@ -35,6 +60,9 @@ LIMITATIONS = [
     'establish that the control structure is right or stable.',
 ]
 FIELDS = {'version', 'diagram', 'name', 'blocks', 'signals'}
+# a gain is drawn as a triangle, a limiter as a box with its characteristic;
+# everything else is a block with a label
+KINDS = ('block', 'sum', 'gain', 'limiter')
 
 
 # ------------------------------------------------------------------ checking
@@ -61,13 +89,13 @@ def check(document):
         if name in index:
             problems.append(f'{where}: the name is used twice')
             continue
-        if kind not in ('block', 'sum'):
-            problems.append(f'{where}: kind must be "block" or "sum"')
+        if kind not in KINDS:
+            problems.append(f'{where}: kind must be one of {", ".join(KINDS)}')
             continue
         if set(row) - {'name', 'kind', 'label', 'sub'}:
             problems.append(f'{where}: unknown field(s) '
                             f'{sorted(set(row) - {"name", "kind", "label", "sub"})}')
-        label, sub = row.get('label', name if kind == 'block' else None), row.get('sub')
+        label, sub = row.get('label', name if kind in ('block', 'gain') else None), row.get('sub')
         if kind == 'sum' and (row.get('label') or sub):
             problems.append(f'{where}: a summing point has no text; its signs are given '
                             'with the signals that enter it')
@@ -103,6 +131,12 @@ def check(document):
             problems.append(f'{where}: unknown field(s) '
                             f'{sorted(set(row) - {"name", "label", "from", "to"})}')
         source = row.get('from')
+        ported = isinstance(source, dict) or any(isinstance(k, dict) and 'port' in k
+                                                 for k in row['to'])
+        if ported:
+            problems.append(f'{where}: names a port; ports of a block are not drawn in this '
+                            'version: an element has one output and its inputs have no names')
+            continue
         if source is not None and source not in index:
             problems.append(f'{where}: comes from {source!r}, which is not a block')
             continue
@@ -158,7 +192,9 @@ def check(document):
         if e['kind'] == 'sum' and not 2 <= count <= 3:
             problems.append(f'{where}: a summing point takes two or three signals, '
                             f'this one {count}')
-        elif e['kind'] == 'block' and not 1 <= count <= 3:
+        elif e['kind'] == 'gain' and count != 1:
+            problems.append(f'{where}: a gain takes one signal, this one {count}')
+        elif e['kind'] in ('block', 'limiter') and not 1 <= count <= 3:
             problems.append(f'{where}: a block takes one to three signals, this one {count}')
     if problems:
         return None, problems
@@ -182,7 +218,8 @@ class Node:
         self.name, self.kind, self.hw, self.hh = name, kind, hw, hh
         self.x = self.y = 0
         self.row = self.col = None
-        self.reversed = False
+        self.reversed = self.turned = False
+        self.shape = kind
         self.taken = {}                 # side -> signal index entering there
 
     def port(self, side):
@@ -228,16 +265,20 @@ class Layout:
                 widths = [label_size(t, self.size if i == 0 else self.small)[0]
                           for i, t in enumerate((e['label'], e['sub'])) if t]
                 hw = max(3, math.ceil((max(widths, default=0.0) / 2 + 1.6) / G))
+                if e['kind'] == 'gain':                  # the text sits in the wide half
+                    hw = max(3, math.ceil((max(widths, default=0.0) + 2.0) / G))
                 hh = 3 if e['sub'] else 2
                 if self.size > LABEL_SIZE * 1.3:
                     hh += 1
                 node = Node(e['name'], 'block', hw, hh)
-            node.label, node.sub = e['label'], e['sub']
+            node.label, node.sub, node.shape = e['label'], e['sub'], e['kind']
+            if e['kind'] == 'limiter' and not e['label']:
+                node.hw = max(node.hw, 3)
             self.nodes[e['name']] = node
         tall = max((n.hh for n in self.nodes.values() if n.kind == 'block'), default=2)
         wide = max((n.hw for n in self.nodes.values() if n.kind == 'block'), default=3)
         for node in self.nodes.values():                 # one height for all blocks
-            if node.kind == 'block':
+            if node.kind != 'sum':
                 node.hh = tall
                 if self.downwards:                       # and one width, placed along the flow
                     node.hw, node.hh = tall, wide
@@ -247,6 +288,7 @@ class Layout:
         swap = lambda p: (p[1], p[0])
         for node in self.nodes.values():
             node.x, node.y, node.hw, node.hh = node.y, node.x, node.hh, node.hw
+            node.turned = True
         self.paths = {i: [[swap(p) for p in route] for route in routes]
                       for i, routes in self.paths.items()}
         self.tails = {i: swap(p) for i, p in self.tails.items()}
@@ -297,8 +339,9 @@ class Layout:
             name = e['name']
             if name in chained:
                 continue
-            lone = e['kind'] == 'block' and len(inputs.get(name, ())) == 1 and self.chains
-            if lone:
+            # an element that no path from an input reaches stands on a lane
+            # beside the elements it connects, not on a line of its own
+            if self.chains:
                 self.vias.append(name)                  # a block on a return or a link
                 chained.add(name)
             else:
@@ -380,7 +423,7 @@ class Layout:
         y, self.row_y = 0, {}
         for r in range(nrow):
             tall = max(nodes[n].hh for n in self.chains[r])
-            y += tall + 5                                # room for what enters from above
+            y += tall + 5 + (returns[r] if r == 0 and nrow > 1 else 0)   # room above
             self.row_y[r] = y
             depth = tall + 2
             for run in lanes[r]:
@@ -437,6 +480,8 @@ class Layout:
                 prefer = ['bottom', 'top', 'left']
             elif src.y < node.y:
                 prefer = ['top', 'bottom', 'left']
+            elif src.x >= node.x and self._outer_is_above(node):
+                prefer = ['top', 'bottom', 'left']      # the upper path returns above itself
             elif src.x >= node.x:
                 prefer = ['bottom', 'top', 'left']      # a return comes from below
             else:
@@ -446,6 +491,11 @@ class Layout:
                 return side
         raise Refused(f'block {node.name!r} has no free side left for the signal from '
                       f'{source!r}; an element takes signals on three sides')
+
+    def _outer_is_above(self, node):
+        """With several forward paths the first returns above itself, so that
+        the room between the paths is left to what couples them."""
+        return len(self.chains) > 1 and self.row_of.get(node.name) == 0
 
     def _is_chain_edge(self, source, target):
         for chain in self.chains:
@@ -525,11 +575,15 @@ class Layout:
                 goal = (tip[0] + 2 * dx, tip[1] + 2 * dy)
                 final = [goal, tip]
             source_row_y = nodes[s['source']].y if s['source'] else None
-            is_return = (s['source'] is not None and sink['to'] is not None
-                         and rank >= 2 and sink.get('side') == 'bottom')
+            is_return = (s['source'] is not None and sink['to'] is not None and rank >= 2
+                         and s['source'] in self.row_of and sink['to'] in self.row_of
+                         and self.row_of[s['source']] == self.row_of[sink['to']])
+            above = is_return and sink.get('side') == 'top'
 
-            def penalty(point, y=source_row_y, on=is_return):
-                return 2 if on and point[1] < y else 0
+            def penalty(point, y=source_row_y, on=is_return, above=above):
+                if not on:
+                    return 0
+                return 2 if (point[1] > y if above else point[1] < y) else 0
 
             route = grid.route(i, set(grid.trees[i]), goal, penalty)
             if route is None:
@@ -652,6 +706,26 @@ class Layout:
     def mm(self, point):
         return (point[0] * G + self.dx, point[1] * G + self.dy)
 
+    def measure(self, crossings=0):
+        """What the layout score is made of, measured on the placed drawing."""
+        wire = sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for _, a, b in self._segments()) * G
+        forward = 0.0
+        for chain in self.chains:
+            first, last = self.nodes[chain[0]], self.nodes[chain[-1]]
+            along = abs(last.x - first.x) + abs(last.y - first.y) + first.hw + last.hw
+            forward += (along + 10) * G                  # with the arrows in and out
+        bends = sum(max(len(route) - 2, 0) for routes in self.paths.values()
+                    for route in routes)
+        arrows = len(self.heads)
+        used = sum((2 * n.hw + 2) * (2 * n.hh + 2) * G * G for n in self.nodes.values())
+        used += wire * 2 * G
+        used += sum((b[2] - b[0]) * (b[3] - b[1]) for b in self.names.values())
+        natural = self.width - 2 * max(self.dx - 3.0, 0) if self.min_width else self.width
+        empty = max(0.0, 1.0 - used / (natural * self.height))
+        return {'wire_to_forward_path': round(wire / forward, 2),
+                'bends_per_arrow': round(bends / max(arrows, 1), 2),
+                'crossings': crossings, 'empty_share': round(empty, 2)}
+
 
 def _overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
@@ -675,8 +749,31 @@ def draw(layout, style='default'):
             continue
         x0, y0 = layout.mm((node.x - node.hw, node.y - node.hh))
         x1, y1 = layout.mm((node.x + node.hw, node.y + node.hh))
+        if node.shape == 'gain':                          # a triangle pointing the way it runs
+            way = -1 if node.reversed else 1
+            if node.turned:
+                base, tip = (y0, y1) if way > 0 else (y1, y0)
+                corners = [(x0, base), (x1, base), (cx, tip)]
+            else:
+                base, tip = (x0, x1) if way > 0 else (x1, x0)
+                corners = [(base, y0), (base, y1), (tip, cy)]
+            canvas.path(corners, LINE, gid=f'block-{i}', closed=True, fill=PAGE)
+            lx = cx if node.turned else cx - way * (x1 - x0) * 0.16
+            ly = cy - way * (y1 - y0) * 0.16 if node.turned else cy
+            canvas.text(lx, ly + 0.33 * layout.small, node.label, layout.small, italic=False,
+                        gid=f'block-text-{i}')
+            continue
         canvas.path([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], LINE, gid=f'block-{i}',
                     closed=True, fill=PAGE)
+        if node.shape == 'limiter':                       # its characteristic, always upright
+            w, h = (x1 - x0) * 0.32, (y1 - y0) * 0.26
+            lift = h * 0.5 if node.label else 0.0
+            canvas.path([(cx - w, cy + h - lift), (cx - w * 0.4, cy + h - lift),
+                         (cx + w * 0.4, cy - h - lift), (cx + w, cy - h - lift)], LINE)
+            if node.label:
+                canvas.text(cx, y1 - 0.5 * layout.small, node.label, layout.small,
+                            italic=False, gid=f'block-text-{i}')
+            continue
         if node.sub:
             canvas.text(cx, cy - 0.5 * layout.size, node.label, layout.size, italic=False,
                         gid=f'block-text-{i}')
@@ -754,25 +851,29 @@ def render(model, out_dir, stem, width_px=None, style='default', force_layout=Fa
                 # a path too long for the column runs top to bottom instead
                 text_scale = 1.0
                 layout = Layout(model, text_scale, downwards, NARROW_MIN)
-                for _ in range(4):
-                    need = 9.0 / (SMALL_SIZE * width_px / layout.width)
-                    if need <= text_scale * 1.02:
+                for _ in range(10):                      # larger text widens the drawing
+                    px = width_px / layout.width
+                    if LABEL_SIZE * text_scale * px >= TEXT_FLOOR_PX or text_scale > 1.6:
                         break
-                    text_scale = need
+                    text_scale *= TEXT_FLOOR_PX / (LABEL_SIZE * text_scale * px) * 1.04
                     layout = Layout(model, text_scale, downwards, NARROW_MIN)
                 px = width_px / layout.width
                 narrow = {
                     'width_px': width_px, 'text_scale': round(text_scale, 3),
-                    'text_px': round(SMALL_SIZE * text_scale * px, 1),
+                    'text_px': round(LABEL_SIZE * text_scale * px, 1),
+                    'small_text_px': round(SMALL_SIZE * text_scale * px, 1),
+                    'subscript_px': round(LABEL_SIZE * 0.72 * text_scale * px, 1),
                     'flow': 'top to bottom' if downwards else 'left to right',
-                    'fits': SMALL_SIZE * text_scale * px >= 8.9 and text_scale <= 1.6}
+                    'fits': (LABEL_SIZE * text_scale * px >= TEXT_FLOOR_PX - 0.05
+                             and text_scale <= 1.6)}
                 if narrow['fits']:
                     break
             report['narrow'] = narrow
             if not narrow['fits'] and not force_layout:
                 raise Refused(f'too wide for a column of {width_px} px: its text would be '
-                              f'{narrow["text_px"]} px high even at text scale '
-                              f'{narrow["text_scale"]}; split the diagram or show it wider')
+                              f'{narrow["text_px"]} px, under {TEXT_FLOOR_PX:g} px, even at '
+                              f'text scale {narrow["text_scale"]} and top to bottom; split '
+                              'the diagram or show it wider')
         svg = draw(layout, style)
     except Refused as exc:
         return reports.refuse(report, str(exc), LIMITATIONS)
@@ -783,11 +884,21 @@ def render(model, out_dir, stem, width_px=None, style='default', force_layout=Fa
         return reports.finish(report, LIMITATIONS,
                               error='the drawing did not read back as the description; '
                                     'nothing was written')
-    report['layout'] = {'acceptable': True, 'forced': False, 'not_acceptable_because': [],
+    measured = layout.measure(checked.get('crossings', 0))
+    total, parts, reasons = score(measured)
+    at_1000 = round(LABEL_SIZE * text_scale * 1000 / layout.width, 1)
+    if not width_px and at_1000 < TEXT_FLOOR_PX:
+        reasons.append(f'too wide: its text would be {at_1000} px when shown 1000 px wide, '
+                       f'under {TEXT_FLOOR_PX:g} px')
+    report['layout'] = {'acceptable': not reasons, 'forced': bool(reasons) and force_layout,
+                        'not_acceptable_because': reasons,
+                        'overall_score': total, 'score_floor': SCORE_FLOOR,
+                        'measured': measured, 'deductions': parts,
                         'size_mm': [round(layout.width, 3), round(layout.height, 3)],
-                        'text_scale': round(text_scale, 3),
-                        'forward_paths': [list(c) for c in layout.chains],
-                        'crossings': checked.get('crossings', 0)}
+                        'text_scale': round(text_scale, 3), 'text_px_at_1000': at_1000,
+                        'forward_paths': [list(c) for c in layout.chains]}
+    if reasons and not force_layout:
+        return reports.finish(report, LIMITATIONS, error=reasons[0])
     reports.write_svg(report, svg_path, svg)
     return reports.finish(report, LIMITATIONS)
 

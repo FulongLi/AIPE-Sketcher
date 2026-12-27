@@ -15,7 +15,7 @@ in an AIPE-Core Engineering State with hash-linked provenance.
   bridge, LLC resonant, totem-pole PFC and three-phase inverter
 - Three further kinds of diagram, each with its own read-back: single-line diagrams (busbars, branches,
   switchgear), control block diagrams (signals and signs) and phasor diagrams (complex values);
-  13 examples; see [docs/design-0.4.0.md](docs/design-0.4.0.md)
+  14 examples; see [docs/design-0.4.0.md](docs/design-0.4.0.md)
 - SVG output with the CC0 UPB-LEA symbol library and conventional layout rules
 - JSON report: electrical validation, connectivity read back from the wires, layout quality, assumptions
   and limitations

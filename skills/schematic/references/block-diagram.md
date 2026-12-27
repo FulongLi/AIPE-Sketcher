@@ -41,7 +41,7 @@ An element of `blocks`:
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `name` | yes | Unique; signals refer to it |
-| `kind` | no | `"block"` (default): a box; `"sum"`: a summing point |
+| `kind` | no | `"block"` (default): a box; `"sum"`: a summing point; `"gain"`: a triangle with its label; `"limiter"`: a box with a limiting characteristic. Anything else is a block with a label |
 | `label` | no | Text in the box; default the `name`. A summing point has none |
 | `sub` | no | A second, smaller line in the box (`"sensor"`, `"speed"`) |
 
@@ -58,7 +58,13 @@ Rules of a description:
 
 - Every element drives exactly one signal, which may go to several sinks.
   A constant or a disturbance is a signal `from` `null`, not a block.
-- A block takes one to three signals, a summing point two or three.
+- A block takes one to three signals, a summing point two or three, a
+  gain one.
+- A source or a sink may be written `{"block": name, "port": name}`. That
+  form is reserved for blocks with several outputs or named inputs and is
+  refused in this version: an element has one output and unnamed inputs.
+- A signal without a `name` (or with `"label": null`) is drawn without
+  one; internal signals may stay unnamed.
 - **List the sink on the forward path first.** A signal's first listed sink
   that is not yet on a path continues the forward path; a signal that
   leaves the diagram ends its path there. Further sinks are returns and
@@ -75,9 +81,11 @@ Each forward path lies on one line, left to right, blocks all of one
 height. A second path (the q axis beside the d axis) lies on a line below.
 A block with a single input that is on no forward path (a sensor in the
 feedback, a decoupling term, a feed-forward) stands on a lane under the
-upper of the lines it joins, facing the way its signal runs. Returns enter
-a summing point from below, a signal that enters the diagram in mid-path
-(a disturbance, a constant) from above. Every arrow runs at right angles;
+upper of the lines it joins, facing the way its signal runs; so does a
+summing point that no path from an input reaches. Returns enter a summing
+point from below; with two or more paths the first returns above itself,
+so that the room between the paths is left to what couples them. A signal that enters the diagram in mid-path (a disturbance, a constant)
+enters from above, or from below where that side is taken. Every arrow runs at right angles;
 arrows cross only straight through, a dot marks every branch, and no arrow
 runs along another or through a block. Signs stand beside the arrowhead
 they belong to; names stand above their arrow.
@@ -91,7 +99,14 @@ the returns at its right.
   arrow or through a block.
 - An element with no free side left for a further signal.
 - A name with no free place beside its arrow.
-- A narrow edition whose text would still be under 9 px.
+- A layout whose score is under 55 of 100 (`layout.overall_score`, with
+  what was measured in `layout.measured`: arrow length against the length
+  of the forward paths, turns per arrow, crossings, empty share of the
+  sheet): the drawing is faithful but hard to follow, and is written only
+  with `--force-layout`.
+- A drawing so wide that its main text would be under 11 px when shown
+  1000 px wide, or, in the narrow edition, under 11 px at 390 px even top
+  to bottom.
 
 Do not rename, reorder or drop signals to get a drawing; report the refusal.
 
@@ -101,8 +116,9 @@ From the SVG text alone, as geometry: every line piece, arrowhead and dot
 is collected; lines that meet end to end or at a dot are one signal; its
 source is the element on whose edge its one tail lies, its sinks the
 elements on whose edges its arrowheads end; an end in the open enters or
-leaves the diagram; the sign of an arrow at a summing point is the sign
-drawn nearest its head. The set of signals so read must equal the
+leaves the diagram; a branch at a dot is the same signal; the sign of an
+arrow at a summing point is the sign drawn nearest its head, and an arrow
+there without a sign fails. The set of signals so read must equal the
 description, sign for sign. Also checked: no line ends on another without
 a dot, none runs along another or through a block, every name stands
 nearest its own arrow. If any of this fails, no SVG is written.
@@ -113,4 +129,5 @@ structure is right or the loop stable.
 ## Examples
 
 `examples --list --diagram block`: `block_cascaded_speed_current`,
-`block_dq_current_control`, `block_pll`, `block_droop_control`.
+`block_dq_current_control`, `block_pll`, `block_droop_control`,
+`block_limiter_and_gain`.

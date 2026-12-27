@@ -1,0 +1,77 @@
+{
+ "version": 1,
+ "diagram": "block",
+ "name": "PI controller with a limiter and a gain in the return",
+ "blocks": [
+  {
+   "name": "s",
+   "kind": "sum"
+  },
+  {
+   "name": "pi",
+   "label": "PI"
+  },
+  {
+   "name": "lim",
+   "kind": "limiter"
+  },
+  {
+   "name": "G",
+   "label": "G(s)"
+  },
+  {
+   "name": "k",
+   "kind": "gain",
+   "label": "K_f"
+  }
+ ],
+ "signals": [
+  {
+   "name": "r",
+   "from": null,
+   "to": [
+    {
+     "block": "s",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "s",
+   "to": [
+    "pi"
+   ]
+  },
+  {
+   "name": "v",
+   "from": "pi",
+   "to": [
+    "lim"
+   ]
+  },
+  {
+   "name": "u",
+   "from": "lim",
+   "to": [
+    "G"
+   ]
+  },
+  {
+   "name": "y",
+   "from": "G",
+   "to": [
+    null,
+    "k"
+   ]
+  },
+  {
+   "from": "k",
+   "to": [
+    {
+     "block": "s",
+     "sign": "-"
+    }
+   ]
+  }
+ ]
+}
