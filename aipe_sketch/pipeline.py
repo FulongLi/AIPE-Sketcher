@@ -12,6 +12,7 @@ import os
 from . import (analysis, config, labels, placement, router, score, symlib,
                validate)
 from .config import LABEL_SIZE, NOTE_SIZE
+from .electrical import DOTTED_SWITCHES
 from .labels import LabelPlacer, text_bbox
 from .parts import build_specs, port_table
 from .pins import COARSE as G
@@ -340,7 +341,7 @@ class Schematic:
     def _symbol_nodes(self, net):
         """Power terminals on ``net`` of switches whose symbol has node dots."""
         return [self.placed[r].port(p) for r, p in self.netlist.nets[net]
-                if self.placed[r].kind in ('nmos', 'nmos_don', 'igbt')
+                if self.placed[r].kind in DOTTED_SWITCHES
                 and p in analysis.POLARITY[self.placed[r].kind]]
 
     @staticmethod
@@ -375,7 +376,9 @@ class Schematic:
                        if self.netlist.components[r].interface == 'control']
             if len(gate) == 1 and len(control) == 1:
                 switch = self.placed[gate[0][0]]
-                dx, dy = placement._transform((-1.0, 0.0), switch.rot, switch.mirror)
+                # the lead runs towards the side of the symbol the gate is on
+                side = -1.0 if switch.spec.ports[gate[0][1]][0] < 0 else 1.0
+                dx, dy = placement._transform((side, 0.0), switch.rot, switch.mirror)
                 out[control[0]] = (round(dx), round(dy))
         return out
 

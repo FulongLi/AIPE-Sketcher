@@ -393,7 +393,7 @@ def checklist(raw, netlist, placed, paths, structure, groups, notes=()):
             gate_ports.update(r for r, _ in members if kinds.get(r) == 'terminal')
     power_ports = [r for r in terminals if r not in gate_ports]
     sources = [r for r, k in kinds.items()
-               if k in ('vsource', 'isource', 'battery')]
+               if k in ('vsource', 'vsource_ac', 'isource', 'battery')]
     has_tx = any(k == 'transformer' for k in kinds.values())
     labels = {(p.label, p.sub) for p in placed.values() if p.label}
     labels |= {(n['text_op']['text'], n['text_op']['sub']) for n in notes}

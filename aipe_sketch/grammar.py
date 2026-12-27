@@ -4,7 +4,8 @@ This is the only auto-planning layer that knows rows, orientations or spacing.
 No circuit name or reference designator has drawing significance here.
 """
 from .plan import Group, Item, LayoutPlan, ROWS, ROWS_TALL, Slot
-from .electrical import ROLES, is_reference, power_ports
+from .electrical import (DIODES, DOTTED_SWITCHES, ROLES, SOURCES, SWITCHES,
+                         is_reference, power_ports)
 from .analysis import POLARITY
 from .pins import PARTS, COARSE
 
@@ -89,7 +90,9 @@ def lower(plan, netlist):
         bridge = next((i for i, b in enumerate(blocks) if b.legs and any(
             netlist.net_of(hi, p) == blocks[own].incoming
             for hi, _, _ in b.legs for p in power_ports(netlist.components[hi]))), None)
-        if bridge is not None and bridge < own:
+        fed_by_rails = bridge is not None and blocks[bridge].incoming not in {
+            mid for _, _, mid in blocks[bridge].legs}
+        if fed_by_rails and bridge < own:
             blocks.insert(bridge, blocks.pop(own))
     for block in blocks:
         motif = block.motif
@@ -190,7 +193,7 @@ def lower(plan, netlist):
                 r = block.members[0]
                 # A local vertical tap keeps incoming/outgoing chain ports
                 # straight even when a third member hangs below their node.
-                if netlist.components[r].kind in ('nmos', 'nmos_don', 'igbt', 'diode'):
+                if netlist.components[r].kind in SWITCHES + DIODES:
                     trunks[block.incoming] = ('v', r)
         elif motif == 'isolation':
             r = block.members[0]
@@ -264,7 +267,7 @@ def lower(plan, netlist):
                 incoming_port = next((p for net, p in netlist.ports_of(r)
                                       if net == block.incoming and p in power_ports(c)), None)
                 # a/b passives enter at a; a diode enters at its anode.
-                top_port = 'k' if c.kind == 'diode' else power_ports(c)[0]
+                top_port = 'k' if c.kind in DIODES else power_ports(c)[0]
                 rotation = -90 if incoming_port == top_port else 90
                 # a part that feeds a bridge midpoint is drawn on the lane
                 # of that midpoint, so it meets the leg without a step
@@ -363,8 +366,8 @@ def lower(plan, netlist):
         # Under a diode's foot when there is one, else under a plain part.
         # A switch drawn with its diode has a node dot of its own just above
         # its terminal; a reference hung there puts two dots side by side.
-        dotted = ('nmos', 'nmos_don', 'igbt')
-        target = next((r for r in candidates if netlist.components[r].kind == 'diode'),
+        dotted = DOTTED_SWITCHES
+        target = next((r for r in candidates if netlist.components[r].kind in DIODES),
                       next((r for r in reversed(candidates)
                             if netlist.components[r].kind not in dotted + ('transformer',)),
                            next((r for r in candidates
@@ -424,7 +427,6 @@ def lower(plan, netlist):
     return result
 
 
-SOURCES = ('vsource', 'isource', 'battery')
 LANE_PITCH = 4      # one component dimension between neighbouring lanes
 SOURCE_LANE_PITCH = 5   # stacked sources: room for each name above its circle
 
@@ -687,7 +689,7 @@ def _switch_under_winding(plan, netlist):
         others = [(r, p) for r, p in netlist.nets[net] if r != ref
                   and p not in CONTROL_PORTS.get(netlist.components[r].kind, ())]
         switches = [(r, p) for r, p in others
-                    if netlist.components[r].kind in ('nmos', 'nmos_don', 'igbt')]
+                    if netlist.components[r].kind in SWITCHES]
         if len(switches) != 1:
             continue
         switch, port = switches[0]
@@ -710,7 +712,7 @@ def _primary_clamp(netlist, switched, supply, switch, transformer):
     winding.  Nothing else may hang on the node between them.
     """
     diodes = [r for r, _ in netlist.nets[switched]
-              if netlist.components[r].kind == 'diode']
+              if netlist.components[r].kind in DIODES]
     if len(diodes) != 1:
         return None
     diode = diodes[0]

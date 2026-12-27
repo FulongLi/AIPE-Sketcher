@@ -3111,7 +3111,7 @@
         "x": 28.9494,
         "y": -56.5702
       },
-      "curated_as": null,
+      "curated_as": "fuse",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/standard_elements/fuse__symbol11904.svg",
       "flags": [],
@@ -3131,7 +3131,10 @@
           -45.987
         ]
       ],
-      "ports": null,
+      "ports": [
+        "a",
+        "b"
+      ],
       "section": "standard_elements",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -4403,7 +4406,7 @@
         "x": 40.3503,
         "y": 96.5781
       },
-      "curated_as": null,
+      "curated_as": "chassis_ground",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/earth_symbols/gnd__g9393.svg",
       "flags": [],
@@ -4431,7 +4434,9 @@
           99.224
         ]
       ],
-      "ports": null,
+      "ports": [
+        "t"
+      ],
       "section": "earth_symbols",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -5595,7 +5600,7 @@
         "x": 39.6875,
         "y": 80.6979
       },
-      "curated_as": null,
+      "curated_as": "led",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/standard_elements/led.svg",
       "flags": [],
@@ -5643,7 +5648,10 @@
           84.667
         ]
       ],
-      "ports": null,
+      "ports": [
+        "a",
+        "k"
+      ],
       "section": "standard_elements",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -7766,7 +7774,7 @@
         "x": 30.4271,
         "y": 48.2917
       },
-      "curated_as": null,
+      "curated_as": "npn",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/connectors/npn.svg",
       "flags": [],
@@ -7810,7 +7818,11 @@
           58.875
         ]
       ],
-      "ports": null,
+      "ports": [
+        "b",
+        "c",
+        "e"
+      ],
       "section": "connectors",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -8694,7 +8706,7 @@
         "x": 22.4896,
         "y": 78.7187
       },
-      "curated_as": null,
+      "curated_as": "pnp",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/connectors/pnp.svg",
       "flags": [],
@@ -8742,7 +8754,11 @@
           89.302
         ]
       ],
-      "ports": null,
+      "ports": [
+        "b",
+        "c",
+        "e"
+      ],
       "section": "connectors",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -9324,7 +9340,7 @@
         "x": 63.5,
         "y": 80.6979
       },
-      "curated_as": null,
+      "curated_as": "schottky",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/standard_elements/schottky_diode.svg",
       "flags": [],
@@ -9356,7 +9372,10 @@
           85.196
         ]
       ],
-      "ports": null,
+      "ports": [
+        "a",
+        "k"
+      ],
       "section": "standard_elements",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -10091,7 +10110,7 @@
         "x": 92.6042,
         "y": 78.7187
       },
-      "curated_as": null,
+      "curated_as": "thyristor",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/standard_elements/thyristor.svg",
       "flags": [],
@@ -10127,7 +10146,11 @@
           81.365
         ]
       ],
-      "ports": null,
+      "ports": [
+        "a",
+        "g",
+        "k"
+      ],
       "section": "standard_elements",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -11108,7 +11131,7 @@
         "x": 42.5979,
         "y": -101.1979
       },
-      "curated_as": null,
+      "curated_as": "varistor",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/standard_elements/varistor.svg",
       "flags": [],
@@ -11144,7 +11167,10 @@
           -99.61
         ]
       ],
-      "ports": null,
+      "ports": [
+        "a",
+        "b"
+      ],
       "section": "standard_elements",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",
@@ -11353,7 +11379,7 @@
         "x": 58.2083,
         "y": 73.4271
       },
-      "curated_as": "isource",
+      "curated_as": "vsource_ac",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/sources/voltage_source_plain.svg",
       "flags": [],
@@ -11458,7 +11484,7 @@
         "x": 51.5938,
         "y": 80.6979
       },
-      "curated_as": null,
+      "curated_as": "zener",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/standard_elements/z_diode.svg",
       "flags": [],
@@ -11490,7 +11516,10 @@
           85.46
         ]
       ],
-      "ports": null,
+      "ports": [
+        "a",
+        "k"
+      ],
       "section": "standard_elements",
       "source_file": "Inkscape_Symbols_All.svg",
       "source_type": "extracted_library",

@@ -31,7 +31,7 @@ _SHORT = re.compile(r'([A-Za-z])([0-9A-Za-z]{0,5})')
 _EXPLICIT = re.compile(r'([A-Za-z])_([0-9A-Za-z]{1,12})')
 # A source named like any first source: V1, I1, E, Vin.
 _PLAIN_SOURCE = re.compile(r'[VvIiEeBb]\d*|[VvIi]_?in')
-SOURCE_KINDS = ('vsource', 'isource', 'battery')
+SOURCE_KINDS = ('vsource', 'vsource_ac', 'isource', 'battery')
 
 
 def designator(ref):

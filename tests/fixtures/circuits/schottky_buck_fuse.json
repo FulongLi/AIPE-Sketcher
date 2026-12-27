@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "name": "Buck with Schottky diode and fuse",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "F1",
+   "kind": "fuse"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "D1",
+   "kind": "schottky"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "F1.a"
+  ],
+  "F": [
+   "F1.b",
+   "C1.a",
+   "Q1.d"
+  ],
+  "SW": [
+   "Q1.s",
+   "D1.k",
+   "L1.a"
+  ],
+  "OUT": [
+   "L1.b",
+   "C2.a",
+   "R1.a"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "D1.a",
+   "C2.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "g": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}

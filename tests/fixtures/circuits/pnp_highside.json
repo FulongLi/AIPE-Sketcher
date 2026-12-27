@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "name": "PNP high-side switch",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Q1",
+   "kind": "pnp"
+  },
+  {
+   "ref": "B1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "Q1.e"
+  ],
+  "o": [
+   "Q1.c",
+   "R1.a"
+  ],
+  "b": [
+   "Q1.b",
+   "B1.t"
+  ],
+  "N": [
+   "V1.n",
+   "R1.b",
+   "GND1.t"
+  ]
+ }
+}

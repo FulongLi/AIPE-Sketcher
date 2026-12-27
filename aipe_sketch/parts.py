@@ -53,6 +53,14 @@ DECOR = {
                              ((_ARROW_H, -0.85), (0.0, -1.6))]),
 }
 
+# One period of a sine inside the source circle, as short strokes.  Drawn
+# here, not taken from anywhere: the sheet's AC source drags in neighbouring
+# geometry, and its plain circle is the same one the DC source uses.
+import math as _math
+_SINE = [(-1.45 + 2.9 * i / 16, -0.75 * _math.sin(2 * _math.pi * i / 16)) for i in range(17)]
+DECOR['vsource_ac'] = dict(strokes=[(tuple(round(v, 4) for v in a), tuple(round(v, 4) for v in b))
+                                    for a, b in zip(_SINE, _SINE[1:])])
+
 # The winding dot of the sheet's transformer: an ellipse of 0.445 mm with a
 # 0.168 mm outline, 1.984 mm from the axis and 4.498 mm from the middle.
 _WINDING_DOT = (1.984, 4.498, 0.529)

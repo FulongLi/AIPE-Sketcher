@@ -10,7 +10,7 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 
 from .analysis import POLARITY, Leg, find_legs, find_bridges, repeated_classes
-from .electrical import CONTROL_PORTS, ROLES, is_reference, power_ports
+from .electrical import CONTROL_PORTS, DIODES, ROLES, is_reference, power_ports
 
 
 @dataclass(frozen=True)
@@ -179,15 +179,15 @@ def graph_analysis(netlist):
             (link.top_net, link.bottom_net) == (leg.top_net, leg.bottom_net)
             for link in split_links)        # a split DC link across the rails
         source_pair = any({net for net, p in n.ports_of(r)} == pair for r in sources)
-        mixed_reverse = (n.components[leg.high].kind == 'diode' and
-                         n.components[leg.low].kind != 'diode')
+        mixed_reverse = (n.components[leg.high].kind in DIODES and
+                         n.components[leg.low].kind not in DIODES)
         if len(family) < 2 and (not support or (mixed_reverse and not source_pair)):
             continue
         # Diodes over switches with no source across their rails are boost
         # stages, however many there are: each switch hangs from the node
         # its inductor feeds and each diode lies in the line to the output.
         if mixed_reverse and not source_pair and all(
-                n.components[l.high].kind == 'diode' and n.components[l.low].kind != 'diode'
+                n.components[l.high].kind in DIODES and n.components[l.low].kind not in DIODES
                 for l in family):
             continue
         valid = [l for l in family
@@ -250,7 +250,7 @@ def graph_analysis(netlist):
         motif = ('source' if r in sources else
                  'isolation' if c.kind == 'transformer' else
                  'shunt_branch' if nets & returns else
-                 'rectifier' if c.kind == 'diode' else 'series_chain')
+                 'rectifier' if c.kind in DIODES else 'series_chain')
         add(motif, [r])
     owner = {r: i for i, b in enumerate(blocks) for r in b.members}
     graph = defaultdict(set)
@@ -398,7 +398,7 @@ def graph_analysis(netlist):
         ('repeated_bridge_legs', tuple(b.members for b in result if len(b.legs) > 1)),
         ('parallel_block', tuple(b.members for b in result if b.motif == 'parallel_block')),
         ('isolation', tuple(r for r, c in sorted(n.components.items()) if c.kind == 'transformer')),
-        ('rectifier_stage', tuple(sorted(r for r, c in n.components.items() if c.kind == 'diode'))),
+        ('rectifier_stage', tuple(sorted(r for r, c in n.components.items() if c.kind in DIODES))),
         ('load', tuple(r for b in result if b.motif in ('parallel_block', 'shunt_branch')
                        for r in b.members if n.components[r].kind == 'res' or n.components[r].role == 'load')),
         ('external_power_interface', tuple(r for r, _ in interfaces)),

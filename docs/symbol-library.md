@@ -203,6 +203,17 @@ library symbol: `+` and `\u2212` inside the circle with the plus toward the
 positive terminal, and a current source gets a shaft-and-head arrow pointing
 from the current-entry terminal to the current-exit one.
 
+The kinds added in 0.3.0 are the sheet's own symbols, with terminals
+measured from the sheet: `schottky` (`Schottky_Diode`), `zener` (`Z-Diode`),
+`led` (`LED`), `thyristor` (`g10763`), `npn` (`g14738-9`), `pnp`
+(`g17860-2`), `fuse` (`symbol11904`), `varistor` (`use3338`) and
+`chassis_ground` (`g9393`). `battery` is the sheet's symbol without the
+square the sheet frames it in. One mark is drawn here and comes from nowhere
+else: the sine inside `vsource_ac`, sixteen short strokes over the sheet's
+plain source circle, because the sheet's own AC source drags in neighbouring
+geometry. The sheet has a mechanical switch and an op-amp too; they are not
+kinds yet because the layout has no rule for them.
+
 The transformer comes from the sheet as well — `g7138`, cleaned to its own six
 child elements. It is 2.5 G × 4.0 G, a width-to-height ratio of 0.63;
 `transformer_spread` fails anything wider than tall, since a spread-out

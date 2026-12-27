@@ -37,6 +37,12 @@ to the original selection, arrangement, port maps and tooling that produced them
   review catalogues rendered from the sheet.
 - Every SVG schematic that AIPE Sketcher generates embeds symbols from the sheet.
 
+No symbol comes from any other source. Marks drawn over the sheet's symbols
+by AIPE Sketcher itself (source polarity signs, the current-source arrow, the
+sine of the AC source, the winding dot of the transformer variant, terminal
+and gate rings, junction dots) are original to this project and under its
+MIT License.
+
 ## Logos and names (not covered by the MIT License)
 
 These files are in the repository only as sources for the tutorial video
