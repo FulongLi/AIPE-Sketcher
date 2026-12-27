@@ -47,7 +47,8 @@ ratings, safety or performance.
 
 ## Project Information
 
-- Version: 0.2.0 (`aipe_sketch/__init__.py`, `plugin.json`, `.claude-plugin/plugin.json`)
+- Version: 0.2.0 (`aipe_sketch/__init__.py`, `plugin.json`, `.claude-plugin/plugin.json`, `aipe.yaml`);
+  [changelog](CHANGELOG.md)
 - Status: Beta (package classifier `Development Status :: 4 - Beta`; `aipe.yaml`: status `active`,
   maturity `usable`)
 - Developer: Fulong Li

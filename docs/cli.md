@@ -53,7 +53,7 @@ The Circuit IR format, the kind table and the modelling conventions are in
 | `circuit` | name, component and net counts, SHA-256 of the canonical Circuit IR |
 | `electrical_validation` | ports, nets and interfaces checked against the kinds |
 | `symbol_support` | every kind and port exists in the symbol registry |
-| `drawing_connectivity` | `passed` when connectivity read back from the drawn geometry equals the Circuit IR; `failed` lists the faults; `not_run` when nothing was drawn |
+| `drawing_connectivity` | `passed` when connectivity read back from the drawn geometry equals the Circuit IR; `failed` lists the faults, with an `explanation` (the engine could not lay the circuit out; the Circuit IR is not at fault; nothing was written) and, for engine developers, `engine_hints`; `not_run` when nothing was drawn |
 | `layout` | `acceptable`, `forced`, `overall_score` (0-100), per-metric `scores`, soft `faults`, `checklist_attention`, the selected geometry candidate |
 | `outputs`, `svg` | file paths, SVG SHA-256 and an XML well-formedness check |
 | `limitations` | what the checks do not establish |

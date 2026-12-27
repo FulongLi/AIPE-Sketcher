@@ -68,11 +68,25 @@ class TestManifests(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(os.path.join(ROOT, '.claude-plugin'))),
                          ['marketplace.json', 'plugin.json'])
 
+    def test_version_strings_stay_in_step(self):
+        """aipe.yaml, the README and the changelog name the package version."""
+        import re
+        def read(name):
+            with open(os.path.join(ROOT, name), encoding='utf-8') as fh:
+                return fh.read()
+        self.assertIn(f'package: aipe-sketcher {__version__}\n', read('aipe.yaml'))
+        self.assertIn(f'- Version: {__version__} (', read('README.md'))
+        released = re.findall(r'^## \[?(\d+\.\d+\.\d+)', read('CHANGELOG.md'), re.M)
+        self.assertTrue(released, 'CHANGELOG.md lists no version')
+        newest = tuple(int(x) for x in released[0].split('.'))
+        self.assertGreaterEqual(newest, tuple(int(x) for x in __version__.split('.')))
+
     def test_identity_is_consistent(self):
         manifests = [load('plugin.json'), load('.claude-plugin', 'plugin.json')]
         for m in manifests:
             self.assertEqual(m['name'], NAME)
             self.assertEqual(m['version'], __version__)
+
             self.assertEqual(m['license'], LICENSE_ID)
             self.assertEqual(m['repository'], REPOSITORY)
         self.assertEqual(manifests[0]['description'], manifests[1]['description'])

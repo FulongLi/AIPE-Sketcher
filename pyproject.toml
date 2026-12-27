@@ -54,6 +54,7 @@ include = [
     "build.py",
     "aipe.yaml",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
 ]

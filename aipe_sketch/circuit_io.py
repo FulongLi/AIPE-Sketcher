@@ -75,6 +75,19 @@ def _component_problems(i, c):
     return problems
 
 
+def _unknown_kind(kind, ref=None):
+    """A sentence naming an unknown kind and the kinds there are, or ''."""
+    from .electrical import ALIASES, PORTS
+    if kind in PORTS or kind in ALIASES:
+        return ''
+    import difflib
+    near = difflib.get_close_matches(kind, sorted(set(PORTS) | set(ALIASES)), n=1)
+    hint = f'; did you mean {near[0]!r}?' if near else '.'
+    return (f'{ref}: unknown kind {kind!r}{hint} Known kinds: '
+            f'{", ".join(sorted(PORTS))} (aliases and ports: aipe-sketcher kinds). '
+            'A kind of your own needs "ports" and can be validated, but not drawn')
+
+
 def check_circuit(data):
     """Return ``(netlist or None, problems)`` for a Circuit IR document.
 
@@ -86,13 +99,17 @@ def check_circuit(data):
             or not isinstance(data.get('nets'), dict):
         return None, problems
     circuit = Netlist(data['name'] if isinstance(data.get('name'), str) else 'circuit')
-    skipped = set()
+    skipped, incomplete = set(), set()
     for i, c in enumerate(data['components']):
         local = _component_problems(i, c)
         if local:
             problems += local
             if isinstance(c, dict) and isinstance(c.get('ref'), str):
                 skipped.add(c['ref'])
+            continue
+        if c.get('ports') is None and _unknown_kind(c['kind']):
+            problems.append(_unknown_kind(c['kind'], c['ref']))
+            skipped.add(c['ref'])
             continue
         try:
             circuit.add(c['ref'], c['kind'], role=c.get('role'),
@@ -114,6 +131,7 @@ def check_circuit(data):
         # already reported above would only repeat that problem.
         for member in members:
             if member.rsplit('.', 1)[0] in skipped:
+                incomplete.add(net)
                 continue
             try:
                 circuit.connect(net, member)
@@ -121,7 +139,10 @@ def check_circuit(data):
                 problems.append(str(exc.args[0]) if exc.args else f'net {net}: unknown component')
             except ValueError as exc:
                 problems.append(f'net {net}: {exc}')
-    problems += circuit.validate()
+    # A net that lost a member to a component reported above is short only
+    # because of that component; saying so again would hide the real fault.
+    problems += [p for p in circuit.validate()
+                 if not any(p.startswith(f'net {net}:') for net in incomplete)]
     return (None if problems else circuit), problems
 
 

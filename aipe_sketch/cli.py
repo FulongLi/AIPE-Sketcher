@@ -28,6 +28,12 @@ LIMITATIONS = [
     'No component ratings, losses, thermal behaviour, control stability or '
     'circuit performance are evaluated.',
 ]
+ENGINE_LIMIT = (
+    'The layout engine could not draw this circuit: in every arrangement it '
+    'tried, wires of different nets would have touched, so the drawing would '
+    'not have matched the circuit and no SVG was written. This is a limit of '
+    'the engine, not a fault in the Circuit IR, which passed electrical '
+    'validation. Do not change connectivity to work around it.')
 EXIT_OK, EXIT_INVALID, EXIT_USAGE = 0, 1, 2
 
 
@@ -139,8 +145,14 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
             message = str(exc)
             report['error'] = message
             if message.startswith('CONNECTIVITY FAULT'):
+                faults, _, hints = message.partition('\nprobable cause:')
                 report['drawing_connectivity'] = {
-                    'status': 'failed', 'faults': message.splitlines()[1:]}
+                    'status': 'failed',
+                    'faults': [f.strip() for f in faults.splitlines()[1:]],
+                    'explanation': ENGINE_LIMIT}
+                if hints.strip():
+                    report['drawing_connectivity']['engine_hints'] = [
+                        h.strip() for h in hints.splitlines() if h.strip()]
             elif schematic is not None:
                 report['drawing_connectivity']['status'] = 'passed'
                 report['layout'] = _layout(schematic, schematic.evaluate(), [], False)
@@ -187,6 +199,8 @@ def _human_validation(report):
     if 'drawing_connectivity' in report:
         lines.append(f'drawing connectivity:  {report["drawing_connectivity"]["status"]}')
         lines += [f'  - {f}' for f in report['drawing_connectivity']['faults']]
+        if report['drawing_connectivity'].get('explanation'):
+            lines.append('  ' + report['drawing_connectivity']['explanation'])
     layout = report.get('layout')
     if layout:
         state = 'acceptable' if layout['acceptable'] else (
