@@ -38,6 +38,10 @@ arguments, a missing file or malformed JSON.
 `--bare-gate-leads` (also on `examples`) leaves a gate lead that goes nowhere
 bare instead of ending it in a small open ring.
 
+`--no-values` draws designators only. By default a part's value, from
+`attrs.value` or a numeric attribute such as `resistance_ohm`, is drawn as a
+second line under its designator.
+
 `--force-layout` writes a drawing that fails soft layout gates (for example an
 unplaced label) and marks it `forced` in the report. It never bypasses
 connectivity validation: a drawing whose wires do not reproduce the Circuit IR

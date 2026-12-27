@@ -118,7 +118,7 @@ def validate_document(data, symbols=True):
 
 
 def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
-                   title=None, gate_marks=True):
+                   title=None, gate_marks=True, values=True):
     """Render a validated Netlist; write ``<stem>.svg`` and ``<stem>.report.json``."""
     from .circuit_io import symbol_problems
     from .pipeline import Schematic
@@ -139,7 +139,8 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
     if not unsupported:
         try:
             schematic = Schematic.from_netlist(circuit, candidates=candidates,
-                                               title=title, gate_marks=gate_marks)
+                                               title=title, gate_marks=gate_marks,
+                                               values=values)
             card, log = schematic.render(svg, force=force_layout)
         except (RuntimeError, ValueError) as exc:
             message = str(exc)
@@ -286,7 +287,8 @@ def cmd_render(args):
         return EXIT_INVALID
     report = render_circuit(circuit, out_dir, stem, candidates=args.candidates,
                             force_layout=args.force_layout, title=args.title,
-                            gate_marks=not args.bare_gate_leads)
+                            gate_marks=not args.bare_gate_leads,
+                            values=not args.no_values)
     _emit(args, report, _human_validation)
     return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
 
@@ -417,6 +419,8 @@ def build_parser():
     p.add_argument('--bare-gate-leads', action='store_true',
                    help='leave a gate lead that goes nowhere bare instead of '
                         'ending it in a small open ring')
+    p.add_argument('--no-values', action='store_true',
+                   help='draw designators only, without the values given in attrs')
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser('examples', parents=[common], help='list or render reference circuits')

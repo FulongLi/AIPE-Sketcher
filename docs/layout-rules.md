@@ -328,6 +328,18 @@ When the repair loop moves a label, it moves **every member of that
 equivalence class together** — a repeated structure with one label on a
 different side reads worse than the collision did.
 
+### Values
+
+A part's value is the second line of its label: upright, a little smaller
+than the designator, one full line below it so that it clears the subscript.
+The two lines are one block for the label engine: the block takes the place
+the designator alone would (above a part it rises by a line, beside a part it
+is centred on the designator's line), is kept clear of bodies, wires and
+other labels like any label, and widens the room the placer reserves. Lanes
+are five grid steps apart instead of four when any part has a value. The
+value comes from `attrs` (see the Circuit IR reference) and is never
+computed.
+
 ## Structure discovery
 
 Repetition is found by colour refinement over the component/net bipartite

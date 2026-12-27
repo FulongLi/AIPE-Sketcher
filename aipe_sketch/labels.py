@@ -45,6 +45,40 @@ def text_bbox(x, y, text, sub=None, anchor='start', size=LABEL_SIZE,
             x0 + w + pad_x, y + h * 0.25 + pad_y)
 
 
+# From the designator's baseline to the value's: a full designator line,
+# so the value clears the designator's subscript.
+VALUE_LINE = LABEL_SIZE * LINE_H + 0.5
+
+
+def label_width(label, sub=None, value=None):
+    """Width of a label block: the designator, or its value if that is wider."""
+    width = text_size(label, sub)[0]
+    if value:
+        width = max(width, text_size(value, None, config.VALUE_SIZE)[0])
+    return width
+
+
+def block_layout(x, y, side, label, sub, value, anchor):
+    """Baselines and keep-out box of a designator with a value under it.
+
+    Returns (designator baseline y, value baseline y or None, box).  The
+    block as a whole takes the place the designator alone would: above a
+    part it rises by one line, beside a part it is centred on the line the
+    designator would be on, below a part it grows downwards.
+    """
+    if not value:
+        return y, None, text_bbox(x, y, label, sub, anchor)
+    if side == 'above':
+        top, low = y - VALUE_LINE, y
+    elif side == 'below':
+        top, low = y, y + VALUE_LINE
+    else:
+        top, low = y - VALUE_LINE / 2, y + VALUE_LINE / 2
+    a = text_bbox(x, top, label, sub, anchor)
+    b = text_bbox(x, low, value, None, anchor, config.VALUE_SIZE)
+    return top, low, (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+
+
 def ink_bbox(x, y, text, sub=None, anchor='start', size=LABEL_SIZE):
     """The glyphs alone, without the clearance margin."""
     return text_bbox(x, y, text, sub, anchor, size, pad_x=0.0, pad_y=0.0)
@@ -212,19 +246,21 @@ class LabelPlacer:
         best = None
         for side in self.candidates(part):
             x, y, anchor = anchor_for(part.bbox, side, part.label_offset)
-            box = text_bbox(x, y, part.label, part.sub, anchor)
+            value = getattr(part, 'value', None)
+            y, value_y, box = block_layout(x, y, side, part.label, part.sub, value, anchor)
             if self.blockers(part, box):
                 continue
             cost = self.cost(part, side, box, preferred, port_anchor)
             if best is None or cost < best[0]:
-                best = (cost, side, x, y, anchor, box)
+                best = (cost, side, x, y, anchor, box, value_y)
         if best is None:
             return None
-        _, side, x, y, anchor, box = best
+        _, side, x, y, anchor, box, value_y = best
         self.boxes[part.ref] = box
         return dict(ref=part.ref, side=side, x=x, y=y, anchor=anchor,
                     box=box, size=LABEL_SIZE, text=part.label, sub=part.sub,
-                    italic=part.italic, preferred=preferred)
+                    italic=part.italic, preferred=preferred,
+                    value=getattr(part, 'value', None), value_y=value_y)
 
     def place_all(self, order=None):
         """Place every label.  Returns placements and any that had no home."""

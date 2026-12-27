@@ -249,6 +249,17 @@ class TestValidate(TempDir):
             with open(report['outputs']['svg'], encoding='utf-8') as fh:
                 self.assertEqual(fh.read().count('r="0.45"'), rings)
 
+    def test_no_values_option(self):
+        valued = json.loads(json.dumps(CUSTOM))
+        ir = self.write('rc.json', valued)
+        for flag, shown in (((), True), (('--no-values',), False)):
+            status, report = run_json('render', ir, '-o', self.dir, *flag)
+            self.assertEqual(status, 0)
+            with open(report['outputs']['svg'], encoding='utf-8') as fh:
+                svg = fh.read()
+            self.assertEqual('1 k\u03a9' in svg, shown)
+            self.assertEqual('100 nF' in svg, shown)
+
     def test_acceptable_layout_gives_no_reason(self):
         status, report = run_json('render', self.write('c.json', CUSTOM), '-o', self.dir)
         self.assertEqual(status, 0)

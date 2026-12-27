@@ -35,7 +35,8 @@ def select(schematic, count=12, text=None):
     for i, (plan, profile) in enumerate(candidate_plans(schematic.semantic_plan, circuit, count)):
         try:
             trial = Schematic(schematic.source, circuit, plan, size=schematic.fixed_size,
-                              title=schematic.title, text=text)
+                              title=schematic.title, text=text,
+                              show_values=schematic.show_values)
             trial.gate_marks = schematic.gate_marks
             trial.route()
             trial.build_labels()

@@ -45,12 +45,17 @@ def lower(plan, netlist):
     # columns.  A lane is a property of a net; a part takes the lane of the
     # net it is fed from and passes it on.
     family = {ref: i for i, refs in enumerate(plan.repeated) for ref in refs}
+    # two-line labels (a designator and its value) need a wider lane
+    from .presentation import value_of
+    lane_pitch = LANE_PITCH + (1 if any(value_of(c) for c in netlist.components.values())
+                               else 0)
     lane_slots = {}
     stacked = {}                    # source lying on a lane -> its row
-    source_rows, mid_lanes = _source_lanes(plan, netlist, family, rows)
+    source_rows, mid_lanes = _source_lanes(plan, netlist, family, rows,
+                                           lane_pitch - LANE_PITCH)
     for block in plan.blocks:
         if not any(mid in mid_lanes for _, _, mid in block.legs):
-            mid_lanes.update(_midpoint_lanes(block, plan, netlist, family, rows))
+            mid_lanes.update(_midpoint_lanes(block, plan, netlist, family, rows, lane_pitch))
 
     def slot(ref, row, rot=0, mirror=False):
         s = Slot(Item(ref, row, rot=rot, mirror=mirror))
@@ -305,7 +310,7 @@ def lower(plan, netlist):
                 elif shared is not None and fed_from == block.incoming:
                     # a sibling fed from the same node (the phases of an
                     # interleaved converter): a new lane above the others
-                    level = min(taken) - LANE_PITCH
+                    level = min(taken) - lane_pitch
                     shared.items.append(Item(r, level, rot=rotation))
                     locations[r] = shared
                 else:
@@ -438,7 +443,7 @@ def _series_feed(netlist, net, exclude):
     return ref
 
 
-def _source_lanes(plan, netlist, family, rows):
+def _source_lanes(plan, netlist, family, rows, extra=0):
     """Rows for the outputs of equivalent sources that feed separate paths.
 
     Returns ({source output net: row}, {bridge midpoint: row}).  The second
@@ -464,14 +469,14 @@ def _source_lanes(plan, netlist, family, rows):
                        if b.legs and set(ends) == {mid for _, _, mid in b.legs}), None)
         if bridge is not None and len(set(ends)) == len(ends):
             # directly, or each through its own series path
-            lanes = _window_lanes(rows, len(nets), SOURCE_LANE_PITCH)
+            lanes = _window_lanes(rows, len(nets), SOURCE_LANE_PITCH + extra)
             for net, end, row in zip(nets, ends, lanes):
                 out[net] = mids[end] = row
         elif all(_series_feed(netlist, net, {r for r, _ in netlist.nets[net]
                                                if netlist.components[r].kind in SOURCES})
                  for net in nets):
             for i, net in enumerate(nets):
-                out[net] = rows['dc_pos'] - SOURCE_LANE_PITCH * (len(nets) - 1 - i)
+                out[net] = rows['dc_pos'] - (SOURCE_LANE_PITCH + extra) * (len(nets) - 1 - i)
     return out, mids
 
 
@@ -490,7 +495,7 @@ def _window_lanes(rows, count, pitch=LANE_PITCH):
     return [first + pitch * i for i in range(count)]
 
 
-def _midpoint_lanes(block, plan, netlist, family, rows):
+def _midpoint_lanes(block, plan, netlist, family, rows, pitch=LANE_PITCH):
     """Rows for bridge midpoints that each feed an equivalent series path.
 
     The window between the upper and the lower devices is made tall enough
@@ -505,7 +510,7 @@ def _midpoint_lanes(block, plan, netlist, family, rows):
     if any({net for net, _ in netlist.ports_of(f)} <= mids for f in feeds):
         return {}                      # a branch between two legs, not a lane
     return {mid: row for (_, _, mid), row in
-            zip(block.legs, _window_lanes(rows, len(block.legs)))}
+            zip(block.legs, _window_lanes(rows, len(block.legs), pitch))}
 
 
 def _trace(netlist, plan, net, came_from):

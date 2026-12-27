@@ -32,7 +32,7 @@ or routing hints; the engine decides all geometry.
 | `components[].ports` | no | Defaults to the kind's ports; must match them for built-in kinds |
 | `components[].interface` | terminals only | `"power"` (drawn with an open boundary circle) or `"control"` |
 | `components[].role` | no | Optional semantic role; normally omit |
-| `components[].attrs` | no | Electrical attributes (values, part numbers). Stored and hashed, **not drawn** in this version. For a power terminal, `attrs.name` sets its label |
+| `components[].attrs` | no | Electrical attributes (values, part numbers), stored and hashed. A value is drawn as a second line under the designator: `attrs.value` (a string such as `"SiC 10 A"` or `"5:1"`) as written, otherwise `resistance_ohm`, `capacitance_f`, `inductance_h`, `voltage_v` or `current_a` (a number in SI base units) with an SI prefix (`1e-7` F is drawn `100 nF`). Give only values the user stated; none is computed or assumed. For a power terminal, `attrs.name` sets its label |
 | `nets` | yes | `net name -> ["REF.port", ...]` |
 
 ## Rules the validator enforces

@@ -29,7 +29,7 @@ STRUCTURED = (
     'chinese_designators', 'chinese_terminals', 'cllc', 'cuk',
     'current_fed_full_bridge', 'current_source_network', 'current_source_two_branches',
     'dab_series_inductor', 'flyback', 'flyback_dot_at_drain', 'flyback_rcd_clamp',
-    'flyback_same_dots', 'forward', 'four_switch_buck_boost', 'full_bridge_lcl_filter',
+    'flyback_same_dots', 'flyback_with_values', 'inverter_with_values', 'forward', 'four_switch_buck_boost', 'full_bridge_lcl_filter',
     'full_bridge_llc', 'h_bridge_lc_filter', 'half_bridge_isolated',
     'half_bridge_split_link', 'half_wave_rectifier', 'igbt_buck_battery',
     'interleaved_boost', 'interleaved_buck', 'inverter_output_inductors',

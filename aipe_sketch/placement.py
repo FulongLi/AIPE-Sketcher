@@ -16,7 +16,7 @@ class Placed:
                  'group', 'slot', 'row', 'spec', 'label', 'sub', 'label_side',
                  'italic', 'interface', 'label_offset', 'marker',
                  'margin_override', 'label_side_local', 'label_side_flat', 'label_keepout',
-                 'symbol', 'gate_mark')
+                 'symbol', 'gate_mark', 'value')
 
     def __init__(self, ref, kind, x, y, rot, mirror, ports, bbox, spec):
         self.ref, self.kind = ref, kind
@@ -36,6 +36,7 @@ class Placed:
         self.interface = None
         self.marker = None          # (cx, cy, r) once routing is known
         self.gate_mark = None       # (cx, cy, r) of a ring on an open gate lead
+        self.value = None           # second label line, e.g. '10 µH'
         self.label_keepout = None
         self.margin_override = None  # tightened keep-out on chain-facing sides
 
@@ -145,7 +146,7 @@ def _visual_half_width(slot, netlist, specs, side, compact=False, text=None):
     of it. Horizontal labels reserve their projected width; the global label
     solver may subsequently choose a different side.
     """
-    from .labels import text_size
+    from .labels import label_width, text_size
     from .presentation import text_for
     from .config import LABEL_PAD_X_MM, CHAIN_FACING_MARGIN_G
     half = _slot_half_width(slot, netlist, specs)
@@ -155,14 +156,14 @@ def _visual_half_width(slot, netlist, specs, side, compact=False, text=None):
         extent = max(extent, half + margin)
         style = (text or {}).get(ref, text_for(netlist.components[ref], netlist))
         if style.label and (item.rot % 180 or spec.label_side in ('above', 'below')):
-            width, _ = text_size(style.label, style.sub)
+            width = label_width(style.label, style.sub, style.value)
             extent = max(extent, (width / 2 + LABEL_PAD_X_MM) / G)
     return extent
 
 
 def _label_room(slot, netlist, specs, text=None):
     """Grid steps a label standing to the right of a slot's parts needs."""
-    from .labels import text_size
+    from .labels import label_width, text_size
     from .presentation import text_for
     from .config import LABEL_PAD_X_MM
     widest = 0.0
@@ -171,7 +172,7 @@ def _label_room(slot, netlist, specs, text=None):
             continue
         style = (text or {}).get(ref, text_for(netlist.components[ref], netlist))
         if style.label:
-            widest = max(widest, text_size(style.label, style.sub)[0])
+            widest = max(widest, label_width(style.label, style.sub, style.value))
     return (widest + LABEL_PAD_X_MM) / G if widest else 0.0
 
 
@@ -326,7 +327,7 @@ def _natural_pitch(group, netlist, specs, opts):
     return max(2, math.ceil(max(widths) - 1e-6)) + opts['gap_bridge']
 
 
-def place(plan, netlist, specs, text=None):
+def place(plan, netlist, specs, text=None, show_values=True):
     """Return {ref: Placed} and the column each group occupies."""
     opts = plan.opts
     cursor = opts['start_col']
@@ -397,6 +398,7 @@ def place(plan, netlist, specs, text=None):
                 from .presentation import text_for
                 style = text_for(comp, netlist)
                 obj.label, obj.sub, obj.italic = style.label, style.sub, style.italic
+                obj.value = style.value if show_values else None
                 obj.interface = comp.interface
                 if item.label_side is not None:
                     obj.label_side_local = item.label_side

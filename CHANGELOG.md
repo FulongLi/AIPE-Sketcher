@@ -8,6 +8,11 @@ which a test keeps in step.
 
 ### Added
 
+- Values: a part's value is drawn as a second line under its designator,
+  from `attrs.value` as written or from `resistance_ohm`, `capacitance_f`,
+  `inductance_h`, `voltage_v` or `current_a` with an SI prefix. `--no-values`
+  (and `values=False`) draws designators only. A circuit without such
+  attributes is drawn as before.
 - Many everyday circuits that 0.2.0 refused now draw, from placement rules
   alone and with the connectivity read-back unchanged: flyback (three dot
   arrangements, also with an RCD clamp), forward and two-switch forward,

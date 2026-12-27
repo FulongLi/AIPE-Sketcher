@@ -51,6 +51,7 @@ FONT_FAMILY_CSS = f"'{FONT_FAMILY}',Times,serif"
 FONT_WEIGHT = 400              # optically balanced with the 1 px circuit line
 LABEL_SIZE = 2.82222         # px, matching the sheet's own designator text
 NOTE_SIZE = 2.5              # free annotations
+VALUE_SIZE = 2.4             # a part's value, the second line of its label
 GLYPH_W = 0.62               # conservative em width for collision estimates
 LINE_H = 1.15                # em, cap height plus descender
 SUBSCRIPT = 0.72             # subscript size relative to its parent

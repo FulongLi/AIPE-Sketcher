@@ -1,0 +1,133 @@
+{
+ "version": 1,
+ "name": "Flyback with values",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource",
+   "attrs": {
+    "voltage_v": 325
+   }
+  },
+  {
+   "ref": "C1",
+   "kind": "cap",
+   "attrs": {
+    "capacitance_f": 4.7e-05
+   }
+  },
+  {
+   "ref": "T1",
+   "kind": "transformer",
+   "attrs": {
+    "value": "5:1"
+   }
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos",
+   "attrs": {
+    "value": "650 V"
+   }
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "Dc",
+   "kind": "diode",
+   "attrs": {
+    "value": "600 V"
+   }
+  },
+  {
+   "ref": "Cc",
+   "kind": "cap",
+   "attrs": {
+    "capacitance_f": 2.2e-09
+   }
+  },
+  {
+   "ref": "Rc",
+   "kind": "res",
+   "attrs": {
+    "resistance_ohm": 47000.0
+   }
+  },
+  {
+   "ref": "D1",
+   "kind": "diode",
+   "attrs": {
+    "value": "SiC 10 A"
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "cap",
+   "attrs": {
+    "capacitance_f": 0.00047
+   }
+  },
+  {
+   "ref": "R1",
+   "kind": "res",
+   "attrs": {
+    "resistance_ohm": 12
+   }
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "GND2",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "VIN": [
+   "V1.p",
+   "C1.a",
+   "T1.p1",
+   "Cc.a",
+   "Rc.a"
+  ],
+  "SW": [
+   "T1.p2",
+   "Q1.d",
+   "Dc.a"
+  ],
+  "CL": [
+   "Dc.k",
+   "Cc.b",
+   "Rc.b"
+  ],
+  "RTN": [
+   "V1.n",
+   "C1.b",
+   "Q1.s",
+   "GND1.t"
+  ],
+  "G": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "SEC": [
+   "T1.s1",
+   "D1.a"
+  ],
+  "OUT": [
+   "D1.k",
+   "C2.a",
+   "R1.a"
+  ],
+  "SRTN": [
+   "T1.s2",
+   "C2.b",
+   "R1.b",
+   "GND2.t"
+  ]
+ }
+}

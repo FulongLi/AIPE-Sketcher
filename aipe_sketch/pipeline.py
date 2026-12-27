@@ -46,7 +46,9 @@ class Schematic:
 
     MARGIN = 2 * G          # breathing room around the drawn content
 
-    def __init__(self, source, netlist, plan=None, size=None, title=None, text=None):
+    def __init__(self, source, netlist, plan=None, size=None, title=None, text=None,
+                 show_values=True):
+        self.show_values = show_values
         self.source = source
         self.netlist = netlist
         self.fixed_size = size            # None means fit the sheet to content
@@ -71,13 +73,15 @@ class Schematic:
         else:
             self.semantic_plan = getattr(plan, 'semantic', None)
         self.plan = plan
-        self.placed, self.extents = placement.place(plan, netlist, self.specs, text=text)
+        self.placed, self.extents = placement.place(plan, netlist, self.specs, text=text,
+                                                    show_values=show_values)
         self._coalesce_gate_interfaces()
 
         if text:
             for ref, style in text.items():
                 part = self.placed[ref]
                 part.label, part.sub, part.italic = style.label, style.sub, style.italic
+                part.value = style.value if show_values else None
 
         regularity = placement.check_regularity(self.placed, self.classes)
         # A hand-made plan that breaks a repeated structure is a mistake in
@@ -134,12 +138,13 @@ class Schematic:
 
     @classmethod
     def from_netlist(cls, circuit, *, source=None, plan=None, text=None,
-                     size=None, title=None, candidates=12, gate_marks=True):
+                     size=None, title=None, candidates=12, gate_marks=True, values=True):
         """Generate a schematic view; manual geometry is an optional override."""
         from .paths import master_path
         if not 1 <= candidates <= 12:
             raise ValueError('candidate count must be between 1 and 12')
-        schematic = cls(source or master_path(), circuit, plan, size=size, title=title, text=text)
+        schematic = cls(source or master_path(), circuit, plan, size=size, title=title, text=text,
+                        show_values=values)
         schematic.gate_marks = gate_marks
         if plan is None and candidates > 1:
             from .candidates import select
@@ -269,6 +274,11 @@ class Schematic:
                                    text=item['text'], sub=item['sub'],
                                    anchor=item['anchor'], size=item['size'],
                                    italic=item['italic']))
+            if item.get('value'):
+                # the part's value, upright, on the line under its designator
+                self.texts.append(dict(x=item['x'], y=item['value_y'], text=item['value'],
+                                       sub=None, anchor=item['anchor'],
+                                       size=config.VALUE_SIZE, italic=False))
         for note in self._notes:
             self.texts.append(note['text_op'])
             self.labels.append((note['key'], note['box']))

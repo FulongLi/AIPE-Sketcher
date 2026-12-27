@@ -345,3 +345,97 @@ class SourceNames(unittest.TestCase):
         self.assertEqual({schematic.placed[r].label_side for r in ('Va', 'Vb', 'Vc')}, {'above'})
         self.assertEqual({(schematic.placed[r].label, schematic.placed[r].sub)
                           for r in ('Va', 'Vb', 'Vc')}, {('V', 'a'), ('V', 'b'), ('V', 'c')})
+
+
+class Values(unittest.TestCase):
+    """A part's value is the second line of its label, from its attributes."""
+
+    def test_engineering_notation(self):
+        from aipe_sketch.presentation import engineering
+        self.assertEqual(engineering(4.7e-6, 'F'), '4.7 \u00b5F')
+        self.assertEqual(engineering(1000, '\u03a9'), '1 k\u03a9')
+        self.assertEqual(engineering(999.96, '\u03a9'), '1 k\u03a9')
+        self.assertEqual(engineering(0.001, 'H'), '1 mH')
+        self.assertEqual(engineering(48, 'V'), '48 V')
+        self.assertEqual(engineering(2.2e-12, 'F'), '2.2 pF')
+        self.assertEqual(engineering(0, 'A'), '0 A')
+        self.assertEqual(engineering(-12, 'V'), '-12 V')
+
+    def test_value_comes_from_attributes_and_is_never_invented(self):
+        from aipe_sketch import Netlist
+        from aipe_sketch.presentation import text_for, value_of
+        n = Netlist('values')
+        r1 = n.add('R1', 'resistor', resistance_ohm=4700)
+        l1 = n.add('L1', 'inductor', inductance=0.001)
+        d1 = n.add('D1', 'diode', value='SiC 10 A')
+        c1 = n.add('C1', 'capacitor')
+        c2 = n.add('C2', 'capacitor', capacitance_f=1e-7, value='X7R 100 nF')
+        out = n.add('OUT', 'terminal', interface='power', value='48 V')
+        self.assertEqual(value_of(r1), '4.7 k\u03a9')
+        self.assertEqual(value_of(l1), '1 mH')
+        self.assertEqual(value_of(d1), 'SiC 10 A')
+        self.assertIsNone(value_of(c1))
+        self.assertEqual(value_of(c2), 'X7R 100 nF')          # the words given win
+        self.assertEqual(text_for(r1).value, '4.7 k\u03a9')
+        self.assertIsNone(text_for(out).value)                 # a terminal has its name only
+
+    def fixture(self, **options):
+        import json
+        from aipe_sketch import Schematic
+        from aipe_sketch.circuit_io import load_circuit
+        path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits',
+                            'flyback_with_values.json')
+        with open(path, encoding='utf-8') as fh:
+            return Schematic.from_netlist(load_circuit(json.load(fh)), **options)
+
+    def test_value_is_drawn_upright_under_the_designator(self):
+        import tempfile
+        schematic = self.fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'v.svg')
+            card, _ = schematic.render(path)
+            root = ET.parse(path).getroot()
+        self.assertTrue(card.acceptable)
+        texts = {''.join(el.itertext()): el for el in root.iter() if el.tag.endswith('text')}
+        for value in ('47 \u00b5F', '2.2 nF', '47 k\u03a9', '5:1', 'SiC 10 A', '325 V', '12 \u03a9'):
+            self.assertIn(value, texts)
+            self.assertIn('font-style:normal', texts[value].get('style'))
+        name, value = texts['C1'], texts['47 \u00b5F']
+        self.assertEqual(name.get('x'), value.get('x'))
+        self.assertGreater(float(value.get('y')) - float(name.get('y')), 3.0)
+        self.assertLess(float(value.get('y')) - float(name.get('y')), 4.5)
+
+    def test_value_block_is_kept_clear_like_any_label(self):
+        schematic = self.fixture()
+        if not schematic.labels:
+            schematic.route()
+            schematic.build_labels()
+        self.assertEqual(schematic.homeless_labels, [])
+        boxes = dict(schematic.labels)
+        refs = sorted(boxes)
+        for i, a in enumerate(refs):
+            for b in refs[i + 1:]:
+                self.assertFalse(overlaps(boxes[a], boxes[b]), (a, b))
+        tall = boxes['C1'][3] - boxes['C1'][1]
+        plain = self.fixture(values=False)
+        if not plain.labels:
+            plain.route()
+            plain.build_labels()
+        self.assertGreater(tall, dict(plain.labels)['C1'][3] - dict(plain.labels)['C1'][1] + 3.0)
+
+    def test_values_can_be_left_out(self):
+        schematic = self.fixture(values=False)
+        self.assertFalse([p for p in schematic.placed.values() if p.value])
+
+    def test_lanes_make_room_for_two_line_labels(self):
+        import json
+        from aipe_sketch import Schematic
+        from aipe_sketch.circuit_io import load_circuit
+        from aipe_sketch.pins import COARSE
+        rows = {}
+        for name in ('inverter_rl_load', 'inverter_with_values'):
+            path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits', name + '.json')
+            with open(path, encoding='utf-8') as fh:
+                placed = Schematic.from_netlist(load_circuit(json.load(fh))).placed
+            rows[name] = round((placed['Lb'].y - placed['La'].y) / COARSE)
+        self.assertEqual(rows, {'inverter_rl_load': 4, 'inverter_with_values': 5})
