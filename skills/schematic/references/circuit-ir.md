@@ -46,6 +46,7 @@ with no free place makes the layout not acceptable.
 "annotations": [
   {"type": "voltage", "across": "C2", "label": "v_o"},
   {"type": "voltage", "across": "D1", "positive": "k", "label": "v_D"},
+  {"type": "voltage", "between": ["IN", "GND"], "label": "V_in"},
   {"type": "current", "through": "L1", "label": "i_L"},
   {"type": "net", "net": "SW", "label": "v_sw"}
 ]
@@ -54,6 +55,7 @@ with no free place makes the layout not acceptable.
 | Type | Fields | Drawn as |
 | --- | --- | --- |
 | `voltage` | `across` (a two-terminal part), `label`, optional `positive` (port; default the first) | `+` at the positive terminal, `−` at the other, the name between them, beside the part |
+| `voltage` | `between` (two nets, the positive one first), `label` | `+` at a wire of the first net, `−` at a wire of the second, the name half way, where the two wires face each other |
 | `current` | `through` (a two-terminal part), `label`, optional `into` (port the current enters; default the first) | an arrowhead on the wire at that terminal, the name beside it |
 | `net` | `net`, `label` | the name beside a wire of that net |
 

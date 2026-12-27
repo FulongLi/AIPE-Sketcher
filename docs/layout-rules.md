@@ -345,7 +345,9 @@ computed.
 
 A voltage note is a `+` at the positive terminal, a `−` at the other and the
 name between them, in a column beside an upright part (below or above a flat
-one), on the side its designator does not prefer. A current note is an
+one), on the side its designator does not prefer. The voltage between two
+nodes stands where a wire of each faces the other across open space, the
+nearest such pair first: a sign at each wire and the name half way. A current note is an
 arrowhead on the wire that ends on the part's terminal, pointing into the
 part at the terminal the current enters, with the name beside the wire. A
 node name stands beside the longest wire of its net. Notes are placed before

@@ -9,7 +9,7 @@ which a test keeps in step.
 ### Added
 
 - Annotations: an optional `annotations` list in the Circuit IR document
-  names voltages across parts (`+`, `−` and a name), currents through parts
+  names voltages across parts or between two nodes (`+`, `−` and a name), currents through parts
   (an arrowhead on the wire and a name) and nodes. The engine places them;
   they are not part of the circuit's hash and add no wire.
 - `--style light`: the same drawing on the AIPE website's paper and ink
