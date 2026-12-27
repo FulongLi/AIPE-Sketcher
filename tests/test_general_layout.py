@@ -30,11 +30,11 @@ STRUCTURED = (
     'inverter_rl_load', 'llc_bridge_rectifier', 'long_labels', 'parallel_rlc',
     'rc_ladder', 'sepic', 'six_parallel_branches', 'synchronous_buck_input_filter',
     'three_phase_rectifier', 'three_phase_source_load', 'two_sources',
-    'voltage_divider',
+    'voltage_divider', 'wheatstone_bridge',
 )
-# Drawn, and electrically right, only with the second routing pass.
-REROUTED = ('wheatstone_bridge',)
-# Not yet laid out well: the report must say so.
+# Electrically right only with the second routing pass, and therefore not
+# acceptable: no layout rule places these yet.
+REROUTED = ()
 NOT_ACCEPTABLE = ('npc_leg',)
 
 
@@ -288,20 +288,18 @@ class NotAcceptableIsSaid(unittest.TestCase):
             Schematic.from_netlist(circuit('npc_leg')).render(path, force=True)
             self.assertTrue(os.path.exists(path))
 
-    def test_a_detour_is_named(self):
-        """A rerouted net with two bends in one wire is a detour, by name."""
-        schematic, card = drawn('wheatstone_bridge')
-        self.assertTrue(schematic.rerouted_nets)
-        net = schematic.rerouted_nets[0]
-        a, b = (schematic.placed[r].port(p) for r, p in schematic.netlist.nets[net][:2])
-        # the same connection drawn the long way round: two bends in one wire
-        far = max(p.bbox[3] for p in schematic.placed.values()) + 8 * netroute.G
-        schematic.paths[net] = [[a, (a[0], far), (b[0], far), b]]
-        strained = schematic._tangled_nets()
-        self.assertEqual(len(strained), 1)
-        self.assertIn(f'net {net} is drawn with a detour (2 bends', strained[0])
-        self.assertIn('the engine found no direct place for it', strained[0])
-        self.assertFalse(schematic.evaluate().acceptable)
+    def test_every_rerouted_net_is_named_and_blocks_acceptance(self):
+        """A net placed by the second pass was placed by a search, not by a
+        layout rule; the drawing is right but is not handed over as good."""
+        for name in REROUTED + NOT_ACCEPTABLE:
+            with self.subTest(name):
+                schematic, card = drawn(name)
+                self.assertTrue(schematic.rerouted_nets)
+                self.assertEqual(card.raw['tangled'], len(schematic.rerouted_nets))
+                for net in schematic.rerouted_nets:
+                    self.assertTrue([f for f in card.faults if f.startswith(
+                        f'net {net} had to be led round other wires')], (net, card.faults))
+                self.assertFalse(card.acceptable)
 
     def test_a_wire_hard_against_another_net_is_named(self):
         from aipe_sketch.pipeline import _runs_beside

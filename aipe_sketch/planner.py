@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from dataclasses import dataclass
 
-from .analysis import find_legs, find_bridges, repeated_classes
+from .analysis import POLARITY, Leg, find_legs, find_bridges, repeated_classes
 from .electrical import CONTROL_PORTS, ROLES, is_reference, power_ports
 
 
@@ -54,6 +54,15 @@ def graph_analysis(netlist):
                       for r, p in members)}
     sources = {r for r, c in n.components.items()
                if c.kind != 'terminal' and (c.role == 'source' or ROLES.get(c.kind) == 'source')}
+    # The input is the first source named, together with the sources
+    # equivalent to it (the phases of a supply).  Any other source is where
+    # the power goes, a battery being charged or a second DC bus, and is
+    # drawn where a load would be.  Its negative terminal still names a return.
+    declared = [r for r in n.components if r in sources]
+    if declared:
+        twins = next((set(v) for v in repeated_classes(n).values() if declared[0] in v),
+                     {declared[0]})
+        sources = sources & twins
     controls, interfaces, references = [], [], []
     for r, c in sorted(n.components.items()):
         if is_reference(c):
@@ -83,18 +92,66 @@ def graph_analysis(netlist):
     # (the AC side of a rectifier): its negative terminal names no reference.
     found = find_legs(n)
 
+    def series_end(net, seen):
+        """The net a series path of two-terminal parts leads to from ``net``."""
+        seen = set(seen)
+        while True:
+            others = [(r, p) for r, p in n.nets[net] if r not in seen
+                      and p not in CONTROL_PORTS.get(n.components[r].kind, ())
+                      and n.components[r].kind != 'terminal']
+            if len(others) != 1:
+                return net
+            r, p = others[0]
+            ports = power_ports(n.components[r])
+            if len(ports) != 2 or n.components[r].kind in POLARITY or r in sources:
+                return net
+            seen.add(r)
+            net = n.net_of(r, ports[1] if p == ports[0] else ports[0])
+
     def fed_across(leg):
         if any(is_reference(n.components[r]) for r, _ in n.nets[leg.mid]):
             return False
         mids = {other.mid for other in found
                 if (other.top_net, other.bottom_net) == (leg.top_net, leg.bottom_net)}
-        return any({net for net, _ in n.ports_of(r)} <= mids
-                   and len({net for net, _ in n.ports_of(r)}) == 2
-                   for r, c in n.components.items()
-                   if c.kind != 'terminal' and (c.role == 'source' or ROLES.get(c.kind) == 'source'))
+        for r in sources:
+            ends = {series_end(net, {r}) for net, _ in n.ports_of(r)}
+            if len(ends) == 2 and ends <= mids and leg.mid in ends:
+                return True
+        return False
 
     legs = [leg for leg in found if leg.mid not in returns or fed_across(leg)]
+    # The legs of one bridge are alike: a diode over a switch and a switch
+    # over a diode on the same rails are a boost stage and a buck stage, not
+    # two legs of one bridge.
+    # Unlike legs do form one bridge when a branch joins their midpoints: the
+    # two legs of a two-switch forward converter carry its primary winding.
+    def joined(a, b):
+        for r, c in n.components.items():
+            if c.kind == 'transformer':
+                pairs = [('p1', 'p2'), ('s1', 's2')]
+            elif len(power_ports(c)) == 2 and c.kind not in POLARITY and r not in sources:
+                pairs = [tuple(power_ports(c))]
+            else:
+                continue
+            for first, second in pairs:
+                ends = {series_end(n.net_of(r, first), {r}), series_end(n.net_of(r, second), {r})}
+                if ends == {a.mid, b.mid}:
+                    return True
+        return False
+
+    families = []
     for family in find_bridges(legs):
+        alike = {}
+        for leg in family:
+            alike.setdefault((n.components[leg.high].kind, n.components[leg.low].kind),
+                             []).append(leg)
+        groups = list(alike.values())
+        if len(groups) > 1 and any(joined(a, b) for i, first in enumerate(groups)
+                                   for second in groups[i + 1:]
+                                   for a in first for b in second):
+            groups = [family]
+        families.extend(groups)
+    for family in families:
         leg = family[0]
         if not leg.top_net or not leg.bottom_net or leg.top_net == leg.bottom_net:
             continue
@@ -115,6 +172,25 @@ def graph_analysis(netlist):
             bridges.append(valid)
             occupied.update(r for l in valid for r in (l.high, l.low))
             returns.add(leg.bottom_net)
+    # Legs of passives join the bridge whose rails they stand across, or form
+    # a bridge of their own when at least two stand across the terminals of
+    # a source (a measuring bridge).  One alone is a divider and stays a
+    # series part and a shunt part.
+    rails = {}
+    for family in bridges:
+        rails.setdefault((family[0].top_net, family[0].bottom_net), family)
+    passive = {}
+    for leg in _passive_legs(n, set(rails), sources, returns, occupied):
+        passive.setdefault((leg.top_net, leg.bottom_net), []).append(leg)
+    for pair, members in sorted(passive.items()):
+        if pair in rails:
+            rails[pair].extend(members)
+        elif len(members) > 1:
+            bridges.append(members)
+            returns.add(pair[1])
+        else:
+            continue
+        occupied.update(r for leg in members for r in (leg.high, leg.low))
     power = {r for r, c in n.components.items()
              if c.kind != 'terminal' and not is_reference(c)}
     pairs = defaultdict(list)
@@ -180,6 +256,12 @@ def graph_analysis(netlist):
             r = b.members[0]
             windings[i] = [{n.net_of(r, p) for p in pair}
                            for pair in (('p1', 'p2'), ('s1', 's2'))]
+        elif b.motif == 'bridge' and len(b.legs) > 1:
+            # Likewise a bridge reached through one of its midpoints (the
+            # secondary side of a resonant converter) waits for the series
+            # path into its other midpoint.  Reached through its rails it
+            # does not wait: its midpoints then lead onwards.
+            windings[i] = [{mid for _, _, mid in b.legs}]
     deferred = {}
     while queue or deferred:
         if not queue:
@@ -240,6 +322,14 @@ def graph_analysis(netlist):
                           key=lambda net: (min((dist.get(j, len(blocks))
                                                for j in net_blocks.get(net, ()) if j != i),
                                               default=len(blocks)), net))
+        if i in roots and b.motif != 'source':
+            # A circuit without a source starts at an interface: the first
+            # block is entered from the net that leads outside, not from
+            # the one that leads on.
+            outside = [net for net in incoming
+                       if not net_blocks.get(net, set()) - {i}
+                       and any(n.components[r].interface == 'power' for r, _ in n.nets[net])]
+            incoming = outside + [net for net in incoming if net not in outside]
         result.append(Block(b.id, b.motif, b.members, b.legs,
                             incoming[0] if incoming else None,
                             tuple(sorted(incident & returns))))
@@ -305,3 +395,47 @@ def auto_plan(netlist, analysis=None):
         data['blocks'] = tuple(Block(**b) for b in data['blocks'])
         return AutoPlan(**data)
     return graph_analysis(netlist)
+
+
+_PASSIVE_KINDS = {'res': 'res', 'cap': 'cap', 'cap_pol': 'cap', 'ind': 'ind', 'ind_core': 'ind'}
+
+
+def _passive_legs(n, rails, sources, returns, taken):
+    """Two like passives in series across a rail pair, tapped between them.
+
+    A split DC link, the capacitor leg of a half-bridge resonant converter
+    and the arms of a measuring bridge are drawn as legs: one part above the
+    other, the tap between them.  The rail pair must be known already, from a
+    leg of devices or from the two terminals of a source; the tap must have
+    a third connection, or the two parts are merely in series.
+    """
+    rails = set(rails)
+    for r in sorted(sources):
+        nets = dict((p, net) for net, p in n.ports_of(r))
+        if set(nets) == {'p', 'n'} and nets['p'] != nets['n']:
+            rails.add((nets['p'], nets['n']))
+    taken = set(taken)
+    out = []
+    for top, bottom in sorted(rails):
+        for upper in sorted(n.components):
+            kind = _PASSIVE_KINDS.get(n.components[upper].kind)
+            if kind is None or upper in taken:
+                continue
+            ends = [net for net, _ in n.ports_of(upper)]
+            if len(ends) != 2 or top not in ends or ends[0] == ends[1]:
+                continue
+            mid = ends[1] if ends[0] == top else ends[0]
+            if mid in (top, bottom) or mid in returns:
+                continue
+            members = {r for r, p in n.nets[mid]
+                       if p not in CONTROL_PORTS.get(n.components[r].kind, ())}
+            if len(members) < 3:
+                continue
+            lower = [r for r in sorted(members) if r != upper and r not in taken
+                     and _PASSIVE_KINDS.get(n.components[r].kind) == kind
+                     and {net for net, _ in n.ports_of(r)} == {mid, bottom}]
+            if len(lower) != 1:
+                continue
+            out.append(Leg(upper, lower[0], mid, top, bottom))
+            taken.update((upper, lower[0]))
+    return out

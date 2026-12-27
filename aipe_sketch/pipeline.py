@@ -384,12 +384,13 @@ class Schematic:
         return card
 
     def _tangled_nets(self):
-        """What is wrong with the nets the second routing pass had to place.
+        """One sentence for every net the second routing pass had to place.
 
-        A net led round other wires is electrically right, but a drawing in
-        which it wanders, or runs hard against another wire, is not one a
-        reader should be handed as acceptable.  Returns one sentence per
-        strained net; nets the trunk router placed are not judged here.
+        A net led round other wires is electrically right, and the read-back
+        proves it.  But it was placed by a search, not by a layout rule, and
+        on the circuits tried such drawings read poorly more often than
+        well.  So a drawing with any such net is not acceptable: it is
+        written only when the caller forces it, and says so.
         """
         out = []
         rerouted = set(getattr(self, 'rerouted_nets', ()))
@@ -399,22 +400,15 @@ class Schematic:
             wires = self.paths.get(net) or []
             if not wires:
                 continue
-            bends = max(router.bend_count(pts) for pts in wires)
-            length = sum(router.path_length(pts) for pts in wires)
-            pts = [self.placed[r].port(p) for r, p in self.netlist.nets[net]]
-            direct = (max(p[0] for p in pts) - min(p[0] for p in pts) +
-                      max(p[1] for p in pts) - min(p[1] for p in pts))
-            ratio = length / max(direct, G)
-            if bends >= 2 or ratio > 1.5:
-                out.append(f'net {net} is drawn with a detour ({bends} bends, '
-                           f'{ratio:.1f} times the direct distance): the engine '
-                           'found no direct place for it')
-                continue
+            bends = sum(router.bend_count(pts) for pts in wires)
             close = sorted({other for other, others in segments.items() if other != net
                             and any(_runs_beside(a, b) for a in segments[net] for b in others)})
             if close:
-                out.append(f'net {net} runs less than one grid step beside net '
-                           f'{close[0]}: the engine found no clear place for it')
+                out.append(f'net {net} had to be led round other wires and runs less '
+                           f'than one grid step beside net {close[0]}')
+            else:
+                out.append(f'net {net} had to be led round other wires ({bends} bend(s)): '
+                           'the layout rules found no place for it')
         return out
 
     def repair(self):

@@ -27,7 +27,11 @@ PARTS = {
     # the plain source circle; direction comes from the arrow in parts.DECOR
     'isource':  dict(sym='g11181', anchor=(60.854, 78.7185),
                      pins={'p': (0, -H), 'n': (0, H)}),
+    # The sheet frames its battery in a square whose sides the leads do not
+    # reach; in a circuit that frame reads as a body the wires pass through.
+    # Only the two plates and the two leads are kept.
     'battery':  dict(sym='g5754',  anchor=(144.198, 61.521),
+                     keep=('path5527', 'path5529', 'path5580', 'path5582'),
                      pins={'p': (0, -2.646), 'n': (0, 2.646)}),
 
     # --- passives ----------------------------------------------------

@@ -178,7 +178,7 @@ _GATES = (
     ('label_overlap', '{n} label(s) lie on a part, a wire or another label'),
     ('out_of_bounds', '{n} item(s) lie outside the sheet'),
     ('unplaced_labels', '{n} label(s) have no free place'),
-    ('tangled', '{n} net(s) take a detour or run hard against another net'),
+    ('tangled', '{n} net(s) had to be led round other wires; no layout rule placed them'),
     ('rail_step', 'a supply rail changes height ({n} step(s))'),
     ('floating_end', '{n} wire end(s) end in the air'),
     ('external_marker', '{n} terminal marker(s) do not sit at the end of their wire'),

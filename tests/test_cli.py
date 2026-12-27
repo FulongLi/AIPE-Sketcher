@@ -232,7 +232,7 @@ class TestValidate(TempDir):
         self.assertFalse(layout['acceptable'])
         self.assertTrue(layout['rerouted_nets'])
         reasons = layout['not_acceptable_because']
-        self.assertTrue(any('take a detour' in r for r in reasons), reasons)
+        self.assertTrue(any('led round other wires' in r for r in reasons), reasons)
         self.assertNotIn('svg', report['outputs'])
         status, text = run('render', fixture, '-o', self.dir)
         self.assertIn('because: ', text)
