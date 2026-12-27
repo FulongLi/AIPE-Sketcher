@@ -77,7 +77,24 @@ def graph_analysis(netlist):
     # repeated legs or a source/passive connected across the outer pair.
     bridges = []
     occupied = set()
-    for family in find_bridges(find_legs(n)):
+    # The node between the two devices of a leg is a switching node, never
+    # the reference: two devices that merely share the return are not a leg.
+    # The exception is a source connected across the midpoints of two legs
+    # (the AC side of a rectifier): its negative terminal names no reference.
+    found = find_legs(n)
+
+    def fed_across(leg):
+        if any(is_reference(n.components[r]) for r, _ in n.nets[leg.mid]):
+            return False
+        mids = {other.mid for other in found
+                if (other.top_net, other.bottom_net) == (leg.top_net, leg.bottom_net)}
+        return any({net for net, _ in n.ports_of(r)} <= mids
+                   and len({net for net, _ in n.ports_of(r)}) == 2
+                   for r, c in n.components.items()
+                   if c.kind != 'terminal' and (c.role == 'source' or ROLES.get(c.kind) == 'source'))
+
+    legs = [leg for leg in found if leg.mid not in returns or fed_across(leg)]
+    for family in find_bridges(legs):
         leg = family[0]
         if not leg.top_net or not leg.bottom_net or leg.top_net == leg.bottom_net:
             continue

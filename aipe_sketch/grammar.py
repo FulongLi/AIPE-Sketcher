@@ -4,14 +4,15 @@ This is the only auto-planning layer that knows rows, orientations or spacing.
 No circuit name or reference designator has drawing significance here.
 """
 from .plan import Group, Item, LayoutPlan, ROWS, ROWS_TALL, Slot
-from .electrical import power_ports
+from .electrical import is_reference, power_ports
 from .analysis import POLARITY
 from .pins import PARTS, COARSE
 
 
-def specs_offset(kind, port):
+def specs_offset(kind, port, rot=0):
     """Horizontal offset of a port from its symbol's anchor, in grid steps."""
-    return PARTS[kind]['pins'][port][0] / COARSE
+    from .placement import _transform
+    return _transform(PARTS[kind]['pins'][port], rot, False)[0] / COARSE
 
 
 def lower(plan, netlist):
@@ -35,10 +36,14 @@ def lower(plan, netlist):
     # net it is fed from and passes it on.
     family = {ref: i for i, refs in enumerate(plan.repeated) for ref in refs}
     lane_slots = {}
-    source_rows = _source_lanes(plan, netlist, family, rows)
+    stacked = {}                    # source lying on a lane -> its row
+    source_rows, mid_lanes = _source_lanes(plan, netlist, family, rows)
+    for block in plan.blocks:
+        if not any(mid in mid_lanes for _, _, mid in block.legs):
+            mid_lanes.update(_midpoint_lanes(block, plan, netlist, family, rows))
 
-    def slot(ref, row, rot=0):
-        s = Slot(Item(ref, row, rot=rot))
+    def slot(ref, row, rot=0, mirror=False):
+        s = Slot(Item(ref, row, rot=rot, mirror=mirror))
         locations[ref] = s
         for gate, port in controls.get(ref, ()):
             # The renderer co-locates this invisible control interface with
@@ -76,21 +81,63 @@ def lower(plan, netlist):
                                   (lo, POLARITY[netlist.components[lo].kind][1])):
                     net = netlist.net_of(ref, port)
                     net_rows[net] = 'dc_pos' if ref == hi else 'dc_neg'
-            for net, row in _midpoint_lanes(block, plan, netlist, family, rows).items():
-                net_rows[net] = row
+            for _, _, mid in block.legs:
+                if mid in mid_lanes:
+                    net_rows[mid] = mid_lanes[mid]
             level = 'dc_pos' if block.incoming in [l[2] for l in block.legs] else 'mid'
         elif motif == 'source':
-            slots = [slot(r, ('dc_pos', 'dc_neg')) for r in block.members]
+            live = [net for r in block.members for net, _ in netlist.ports_of(r)
+                    if net not in plan.return_nets]
+            if len(block.members) == 1 and live and live[0] in source_rows:
+                # Equivalent sources are stacked in one column, each lying on
+                # its own lane with its positive terminal towards the path
+                # it feeds (the three sources of a three-phase supply).
+                r = block.members[0]
+                shared, _ = lane_slots.get(family[r], (None, None))
+                stacked[r] = source_rows[live[0]]
+                if shared is None:
+                    slots = [slot(r, source_rows[live[0]], rot=90)]
+                    lane_slots[family[r]] = (slots[0], None)
+                else:
+                    shared.items.append(Item(r, source_rows[live[0]], rot=90))
+                    locations[r] = shared
+                    slots = []
+            else:
+                slots = [slot(r, ('dc_pos', 'dc_neg')) for r in block.members]
             for r in block.members:
                 for net, p in netlist.ports_of(r):
                     if net not in plan.return_nets:
                         net_rows[net] = source_rows.get(net, 'dc_pos')
             level = 'dc_pos'
         elif motif in ('shunt_branch', 'parallel_block'):
-            slots = [slot(r, (level, 'dc_neg')) for r in block.members]
+            slots = []
+            # A branch between two lanes stands between them; any other
+            # hangs from its node to the return rail.
+            foot, far = 'dc_neg', None
+            ends = {netlist.net_of(block.members[0], p)
+                    for p in power_ports(netlist.components[block.members[0]])}
+            other = next(iter(ends - {block.incoming}), None)
+            if other in net_rows and other not in plan.return_nets \
+                    and not isinstance(level, str) and not isinstance(net_rows[other], str) \
+                    and net_rows[other] != level:
+                foot, far = net_rows[other], other
+            upper = far if far is not None and foot < level else block.incoming
+            for r in block.members:
+                # A part whose upper terminal as drawn belongs on the lower
+                # net is turned upside down, about its own vertical axis, so
+                # its wires do not have to cross (a diode with its cathode
+                # on the return).
+                flip = _upside_down(netlist, r, upper, plan.return_nets)
+                # a branch hanging from a lane above the top rail stands at
+                # the usual height, level with its siblings; its tap rises
+                head = level
+                if not isinstance(level, str) and level < rows['dc_pos'] and far is None:
+                    head = 'dc_pos'
+                slots.append(slot(r, (head, foot), rot=180 if flip else 0, mirror=flip))
             for r in block.members:
                 for net, p in netlist.ports_of(r):
-                    if net not in plan.return_nets and p in power_ports(netlist.components[r]):
+                    if net not in plan.return_nets and net != far \
+                            and p in power_ports(netlist.components[r]):
                         net_rows[net] = level
             if motif == 'shunt_branch':
                 r = block.members[0]
@@ -103,16 +150,26 @@ def lower(plan, netlist):
             winding_nets = {netlist.net_of(r, p) for p in ('p1', 'p2', 's1', 's2')}
             bridge_mids = {l[2] for b in plan.blocks for l in b.legs}
             between_bridges = winding_nets <= bridge_mids
-            # The dotted primary terminal is the one drawn on the series
-            # path, whichever primary net was reached first.
-            first = netlist.net_of(r, 'p1')
+            # Each winding is drawn with the terminal that belongs on the
+            # series path at the top and the one on the return at the foot.
+            # The symbol is turned over or drawn with its secondary dot at
+            # the lower end accordingly, so the dots stay with 'p1' and 's1'.
+            upper_p, upper_s = _winding_tops(netlist, r, net_rows, plan.return_nets)
+            if between_bridges:
+                upper_p, upper_s = 'p1', 's1'
+            first = netlist.net_of(r, upper_p)
             if first in net_rows and first not in plan.return_nets:
                 level = net_rows[first]
             # Port alignment is lowered using actual symbol offsets at placement.
             slots = [slot(r, 'mid' if between_bridges else level)]
+            body = slots[0].items[0]
+            if upper_p == 'p2':
+                body.rot, body.mirror = 180, True
+            if (upper_p == 'p1') != (upper_s == 's1'):
+                body.variant = '_transformer_secondary_reversed'
             if not between_bridges:
-                slots[0].items[0].align_port = 'p1'
-            for p in ('p1', 's1'):
+                body.align_port = upper_p
+            for p in (upper_p, upper_s):
                 net_rows[netlist.net_of(r, p)] = level
             if r in under:
                 # The switch that closes the primary to the return hangs in
@@ -141,24 +198,58 @@ def lower(plan, netlist):
                 # a/b passives enter at a; a diode enters at its anode.
                 top_port = 'k' if c.kind == 'diode' else power_ports(c)[0]
                 rotation = -90 if incoming_port == top_port else 90
-                shared = lane_slots.get(family.get(r))
-                if shared is not None and not isinstance(level, str) and all(
-                        item.row != level for item in shared.items):
+                # a part that feeds a bridge midpoint is drawn on the lane
+                # of that midpoint, so it meets the leg without a step
+                ahead = [mid_lanes[net] for net in sorted(nets - {block.incoming})
+                         if net in mid_lanes]
+                if ahead:
+                    level = ahead[0]
+                shared, fed_from = lane_slots.get(family.get(r), (None, None))
+                taken = {rows.get(item.row, item.row) for item in shared.items
+                         if item.ref in family} if shared else set()
+                if shared is not None and rows.get(level, level) not in taken:
                     # a sibling on another lane: same column, own row
+                    shared.items.append(Item(r, level, rot=rotation))
+                    locations[r] = shared
+                elif shared is not None and fed_from == block.incoming:
+                    # a sibling fed from the same node (the phases of an
+                    # interleaved converter): a new lane above the others
+                    level = min(taken) - LANE_PITCH
                     shared.items.append(Item(r, level, rot=rotation))
                     locations[r] = shared
                 else:
                     slots.append(slot(r, level, rot=rotation))
-                    if r in family and not isinstance(level, str):
-                        lane_slots[family[r]] = slots[-1]
+                    if r in family:
+                        lane_slots[family[r]] = (slots[-1], block.incoming)
                 for net in nets - set(plan.return_nets):
-                    net_rows[net] = level
+                    if net != block.incoming or net not in net_rows:
+                        net_rows[net] = level
         if slots:
             groups.append(Group(block.id, 'bridge' if motif == 'bridge' else
                                 'source' if motif == 'source' else 'filter', slots))
 
+    # The common node of stacked sources is a vertical line through their
+    # terminals; a reference on it hangs from the foot of that line.
+    star = {}
+    for net in plan.return_nets:
+        members = [(r, p) for r, p in netlist.nets[net]
+                   if not is_reference(netlist.components[r])]
+        if members and all(r in stacked for r, _ in members):
+            star[net] = members
+            trunks[net] = ('v', '%s.%s' % members[0])
+            net_rows.pop(net, None)
+    for ref, net in plan.references:
+        if net in star:
+            source, port = star[net][0]
+            home = locations[source]
+            foot = max(stacked[r] for r, _ in star[net]) + 2
+            home.items.append(Item(ref, foot, dx=specs_offset(
+                netlist.components[source].kind, port, rot=90)))
+            locations[ref] = home
     # Attach ground/reference glyphs to a nearby branch on their actual net.
     for ref, net in plan.references:
+        if net in star:
+            continue
         candidates = [r for r, p in netlist.nets[net] if r in locations
                       and netlist.components[r].kind != 'terminal']
         order = {item.ref: (gi, si) for gi, group in enumerate(groups)
@@ -221,23 +312,52 @@ def _series_feed(netlist, net, exclude):
 
 
 def _source_lanes(plan, netlist, family, rows):
-    """Rows for the outputs of equivalent sources that feed separate paths."""
+    """Rows for the outputs of equivalent sources that feed separate paths.
+
+    Returns ({source output net: row}, {bridge midpoint: row}).  The second
+    is filled when the sources feed the legs of one bridge directly; the
+    window between its devices is then made tall enough for the lanes.
+    """
     groups = {}
     for block in plan.blocks:
         if block.motif != 'source' or len(block.members) != 1:
             continue
         ref = block.members[0]
         live = [net for net, _ in netlist.ports_of(ref) if net not in plan.return_nets]
-        if ref in family and len(live) == 1 and _series_feed(netlist, live[0], {ref}):
+        if ref in family and len(live) == 1 and len(netlist.components[ref].ports) == 2:
             groups.setdefault(family[ref], []).append(live[0])
-    out = {}
+    out, mids = {}, {}
     for nets in groups.values():
-        if len(nets) > 1 and len(set(nets)) == len(nets):
+        if len(nets) < 2 or len(set(nets)) != len(nets):
+            continue
+        bridge = next((b for b in plan.blocks
+                       if b.legs and set(nets) == {mid for _, _, mid in b.legs}), None)
+        if bridge is not None:
+            lanes = _window_lanes(rows, len(nets))
+            for net, row in zip(nets, lanes):
+                out[net] = mids[net] = row
+        elif all(_series_feed(netlist, net, {r for r, _ in netlist.nets[net]
+                                               if netlist.components[r].kind in
+                                               ('vsource', 'isource', 'battery')})
+                 for net in nets):
             for i, net in enumerate(nets):
-                # the first source is the leftmost and takes the top lane, so
-                # no lane has to cross the riser of a later source
                 out[net] = rows['dc_pos'] - LANE_PITCH * (len(nets) - 1 - i)
-    return out
+    return out, mids
+
+
+def _window_lanes(rows, count):
+    """``count`` lane rows between the upper and lower devices of a bridge.
+
+    The window is made tall enough for them, a component dimension apart
+    and clear of both devices.
+    """
+    first = rows['high'] + 4
+    last = first + LANE_PITCH * (count - 1)
+    rows['mid'] = (first + last) / 2
+    rows['low'] = max(rows['low'], last + 4)
+    rows['gate_low'] = rows['low'] + 1
+    rows['dc_neg'] = rows['low'] + 2
+    return [first + LANE_PITCH * i for i in range(count)]
 
 
 def _midpoint_lanes(block, plan, netlist, family, rows):
@@ -254,24 +374,23 @@ def _midpoint_lanes(block, plan, netlist, family, rows):
         return {}
     if any({net for net, _ in netlist.ports_of(f)} <= mids for f in feeds):
         return {}                      # a branch between two legs, not a lane
-    first = rows['high'] + 4
-    lanes = {mid: first + LANE_PITCH * i for i, (_, _, mid) in enumerate(block.legs)}
-    last = first + LANE_PITCH * (len(block.legs) - 1)
-    rows['mid'] = (first + last) / 2
-    rows['low'] = max(rows['low'], last + 4)
-    rows['gate_low'] = rows['low'] + 1
-    rows['dc_neg'] = rows['low'] + 2
-    return lanes
+    return {mid: row for (_, _, mid), row in
+            zip(block.legs, _window_lanes(rows, len(block.legs)))}
 
 
 def _trace(netlist, plan, net, came_from):
+    came_from = set(came_from) if isinstance(came_from, (set, tuple, list)) else {came_from}
+    return _trace_from(netlist, plan, net, came_from)
+
+
+def _trace_from(netlist, plan, net, seen):
     """Follow a series path back from ``net`` to the net it starts on.
 
     The path continues through any two-terminal part that is the only other
     power member of the net.  Returns the last net reached.
     """
     from .electrical import CONTROL_PORTS, power_ports
-    seen = {came_from}
+    seen = set(seen)
     while True:
         others = [(r, p) for r, p in netlist.nets[net] if r not in seen
                   and p not in CONTROL_PORTS.get(netlist.components[r].kind, ())
@@ -302,6 +421,22 @@ def _winding_rows(plan, netlist):
     from .electrical import ROLES
     bridges = [{mid for _, _, mid in b.legs} for b in plan.blocks if len(b.legs) == 2]
     seeds, centred = {}, False
+    for block in plan.blocks:
+        # a load network slung between the two midpoints, behind a series part
+        if block.motif not in ('shunt_branch', 'parallel_block'):
+            continue
+        first = netlist.components[block.members[0]]
+        if len(first.ports) != 2 or first.kind in POLARITY:
+            continue
+        nets = [net for net, _ in netlist.ports_of(block.members[0])]
+        ends = {net: _trace(netlist, plan, net, block.members) for net in nets}
+        if any(set(ends.values()) == mids for mids in bridges) and set(nets) not in bridges:
+            centred = True
+            # the side reached through a series part is drawn on top
+            upper = next((net for net in nets if ends[net] != net),
+                         block.incoming if block.incoming in ends else nets[0])
+            for net in nets:
+                seeds[ends[net]] = -2 if net == upper else 2
     for ref, component in sorted(netlist.components.items()):
         if component.kind == 'transformer':
             nets = {p: netlist.net_of(ref, p) for p in ('p1', 'p2', 's1', 's2')}
@@ -331,9 +466,11 @@ def _switch_under_winding(plan, netlist):
         if block.motif != 'isolation':
             continue
         ref = block.members[0]
-        if netlist.net_of(ref, 'p1') != block.incoming:
+        nets = {p: netlist.net_of(ref, p) for p in ('p1', 'p2')}
+        live = [p for p in nets if nets[p] == block.incoming]
+        if len(live) != 1:
             continue
-        net = netlist.net_of(ref, 'p2')
+        net = nets['p2' if live[0] == 'p1' else 'p1']
         others = [(r, p) for r, p in netlist.nets[net] if r != ref
                   and p not in CONTROL_PORTS.get(netlist.components[r].kind, ())]
         if len(others) != 1:
@@ -345,3 +482,34 @@ def _switch_under_winding(plan, netlist):
                 and netlist.net_of(switch, POLARITY[kind][1]) in plan.return_nets:
             out[ref] = switch
     return out
+
+
+def _upside_down(netlist, ref, incoming, returns):
+    """Whether an upright two-terminal part must be drawn top to bottom."""
+    from .electrical import power_ports
+    component = netlist.components[ref]
+    ports = power_ports(component)
+    pins = PARTS.get(component.kind, {}).get('pins')
+    if len(ports) != 2 or not pins:
+        return False
+    top = min(ports, key=lambda port: pins[port][1])
+    bottom = next(port for port in ports if port != top)
+    top_net, bottom_net = netlist.net_of(ref, top), netlist.net_of(ref, bottom)
+    if top_net == bottom_net:
+        return False
+    if bottom_net == incoming and top_net != incoming:
+        return True
+    return top_net in returns and bottom_net not in returns
+
+
+def _winding_tops(netlist, ref, net_rows, returns):
+    """(primary port, secondary port) drawn at the upper end of a transformer."""
+    def top(first, second):
+        a, b = netlist.net_of(ref, first), netlist.net_of(ref, second)
+        on_path = lambda net: net in net_rows and net not in returns
+        if on_path(b) and not on_path(a):
+            return second               # fed through its undotted terminal
+        if a in returns and b not in returns:
+            return second               # the dotted terminal is on the return
+        return first
+    return top('p1', 'p2'), top('s1', 's2')

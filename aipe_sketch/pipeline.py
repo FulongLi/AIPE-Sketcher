@@ -176,7 +176,12 @@ class Schematic:
                 orient, gpos = spec
                 offset = 0.0 if local_trunk else self._route_offset[0 if orient == 'v' else 1]
                 if isinstance(gpos, str):
-                    if gpos in self.plan.rows:       # a named row
+                    if '.' in gpos and gpos.split('.')[0] in self.placed:
+                        ref, port = gpos.split('.', 1)   # a port's own axis
+                        point = self.placed[ref].port(port)
+                        gpos = (point[0] if orient == 'v' else point[1]) / G
+                        offset = 0.0
+                    elif gpos in self.plan.rows:     # a named row
                         gpos = self.plan.rows[gpos]
                     else:                            # a component's own axis
                         ref = self.placed[gpos]
@@ -350,6 +355,15 @@ class Schematic:
                                   for g in self.plan.groups],
                               notes=self._notes,
                               registry=self.specs)
+        tangled = self._tangled_nets()
+        card.raw['tangled'] = len(tangled)
+        if tangled:
+            card.sub['routing'] = max(0, card.sub['routing'] - 25 * len(tangled))
+            card.cost += 20000 * len(tangled)
+            card.faults.extend(
+                f'net {net} is drawn with a detour ({bends} bends, {ratio:.1f} times '
+                'the direct distance): the engine found no direct place for it'
+                for net, bends, ratio in tangled)
         card.raw['unplaced_labels'] = len(self.homeless_labels)
         if self.homeless_labels:
             card.sub['labelling'] = max(0, card.sub['labelling'] - 20 * len(self.homeless_labels))
@@ -357,6 +371,29 @@ class Schematic:
             card.faults.extend(f'{ref}: label has no collision-free position'
                                for ref in self.homeless_labels)
         return card
+
+    def _tangled_nets(self):
+        """Rerouted nets that reach their terminals only by a detour.
+
+        A net the second routing pass had to lead round other wires is
+        electrically right, but a drawing in which it wanders is not one a
+        reader should be handed as acceptable.  Returns
+        [(net, most bends in one wire, length over direct distance)].
+        """
+        out = []
+        for net in getattr(self, 'rerouted_nets', ()):
+            wires = self.paths.get(net) or []
+            if not wires:
+                continue
+            bends = max(router.bend_count(pts) for pts in wires)
+            length = sum(router.path_length(pts) for pts in wires)
+            pts = [self.placed[r].port(p) for r, p in self.netlist.nets[net]]
+            direct = (max(p[0] for p in pts) - min(p[0] for p in pts) +
+                      max(p[1] for p in pts) - min(p[1] for p in pts))
+            ratio = length / max(direct, G)
+            if bends > 2 or ratio > 1.5:
+                out.append((net, bends, ratio))
+        return out
 
     def repair(self):
         """Report geometry selection and any unresolved label placement.
@@ -444,7 +481,7 @@ class Schematic:
     def _draw(self, sketch, part):
         spec = part.spec
         if spec.compound is None:
-            sketch.place(part.kind, part.x, part.y, rot=part.rot,
+            sketch.place(part.symbol, part.x, part.y, rot=part.rot,
                          mirror=part.mirror)
         else:
             for kind, dx, dy, rot, mirror in spec.compound['symbols']:
@@ -463,10 +500,19 @@ class Schematic:
 
         for a, b in decor.get('strokes', ()):
             sketch.wire(at(a), at(b))
+        for dx, dy, r in decor.get('dots', ()):
+            sketch.dot(tuple(round(v, 4) for v in at((dx, dy))), r=r)
         # An open ring marks a main power-side boundary and nothing else:
         # not a gate drive, not a control port, never an internal node.
         if part.marker:
             sketch.open_circle(*part.marker)
         for tx, ty, text, size in decor.get('texts', ()):
-            x, y = at((tx, ty))
+            if part.rot or part.mirror:
+                # The mark is positioned by its baseline; what has to turn
+                # with the symbol is the middle of the glyph.
+                lift = 0.3 * size
+                x, y = at((tx, ty - lift))
+                y += lift
+            else:
+                x, y = at((tx, ty))
             sketch.label(x, y, text, size=size, anchor='middle', italic=False)

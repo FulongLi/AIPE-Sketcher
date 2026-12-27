@@ -53,6 +53,15 @@ DECOR = {
                              ((_ARROW_H, -0.85), (0.0, -1.6))]),
 }
 
+# The winding dot of the sheet's transformer: an ellipse of 0.445 mm with a
+# 0.168 mm outline, 1.984 mm from the axis and 4.498 mm from the middle.
+_WINDING_DOT = (1.984, 4.498, 0.529)
+DECOR['_transformer_secondary_reversed'] = dict(dots=[_WINDING_DOT])
+
+# Drawing variants of a kind.  They are chosen by the layout, never named in
+# Circuit IR, and are left out of every listing of kinds.
+VARIANT_OF = {'_transformer_secondary_reversed': 'transformer'}
+
 # ------------------------------------------------------------------ roles
 from .electrical import ROLES, SYMMETRIC_PORTS, canonical_port
 
@@ -209,7 +218,7 @@ class Registry:
             self._specs[kind] = SymbolSpec(
                 kind, entry['sym'], dict(entry['pins']),
                 (x0 - ax, y0 - ay, x1 - ax, y1 - ay),
-                ROLES.get(kind, 'generic'), cleaned=keep,
+                ROLES.get(VARIANT_OF.get(kind, kind), 'generic'), cleaned=keep,
                 port_sides=entry.get('sides'))
         for kind, entry in COMPOUND.items():
             self._specs[kind] = SymbolSpec(
@@ -226,22 +235,26 @@ class Registry:
     def __contains__(self, kind):
         return ALIASES.get(kind, kind) in self._specs
 
+    def _kinds(self):
+        """Kinds a circuit may name; drawing variants are not among them."""
+        return {k: s for k, s in self._specs.items() if k not in VARIANT_OF}
+
     def __iter__(self):
-        return iter(self._specs)
+        return iter(self._kinds())
 
     def items(self):
-        return self._specs.items()
+        return self._kinds().items()
 
     def port_table(self):
-        return {k: sorted(s.ports) for k, s in self._specs.items()}
+        return {k: sorted(s.ports) for k, s in self._kinds().items()}
 
     def as_dict(self):
-        return {k: s.as_dict() for k, s in sorted(self._specs.items())}
+        return {k: s.as_dict() for k, s in sorted(self._kinds().items())}
 
     def audit(self):
         """One row per kind: where its geometry comes from."""
         rows = []
-        for kind, spec in sorted(self._specs.items()):
+        for kind, spec in sorted(self._kinds().items()):
             rows.append(dict(kind=kind, source=spec.source,
                              symbol_id=spec.symbol_id or '',
                              provenance=spec.provenance,

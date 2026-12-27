@@ -15,10 +15,12 @@ class Placed:
     __slots__ = ('ref', 'kind', 'x', 'y', 'rot', 'mirror', 'ports', 'bbox',
                  'group', 'slot', 'row', 'spec', 'label', 'sub', 'label_side',
                  'italic', 'interface', 'label_offset', 'marker',
-                 'margin_override', 'label_side_local', 'label_side_flat', 'label_keepout')
+                 'margin_override', 'label_side_local', 'label_side_flat', 'label_keepout',
+                 'symbol')
 
     def __init__(self, ref, kind, x, y, rot, mirror, ports, bbox, spec):
         self.ref, self.kind = ref, kind
+        self.symbol = kind              # what is drawn: the kind or a variant of it
         self.x, self.y = x, y
         self.rot, self.mirror = rot, mirror
         self.ports, self.bbox, self.spec = ports, bbox, spec
@@ -359,7 +361,7 @@ def place(plan, netlist, specs, text=None):
             for item in slot.items:
                 gxi = gx + item.dx
                 comp = netlist.components[item.ref]
-                spec = specs[comp.kind]
+                spec = specs[item.variant or comp.kind]
                 x = gxi * G
                 y = (plan.row_y(item.row) + item.dy) * G
                 if item.align_port:
@@ -372,6 +374,7 @@ def place(plan, netlist, specs, text=None):
                              ports,
                              _bbox_after(spec.bbox, item.rot, item.mirror, x, y),
                              spec)
+                obj.symbol = item.variant or comp.kind
                 obj.group, obj.slot, obj.row = group.id, si, item.row
                 obj.label, obj.sub = comp.label, comp.sub
                 obj.italic = comp.italic

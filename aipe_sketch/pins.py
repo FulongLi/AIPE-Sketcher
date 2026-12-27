@@ -69,6 +69,19 @@ PARTS = {
                         sides={'p1': 'left', 'p2': 'left',
                                's1': 'right', 's2': 'right'}),
 
+    # The same transformer with the dot of its secondary at the lower end.
+    # Not a kind of its own: the drawing engine chooses it for a
+    # ``transformer`` whose dotted secondary terminal belongs below (a
+    # flyback).  It is the sheet's symbol without the upper secondary dot;
+    # the dot is drawn at the lower end by parts.DECOR.  's1' is still the
+    # dotted terminal.
+    '_transformer_secondary_reversed': dict(
+        sym='g7138', anchor=(57.392, 20.159),
+        keep=('path5742', 'path5744', 'use6557-0', 'g6472-8', 'g6472-7'),
+        pins={'p1': (-3.307, -H), 'p2': (-3.307, H),
+              's1': (3.307, H), 's2': (3.307, -H)},
+        sides={'p1': 'left', 'p2': 'left', 's1': 'right', 's2': 'right'}),
+
     # --- misc --------------------------------------------------------
     # Ground anchors are their connection points, not bbox centres.  Power
     # ground uses the IEC earth bars; digital/signal ground uses the open

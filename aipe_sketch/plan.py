@@ -60,12 +60,14 @@ class Item:
     member of a repeated structure the same offset keeps them identical.
     """
 
-    __slots__ = ('ref', 'row', 'rot', 'mirror', 'label_side', 'dx', 'dy', 'align_port')
+    __slots__ = ('ref', 'row', 'rot', 'mirror', 'label_side', 'dx', 'dy', 'align_port',
+                 'variant')
 
     def __init__(self, ref, row, rot=0, mirror=False, label_side=None,
                  dx=0, dy=0):
         self.ref = ref
         self.align_port = None
+        self.variant = None               # a drawing variant of the kind, or None
         self.row = row
         self.rot = rot
         self.mirror = mirror

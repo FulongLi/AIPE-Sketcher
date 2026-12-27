@@ -10324,7 +10324,7 @@
         "x": 54.0848,
         "y": 12.8832
       },
-      "curated_as": "transformer",
+      "curated_as": "_transformer_secondary_reversed",
       "default_orientation": "vertical",
       "file": "assets/extracted_library/standard_elements/transformer__g7138.svg",
       "flags": [

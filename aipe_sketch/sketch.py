@@ -94,11 +94,11 @@ class Sketch:
             'cx': str(round(x, 4)), 'cy': str(round(y, 4)), 'r': str(r),
             'style': 'fill:#ffffff;stroke:#000000;stroke-width:0.264583'})
 
-    def dot(self, *points):
+    def dot(self, *points, r=DOT_R):
         for p in points:
             ET.SubElement(self.layer, NS + 'circle',
                           {'cx': str(p[0]), 'cy': str(p[1]),
-                           'r': str(DOT_R), 'style': DOT})
+                           'r': str(r), 'style': DOT})
 
     def label(self, x, y, text, sub=None, size=2.82222,
               anchor='middle', italic=True):
