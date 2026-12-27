@@ -113,8 +113,8 @@ The rules were written against one set of circuits and then tried, twice, on
 sets that had not been looked at before (18 and 16 everyday converters and
 networks). Each time about half were acceptable at the first attempt; the
 others were refused as above, and none was drawn wrongly. The rules those
-failures called for were then added. `tests/fixtures/circuits` holds all 74
-circuits: 66 are drawn by the rules alone, 8 are kept as known limits (a
+failures called for were then added. `tests/fixtures/circuits` holds all 78
+circuits: 70 are drawn by the rules alone, 8 are kept as known limits (a
 three-level NPC leg, a flying-capacitor leg, an inverter with a delta load,
 an inverter with an LC filter to a star point, two bucks on one supply, a
 three-terminal filter without a reference, an LED driver with an NPN
@@ -345,7 +345,9 @@ computed.
 
 A voltage note is a `+` at the positive terminal, a `−` at the other and the
 name between them, in a column beside an upright part (below or above a flat
-one), on the side its designator does not prefer. A current note is an
+one), on the side its designator does not prefer. The voltage between two
+nodes stands where a wire of each faces the other across open space, the
+nearest such pair first: a sign at each wire and the name half way. A current note is an
 arrowhead on the wire that ends on the part's terminal, pointing into the
 part at the terminal the current enters, with the name beside the wire. A
 node name stands beside the longest wire of its net. Notes are placed before

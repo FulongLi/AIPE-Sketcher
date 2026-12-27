@@ -3,7 +3,9 @@
 Three kinds, each stating *what* to show and never *where*:
 
 ``voltage``  the voltage across a part: a plus sign at its positive terminal,
-             a minus sign at the other, and the name between them
+             a minus sign at the other, and the name between them; or the
+             voltage between two nodes: a plus sign at a wire of the first,
+             a minus sign at a wire of the second, the name between them
 ``current``  the current through a part: an arrowhead on the wire at one of
              its terminals, and the name beside it
 ``net``      the name of a node, beside one of its wires
@@ -57,7 +59,7 @@ def problems(annotations, circuit):
             continue
         if not isinstance(note.get('label'), str) or not note['label'].strip():
             out.append(f'{where}: label must be a nonempty string')
-        allowed = {'voltage': {'type', 'label', 'across', 'positive'},
+        allowed = {'voltage': {'type', 'label', 'across', 'positive', 'between'},
                    'current': {'type', 'label', 'through', 'into'},
                    'net': {'type', 'label', 'net'}}[kind]
         if set(note) - allowed:
@@ -68,6 +70,19 @@ def problems(annotations, circuit):
         if kind == 'net':
             if note.get('net') not in circuit.nets:
                 out.append(f'{where}: unknown net {note.get("net")!r}')
+            continue
+        if kind == 'voltage' and 'between' in note:
+            pair = note['between']
+            if 'across' in note or 'positive' in note:
+                out.append(f'{where}: give either across (a part) or between (two nets), '
+                           'not both')
+            elif not (isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]):
+                out.append(f'{where}: between must list two different nets, the positive '
+                           'one first')
+            else:
+                for net in pair:
+                    if net not in circuit.nets:
+                        out.append(f'{where}: unknown net {net!r}')
             continue
         key, port_key = ('across', 'positive') if kind == 'voltage' else ('through', 'into')
         ref = note.get(key)
@@ -146,6 +161,56 @@ def _voltage(schematic, note, scale):
                 yield [_sign('+', p[0] + inset, y, 'middle', scale),
                        _name(note['label'], middle, y, 'middle', scale),
                        _sign('\u2212', n[0] - inset, y, 'middle', scale)]
+
+
+def _between(schematic, note, scale):
+    """Candidate layouts for the voltage between two nodes.
+
+    Two wires that face each other across open space, one of each net: the
+    signs stand at the wires, the name half way.  Nearer pairs come first.
+    """
+    positive, negative = note['between']
+    def runs(net, flat):
+        out = []
+        for pts in schematic.paths.get(net, ()):
+            for a, b in router.path_segments(pts):
+                if (abs(a[1] - b[1]) < router.TOL) == flat and a != b:
+                    out.append((a, b))
+        return out
+    sign_h = SIGN_SIZE * scale
+    need = 2 * (sign_h + 0.9) + 1.3 * SIZE * scale       # two signs and a name
+    found = []
+    for a, b in runs(positive, True):
+        for c, d in runs(negative, True):
+            lo = max(min(a[0], b[0]), min(c[0], d[0]))
+            hi = min(max(a[0], b[0]), max(c[0], d[0]))
+            if hi - lo >= 1.5 * G and abs(a[1] - c[1]) >= need:
+                found.append((abs(a[1] - c[1]), 0, lo, hi, a[1], c[1]))
+    for a, b in runs(positive, False):
+        for c, d in runs(negative, False):
+            lo = max(min(a[1], b[1]), min(c[1], d[1]))
+            hi = min(max(a[1], b[1]), max(c[1], d[1]))
+            width = abs(a[0] - c[0])
+            if hi - lo >= 1.5 * G and width >= 3 * sign_h + 1.5 * G:
+                found.append((width, 1, lo, hi, a[0], c[0]))
+    for _, upright, lo, hi, p, n in sorted(found):
+        for fraction in (0.5, 0.3, 0.7, 0.15, 0.85):
+            along = lo + (hi - lo) * fraction
+            if not upright:                     # flat wires, one above the other
+                down = 1 if n > p else -1
+                yield [_sign('+', along, p + down * (0.9 + sign_h / 2) + 0.33 * sign_h,
+                             'middle', scale),
+                       _name(note['label'], along, (p + n) / 2 + 0.33 * SIZE * scale,
+                             'middle', scale),
+                       _sign('\u2212', along, n - down * (0.9 + sign_h / 2) + 0.33 * sign_h,
+                             'middle', scale)]
+            else:                               # upright wires, side by side
+                right = 1 if n > p else -1
+                y = along + 0.33 * SIZE * scale
+                yield [_sign('+', p + right * 1.0, y, 'start' if right > 0 else 'end', scale),
+                       _name(note['label'], (p + n) / 2, y, 'middle', scale),
+                       _sign('\u2212', n - right * 1.0, y, 'end' if right > 0 else 'start',
+                             scale)]
 
 
 def _wire_at(schematic, ref, port):
@@ -228,7 +293,10 @@ def place(schematic, placer, annotations):
     texts, heads, boxes, head_boxes, unplaced = [], [], [], [], []
     for index, note in enumerate(annotations):
         kind = note['type']
-        if kind == 'voltage':
+        apart = kind == 'voltage' and 'between' in note
+        if apart:
+            options = ((ops, None) for ops in _between(schematic, note, scale))
+        elif kind == 'voltage':
             options = ((ops, None) for ops in _voltage(schematic, note, scale))
         elif kind == 'current':
             options = _current(schematic, note, scale)
@@ -245,19 +313,23 @@ def place(schematic, placer, annotations):
                             for b in list(placer.boxes.values()) + boxes + head_boxes) or \
                         any(overlaps(head_box, j) for j in placer.junctions):
                     continue
-            if not _free(placer, box, boxes + head_boxes):
+            # between two nodes the three marks stand apart, with wires
+            # allowed to pass between them; beside a part they are one block
+            own = [_box([op]) for op in ops] if apart else [box]
+            if not all(_free(placer, b, boxes + head_boxes) for b in own):
                 continue
-            if kind == 'voltage' and not _leaves_room(placer, schematic.placed[note['across']],
+            if kind == 'voltage' and not apart and not _leaves_room(placer, schematic.placed[note['across']],
                                                       boxes + head_boxes + [box]):
                 continue                # it would crowd out the part's own name
             texts.extend(ops)
-            boxes.append(box)
+            boxes.extend(own)
             if head is not None:
                 heads.append(head)
                 head_boxes.append(head_box)
             break
         else:
-            what = note.get('across') or note.get('through') or note.get('net')
+            what = note.get('across') or note.get('through') or note.get('net') or \
+                ' and '.join(note.get('between', ()))
             unplaced.append(f'{kind} note {note["label"]!r} on {what}')
     return texts, heads, boxes, head_boxes, unplaced
 

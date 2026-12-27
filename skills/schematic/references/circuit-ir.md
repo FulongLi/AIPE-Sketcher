@@ -46,6 +46,7 @@ with no free place makes the layout not acceptable.
 "annotations": [
   {"type": "voltage", "across": "C2", "label": "v_o"},
   {"type": "voltage", "across": "D1", "positive": "k", "label": "v_D"},
+  {"type": "voltage", "between": ["IN", "GND"], "label": "V_in"},
   {"type": "current", "through": "L1", "label": "i_L"},
   {"type": "net", "net": "SW", "label": "v_sw"}
 ]
@@ -54,6 +55,7 @@ with no free place makes the layout not acceptable.
 | Type | Fields | Drawn as |
 | --- | --- | --- |
 | `voltage` | `across` (a two-terminal part), `label`, optional `positive` (port; default the first) | `+` at the positive terminal, `−` at the other, the name between them, beside the part |
+| `voltage` | `between` (two nets, the positive one first), `label` | `+` at a wire of the first net, `−` at a wire of the second, the name half way, where the two wires face each other |
 | `current` | `through` (a two-terminal part), `label`, optional `into` (port the current enters; default the first) | an arrowhead on the wire at that terminal, the name beside it |
 | `net` | `net`, `label` | the name beside a wire of that net |
 
@@ -89,9 +91,11 @@ a reference direction is the user's choice, never yours.
 | `npn`, `pnp` | `c`, `e`, `b` | Bipolar transistors; the base is the control port. Alias `bjt` (npn) |
 | `fuse`, `varistor` | `a`, `b` | |
 | `nmos` | `d`, `s`, `g` | n-channel MOSFET (enhancement). Aliases `mosfet`, `n_mosfet`, `switch` |
+| `pmos` | `s`, `d`, `g` | p-channel MOSFET, drawn with its source at the top and without a body diode. Aliases `p_mosfet`, `pfet` |
 | `nmos_don` | `d`, `s`, `g` | Depletion-mode n-MOSFET |
 | `igbt` | `c`, `e`, `g` | |
 | `transformer` | `p1`, `p2`, `s1`, `s2` | Two windings; `p1` and `s1` are the dot-marked terminals. Connect them as the circuit's dot convention requires (a flyback: `p1` to the input, `s2` to the rectifier); the engine draws each dot at whichever end its terminal ends up |
+| `coupled_inductors` | `p1`, `p2`, `s1`, `s2` | Two coupled windings without a core; terminals, dots and layout as for `transformer`. Alias `coupled_inductor` |
 | `power_ground` | `t` | Earth-bar symbol. Aliases `gnd`, `ground`, `pgnd` |
 | `digital_ground` | `t` | Open triangle. Aliases `dgnd`, `digital_gnd`, `signal_ground` |
 | `chassis_ground` | `t` | Chassis symbol. Aliases `chassis`, `chassis_gnd` |

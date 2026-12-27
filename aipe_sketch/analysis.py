@@ -13,7 +13,7 @@ POLARITY = {
     'igbt': ('c', 'e'),
     'diode': ('k', 'a'), 'schottky': ('k', 'a'), 'zener': ('k', 'a'), 'led': ('k', 'a'),
     'thyristor': ('k', 'a'),
-    'npn': ('c', 'e'), 'pnp': ('e', 'c'),
+    'npn': ('c', 'e'), 'pnp': ('e', 'c'), 'pmos': ('s', 'd'),
 }
 SWITCHING_ROLES = ('power_switch', 'rectifier')
 

@@ -9,7 +9,7 @@ which a test keeps in step.
 ### Added
 
 - Annotations: an optional `annotations` list in the Circuit IR document
-  names voltages across parts (`+`, `−` and a name), currents through parts
+  names voltages across parts or between two nodes (`+`, `−` and a name), currents through parts
   (an arrowhead on the wire and a name) and nodes. The engine places them;
   they are not part of the circuit's hash and add no wire.
 - `--style light`: the same drawing on the AIPE website's paper and ink
@@ -26,7 +26,9 @@ which a test keeps in step.
   Their assumptions are listed in the skill's reference-circuits page.
 - Component kinds, each the symbol sheet's own symbol: `schottky`, `zener`,
   `led`, `thyristor`, `npn`, `pnp`, `fuse`, `varistor`, `chassis_ground`; and
-  `vsource_ac`, the sheet's source circle with a sine drawn over it.
+  `vsource_ac`, the sheet's source circle with a sine drawn over it;
+  `coupled_inductors`, the sheet's transformer without its core; and `pmos`,
+  a p-channel MOSFET, which the sheet lacks and which is drawn here.
 - Values: a part's value is drawn as a second line under its designator,
   from `attrs.value` as written or from `resistance_ohm`, `capacitance_f`,
   `inductance_h`, `voltage_v` or `current_a` with an SI prefix. `--no-values`
@@ -49,8 +51,8 @@ which a test keeps in step.
   networks, many parallel branches). The rules are listed in
   [docs/layout-rules.md](docs/layout-rules.md), which also says how far they
   have been tried: on two sets of circuits not looked at before, about half
-  were acceptable at the first attempt and none was drawn wrongly. 74
-  circuits are kept as regression inputs in `tests/fixtures/circuits`: 66
+  were acceptable at the first attempt and none was drawn wrongly. 78
+  circuits are kept as regression inputs in `tests/fixtures/circuits`: 70
   drawn by the rules, 8 as known limits.
 - A transformer's winding dots are drawn where the circuit puts them: the
   symbol is turned over, or drawn with the dot of its secondary at the lower

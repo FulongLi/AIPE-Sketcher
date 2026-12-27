@@ -115,6 +115,21 @@ PARTS = {
               's1': (3.307, H), 's2': (3.307, -H)},
         sides={'p1': 'left', 'p2': 'left', 's1': 'right', 's2': 'right'}),
 
+    # Two coupled windings without a core: the sheet's transformer with its
+    # two core lines left out.  Terminals and dots as for the transformer.
+    'coupled_inductors': dict(
+        sym='g7138', anchor=(57.392, 20.159),
+        keep=('use6557-2', 'use6557-0', 'g6472-8', 'g6472-7'),
+        pins={'p1': (-3.307, -H), 'p2': (-3.307, H),
+              's1': (3.307, -H), 's2': (3.307, H)},
+        sides={'p1': 'left', 'p2': 'left', 's1': 'right', 's2': 'right'}),
+    '_coupled_inductors_secondary_reversed': dict(
+        sym='g7138', anchor=(57.392, 20.159),
+        keep=('use6557-0', 'g6472-8', 'g6472-7'),
+        pins={'p1': (-3.307, -H), 'p2': (-3.307, H),
+              's1': (3.307, H), 's2': (3.307, -H)},
+        sides={'p1': 'left', 'p2': 'left', 's1': 'right', 's2': 'right'}),
+
     # --- misc --------------------------------------------------------
     # Ground anchors are their connection points, not bbox centres.  Power
     # ground uses the IEC earth bars; digital/signal ground uses the open

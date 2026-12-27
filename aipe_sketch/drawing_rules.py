@@ -4,6 +4,7 @@ Every symbol in the library is exactly one CELL tall, so CELL is the unit of
 visual scale: clearances, local wire lengths and component spacing are all
 measured against it.  These functions only measure; repair lives elsewhere.
 """
+from .electrical import TRANSFORMERS
 from statistics import mean, pstdev
 
 from . import router
@@ -394,7 +395,7 @@ def checklist(raw, netlist, placed, paths, structure, groups, notes=()):
     power_ports = [r for r in terminals if r not in gate_ports]
     sources = [r for r, k in kinds.items()
                if k in ('vsource', 'vsource_ac', 'isource', 'battery')]
-    has_tx = any(k == 'transformer' for k in kinds.values())
+    has_tx = any(k in TRANSFORMERS for k in kinds.values())
     labels = {(p.label, p.sub) for p in placed.values() if p.label}
     labels |= {(n['text_op']['text'], n['text_op']['sub']) for n in notes}
     named = {f'{t}{s or ""}' for t, s in labels}
@@ -413,7 +414,7 @@ def checklist(raw, netlist, placed, paths, structure, groups, notes=()):
 
     tx_note, tx_ok = '', True
     if has_tx:
-        ref = next(r for r, k in kinds.items() if k == 'transformer')
+        ref = next(r for r, k in kinds.items() if k in TRANSFORMERS)
         segs = [seg for _, seg in _segments(paths)]
         nearest, horizontal = [], True
         # Only the series ports need to be entered from the side.  A winding

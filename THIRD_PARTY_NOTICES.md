@@ -37,7 +37,11 @@ to the original selection, arrangement, port maps and tooling that produced them
   review catalogues rendered from the sheet.
 - Every SVG schematic that AIPE Sketcher generates embeds symbols from the sheet.
 
-No symbol comes from any other source. Marks drawn over the sheet's symbols
+No symbol comes from any other source. One symbol is not from the sheet
+at all: the p-channel MOSFET (`pmos`), which the sheet lacks, is drawn by
+AIPE Sketcher from plain strokes; it is original to this project, copied
+from no datasheet, textbook or standard's figure, and under its MIT License.
+`coupled_inductors` is the sheet's transformer without its core lines. Marks drawn over the sheet's symbols
 by AIPE Sketcher itself (source polarity signs, the current-source arrow, the
 sine of the AC source, the winding dot of the transformer variant, terminal
 and gate rings, junction dots) are original to this project and under its

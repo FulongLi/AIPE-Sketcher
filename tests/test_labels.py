@@ -638,6 +638,35 @@ class Annotations(unittest.TestCase):
         self.assertIn("annotations[4]: unknown field(s) ['x']", text)
         self.assertIn('annotations[5]: label must be a nonempty string', text)
 
+    def test_voltage_between_two_nodes_stands_between_their_wires(self):
+        schematic, card, root = self.drawn('buck_voltages_between_nodes')
+        self.assertTrue(card.acceptable, card.faults)
+        self.assertEqual(schematic.unplaced_notes, [])
+        texts = [(float(el.get('x')), float(el.get('y')), ''.join(el.itertext()))
+                 for el in root.iter() if el.tag.endswith('text')]
+        rail = max(y for pts in schematic.paths['N'] for _, y in pts)
+        name = next(t for t in texts if t[2] == 'vo')
+        column = [t for t in texts if abs(t[0] - name[0]) < 0.01 and t[2] in ('+', '\u2212')]
+        plus = next(t for t in column if t[2] == '+')
+        minus = next(t for t in column if t[2] == '\u2212')
+        self.assertLess(plus[1], name[1])                 # OUT is the upper wire
+        self.assertLess(name[1], minus[1])
+        self.assertLess(minus[1], rail)
+
+    def test_between_is_checked_like_the_rest(self):
+        from aipe_sketch.circuit_io import check_circuit
+        data, _ = self.load()
+        data['annotations'] = [
+            {'type': 'voltage', 'between': ['OUT', 'NOPE'], 'label': 'v'},
+            {'type': 'voltage', 'between': ['OUT'], 'label': 'v'},
+            {'type': 'voltage', 'between': ['OUT', 'N'], 'across': 'R1', 'label': 'v'},
+        ]
+        _, problems = check_circuit(data)
+        text = '\n'.join(problems)
+        self.assertIn("annotations[0]: unknown net 'NOPE'", text)
+        self.assertIn('annotations[1]: between must list two different nets', text)
+        self.assertIn('annotations[2]: give either across (a part) or between', text)
+
     def test_default_drawings_have_no_notes(self):
         from aipe_sketch import Schematic
         from aipe_sketch.topologies import CIRCUITS
