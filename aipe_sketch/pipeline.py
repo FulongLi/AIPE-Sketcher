@@ -108,6 +108,7 @@ class Schematic:
         self.homeless_labels = []
         self.rerouted_nets = ()
         self.narrow = None          # set by for_width
+        self.figure_style = 'default'   # or 'light'; see config.FIGURE_STYLES
         self.gate_marks = True      # open ring on a gate lead that goes nowhere
 
     def _coalesce_gate_interfaces(self):
@@ -143,14 +144,18 @@ class Schematic:
     @classmethod
     def from_netlist(cls, circuit, *, source=None, plan=None, text=None,
                      size=None, title=None, candidates=12, gate_marks=True, values=True,
-                     text_scale=1.0):
+                     text_scale=1.0, style='default'):
         """Generate a schematic view; manual geometry is an optional override."""
         from .paths import master_path
         if not 1 <= candidates <= 12:
             raise ValueError('candidate count must be between 1 and 12')
         schematic = cls(source or master_path(), circuit, plan, size=size, title=title, text=text,
                         show_values=values, text_scale=text_scale)
+        if style not in config.FIGURE_STYLES:
+            raise ValueError(f'unknown figure style {style!r}; one of '
+                             f'{", ".join(config.FIGURE_STYLES)}')
         schematic.gate_marks = gate_marks
+        schematic.figure_style = style
         if plan is None and candidates > 1:
             from .candidates import select
             return select(schematic, candidates, text=text)
@@ -597,7 +602,7 @@ class Schematic:
                          size=t['size'], anchor=t['anchor'], italic=t['italic'])
 
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        sketch.save(path)
+        sketch.save(path, self.figure_style)
         return card, log
 
     def _shift(self, dx, dy):

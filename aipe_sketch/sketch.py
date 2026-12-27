@@ -150,8 +150,33 @@ class Sketch:
             if id(child) not in keep:
                 self.defs.remove(child)
 
-    def save(self, path):
+    def restyle(self, style):
+        """Recolour the finished drawing: every black becomes the style's ink,
+        every page-white fill its page colour, and a page rectangle goes
+        behind everything.  Geometry is not touched."""
+        palette = config.FIGURE_STYLES[style]
+        if not palette:
+            return
+        swaps = (('#000000', palette['ink']), ('#000;', palette['ink'] + ';'),
+                 ('#ffffff', palette['page']), ('#FFFFFF', palette['page']))
+        for element in self.svg.iter():
+            for key in ('style', 'fill', 'stroke'):
+                value = element.get(key)
+                if not value:
+                    continue
+                if value in ('black', '#000'):
+                    value = palette['ink']
+                for old, new in swaps:
+                    value = value.replace(old, new)
+                element.set(key, value)
+        page = ET.Element(NS + 'rect', {
+            'id': 'page', 'x': '0', 'y': '0', 'width': str(self.width),
+            'height': str(self.height), 'style': f'fill:{palette["page"]};stroke:none'})
+        self.svg.insert(list(self.svg).index(self.layer), page)
+
+    def save(self, path, style='default'):
         self._prune_defs()
+        self.restyle(style)
         typography.apply_svg_font(self.svg)
         ET.ElementTree(self.svg).write(path, xml_declaration=True,
                                        encoding='utf-8')

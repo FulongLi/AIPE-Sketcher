@@ -48,6 +48,14 @@ size, or whose symbols would be under 16 px high, is refused as too wide for
 the column (written with `--force-layout`); split it or show it wider. In
 Python: `Schematic.for_width(circuit, width_px=390)`.
 
+`--style light` draws the same figure in the look of the AIPE website's
+figures: page `#fdfcf9`, ink `#241c10`, with a page rectangle behind the
+drawing. Symbols, wires and all text are ink; the style's series colours
+(`#1f6f9c`, `#c8641e`, `#2e9463`, `#8a5fb5`, in that order, in
+`config.FIGURE_STYLES`) are for data series, which a schematic does not have,
+so nothing is drawn in them. The default is unchanged: black on a
+transparent page. In Python: `Schematic.from_netlist(circuit, style='light')`.
+
 `--no-values` draws designators only. By default a part's value, from
 `attrs.value` or a numeric attribute such as `resistance_ohm`, is drawn as a
 second line under its designator.

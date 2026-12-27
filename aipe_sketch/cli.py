@@ -119,7 +119,8 @@ def validate_document(data, symbols=True):
 
 
 def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
-                   title=None, gate_marks=True, values=True, width_px=None):
+                   title=None, gate_marks=True, values=True, width_px=None,
+                   style='default'):
     """Render a validated Netlist; write ``<stem>.svg`` and ``<stem>.report.json``."""
     from .circuit_io import symbol_problems
     from .pipeline import Schematic
@@ -140,7 +141,7 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
     if not unsupported:
         try:
             options = dict(candidates=candidates, title=title, gate_marks=gate_marks,
-                           values=values)
+                           values=values, style=style)
             if width_px:
                 schematic = Schematic.for_width(circuit, width_px, **options)
                 report['narrow'] = dict(schematic.narrow)
@@ -309,7 +310,8 @@ def cmd_render(args):
                             force_layout=args.force_layout, title=args.title,
                             gate_marks=not args.bare_gate_leads,
                             values=not args.no_values,
-                            width_px=args.width_px or (390 if args.narrow else None))
+                            width_px=args.width_px or (390 if args.narrow else None),
+                            style=args.style)
     _emit(args, report, _human_validation)
     return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
 
@@ -445,6 +447,9 @@ def build_parser():
                         'when the drawing is shown 390 px wide')
     p.add_argument('--width-px', type=int, metavar='PX',
                    help='like --narrow, for a column PX wide')
+    p.add_argument('--style', choices=('default', 'light'), default='default',
+                   help="figure style: 'light' is warm paper and ink, as on the "
+                        'AIPE website (default: black on a transparent page)')
     p.add_argument('--no-values', action='store_true',
                    help='draw designators only, without the values given in attrs')
     p.set_defaults(func=cmd_render)

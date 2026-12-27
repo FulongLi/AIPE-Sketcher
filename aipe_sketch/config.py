@@ -96,6 +96,17 @@ LABEL_STYLE = {
 # Deterministic fallback order when the preferred side will not fit.
 LABEL_FALLBACK = ('preferred', 'opposite', 'above', 'below', 'left', 'right')
 
+# ------------------------------------------------------------------ figure styles
+# 'default' is the sheet's own look: black on a transparent page.  'light' is
+# the look of the AIPE website's figures: warm paper and ink.  Its series
+# colours are listed for callers that colour data; a schematic carries no
+# data series, so nothing in it is drawn in them, and text is always ink.
+FIGURE_STYLES = {
+    'default': None,
+    'light': dict(page='#fdfcf9', ink='#241c10',
+                  series=('#1f6f9c', '#c8641e', '#2e9463', '#8a5fb5')),
+}
+
 # ------------------------------------------------------------------ markers
 TERMINAL_R_MM = 0.6          # open circle marking an external power boundary
 JUNCTION_R_MM = 0.4          # filled dot, matching the library's own nodes

@@ -8,6 +8,8 @@ which a test keeps in step.
 
 ### Added
 
+- `--style light`: the same drawing on the AIPE website's paper and ink
+  (page `#fdfcf9`, ink `#241c10`). The default look is unchanged.
 - Narrow edition: `--narrow` (390 px) or `--width-px PX` enlarges the label
   text, and the room reserved for it, so that a wide drawing is still
   readable in a narrow column; the report says what text and symbol size it

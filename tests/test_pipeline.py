@@ -8,6 +8,7 @@ that repeated runs are identical.  Each of those is a test here.
 import os
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -156,3 +157,56 @@ class TestConnectivityGuard(unittest.TestCase):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     unittest.main(verbosity=2)
+
+
+class FigureStyle(unittest.TestCase):
+    """The light style recolours a finished drawing and changes nothing else."""
+
+    def render(self, style):
+        import re
+        import tempfile
+        from aipe_sketch import Schematic
+        from aipe_sketch.topologies import CIRCUITS
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 's.svg')
+            schematic = Schematic.from_netlist(CIRCUITS['half_bridge'](), style=style)
+            schematic.render(path)
+            with open(path, encoding='utf-8') as fh:
+                text = fh.read()
+        return schematic, text, sorted(set(re.findall(r'#[0-9a-fA-F]{6}', text)))
+
+    def test_default_is_black_on_no_page(self):
+        _, text, colours = self.render('default')
+        self.assertEqual(colours, ['#000000', '#ffffff'])
+        self.assertNotIn('id="page"', text)
+
+    def test_light_is_paper_and_ink_and_nothing_in_a_series_colour(self):
+        from aipe_sketch import config
+        palette = config.FIGURE_STYLES['light']
+        self.assertEqual((palette['page'], palette['ink']), ('#fdfcf9', '#241c10'))
+        self.assertEqual(palette['series'], ('#1f6f9c', '#c8641e', '#2e9463', '#8a5fb5'))
+        _, text, colours = self.render('light')
+        self.assertEqual(colours, ['#241c10', '#fdfcf9'])
+        self.assertEqual(text.count('id="page"'), 1)
+        root = ET.fromstring(text.encode('utf-8'))
+        for element in root.iter():
+            if element.tag.endswith('text') or element.tag.endswith('tspan'):
+                self.assertNotIn('#1f6f9c', element.get('style') or '')
+                if 'fill:' in (element.get('style') or ''):
+                    self.assertIn('fill:#241c10', element.get('style'))
+
+    def test_geometry_is_the_same_in_both_styles(self):
+        plain, a, _ = self.render('default')
+        light, b, _ = self.render('light')
+        self.assertEqual(plain.paths, light.paths)
+        self.assertEqual({r: (p.x, p.y) for r, p in plain.placed.items()},
+                         {r: (p.x, p.y) for r, p in light.placed.items()})
+        strip = lambda text: text.replace('#241c10', '#000000').replace('#fdfcf9', '#ffffff')
+        import re
+        self.assertEqual(re.sub(r'<rect[^>]*id="page"[^>]*/>', '', strip(b)), a)
+
+    def test_unknown_style_is_refused(self):
+        from aipe_sketch import Schematic
+        from aipe_sketch.topologies import CIRCUITS
+        with self.assertRaises(ValueError):
+            Schematic.from_netlist(CIRCUITS['buck'](), style='dark')
