@@ -52,8 +52,10 @@ Bars lie level. The bus with a `grid` (else a generator, else the first)
 is at the top; every bus reached from it through an element lies one level
 lower, under the branch that reaches it. What feeds a bus (`grid`,
 `generator`) stands above its bar, everything else hangs below. A branch
-that closes a ring is led round the others at right angles and ends on its
-second bar. Labels stand to the right of their symbol, a bus's label at the
+between the first two buses under one parent (a bus tie, a line between
+two neighbouring buses) lies straight between the facing ends of their
+bars; any other branch that closes a ring is led round the others at right
+angles and ends on its second bar. Labels stand to the right of their symbol, a bus's label at the
 right end of its bar.
 
 A breaker is drawn filled when closed and hollow when open; a
@@ -70,9 +72,10 @@ Not yet drawn, and refused by name: `transformer_3w`, `bus_coupler`,
 
 - A ring branch that cannot be led to its bus without running along
   another line or through a symbol.
-- A narrow edition whose text would have to be more than 1.6 times its
-  size, or whose symbols would be under 14 px: the network is too wide for
-  the column and is not re-laid.
+- A narrow edition whose labels would be under 11 px even with the text
+  enlarged 1.6 times, or whose symbols would be under 14 px: the network
+  is too wide for the column and is not re-laid. The refusal gives the
+  size it would have.
 
 ## The read-back
 

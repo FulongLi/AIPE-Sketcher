@@ -40,7 +40,7 @@ def _on(p, a, b, tol=TOL):
     if length < tol:
         return math.hypot(p[0] - a[0], p[1] - a[1]) < tol
     t = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / length ** 2
-    if t < -1e-9 or t > 1 + 1e-9:
+    if t < -tol / length or t > 1 + tol / length:       # the very end of a bar counts
         return False
     return math.hypot(p[0] - a[0] - t * (b[0] - a[0]), p[1] - a[1] - t * (b[1] - a[1])) < tol
 

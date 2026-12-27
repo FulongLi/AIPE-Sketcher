@@ -145,9 +145,33 @@ class Placement(unittest.TestCase):
         self.assertEqual(ys, sorted(ys))
 
     def test_a_branch_that_closes_a_ring_is_led_round(self):
+        with open(os.path.join(ROOT, 'tests', 'fixtures', 'diagrams',
+                               'single_line_double_feed.json'), encoding='utf-8') as fh:
+            model, layout, svg = drawn(json.load(fh))
+        self.assertEqual(len(layout.links) + len(layout.ties), 0)      # a tree: nothing to lead
+        with open(os.path.join(ROOT, 'tests', 'fixtures', 'diagrams',
+                               'single_line_five_bus_mesh.json'), encoding='utf-8') as fh:
+            model, layout, svg = drawn(json.load(fh))
+        self.assertTrue(layout.links)                                  # led round by search
+        self.assertEqual(single_line_check.read_back(model, svg)[0], [])
+
+    def test_a_tie_between_two_bars_of_one_level_runs_straight_between_them(self):
         model, layout, svg = drawn(RING)
-        self.assertEqual([model['elements'][i]['name'] for i, _, _ in layout.links], ['c'])
         self.assertEqual(layout.level, {'1': 0, '2': 1, '3': 1})
+        self.assertEqual(layout.ties, {3: ('2', '3')})
+        y = layout.bar_y['2']
+        self.assertEqual(layout.bar_y['3'], y)
+        tie = next(p for p in layout.parts if p.ref == ('element', 3))
+        self.assertTrue(tie.flat)
+        self.assertEqual(tie.y, y)
+        self.assertTrue(layout.bar_x['2'][1] <= tie.x <= layout.bar_x['3'][0])
+        self.assertEqual(single_line_check.read_back(model, svg)[0], [])
+        # with its switchgear in the run, in order from the first bar
+        example = single_line.examples()['single_line_substation_bus_section']
+        model, layout, svg = drawn(example)
+        flat = sorted((p.x, layout.model['devices' if p.ref[0] == 'device' else 'elements']
+                       [p.ref[1]]['name']) for p in layout.parts if p.flat)
+        self.assertEqual([name for _, name in flat], ['QT', 'Tie'])
         self.assertEqual(single_line_check.read_back(model, svg)[0], [])
 
     def test_a_converter_between_two_buses_of_one_kind_is_refused(self):
@@ -304,15 +328,19 @@ class Editions(TempDir):
         self.assertEqual(report['read_back']['status'], 'passed')
         self.assertEqual(report['description']['buses'], 2)
         self.assertTrue(report['narrow']['fits'])
+        self.assertGreaterEqual(report['narrow']['text_px'], 10.95)        # labels
+        self.assertGreaterEqual(report['narrow']['small_text_px'], 9.0)    # notes
         self.assertEqual(report['layout']['levels'], {'B1': 0, 'B2': 1})
         with open(report['outputs']['svg'], encoding='utf-8') as fh:
             self.assertNotIn('#000000', fh.read())
 
     def test_a_network_too_wide_for_the_column_is_refused(self):
-        path = self.write('s.json', single_line.examples()['single_line_substation_bus_section'])
+        path = self.write('s.json', single_line.examples()['single_line_dc_plant'])
         status, report = run_json('render', path, '-o', self.dir, '--narrow')
         self.assertEqual(status, 1)
         self.assertIn('too wide for a column of 390 px', report['error'])
+        self.assertIn('under 11 px', report['error'])
+        self.assertLess(report['narrow']['text_px'], 11.0)                 # the measured size
         self.assertEqual([f for f in os.listdir(self.dir) if f.endswith('.svg')], [])
 
     def test_nothing_is_written_when_the_read_back_fails(self):

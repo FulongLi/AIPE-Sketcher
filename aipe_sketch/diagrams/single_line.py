@@ -25,6 +25,8 @@ from ..labels import LABEL_SIZE
 
 G = 2.5                      # mm per step
 BUS_WIDTH = 0.9              # mm: a busbar is a thick line
+TEXT_FLOOR_PX = 11.0         # labels in the narrow edition, as for every kind
+TEXT_CAP = 1.6               # the largest text scale beside symbols of fixed size
 LIMITATIONS = [
     'The read-back proves that the drawn lines connect the elements and busbars '
     'as the description says; it does not establish that the network is right, '
@@ -306,9 +308,13 @@ class Part:
         self.ref, self.kind, self.x, self.y, self.turned = ref, kind, x, y, turned
         self.label, self.note, self.supply, self.state = label, note, supply, state
         self.symbol = SYMBOLS[kind]
+        self.flat = False               # lying on its side, its first end to the left
+        self.above = True               # where the label of a flat part stands
 
     def at(self, point):
         dx, dy = point
+        if self.flat:
+            return (self.x - dy, self.y + dx) if self.turned else (self.x + dy, self.y - dx)
         return (self.x - dx, self.y - dy) if self.turned else (self.x + dx, self.y + dy)
 
     def terminal(self, k):
@@ -316,6 +322,8 @@ class Part:
 
     def box(self):
         half = self.symbol['half']
+        if self.flat:
+            return (self.x - 2, self.y - half, self.x + 2, self.y + half)
         return (self.x - half, self.y - 2, self.x + half, self.y + 2)
 
 
@@ -412,6 +420,21 @@ class Layout:
                 parent = self.parent[child][0]
                 self.bottom[parent].append(self._slot('tree', self._chain(i, parent),
                                                       child=child, element=i))
+        # A tie between two bars of one level that stand side by side is drawn
+        # straight between their facing ends: the first two buses under one
+        # parent, joined by one element.
+        self.ties = {}
+        for i, a, b in list(self.links):
+            pa, pb = self.parent.get(a), self.parent.get(b)
+            if not pa or not pb or pa[0] != pb[0] or self.level[a] != self.level[b]:
+                continue
+            kids = [c for c, _ in self.children[pa[0]]]
+            if {kids.index(a), kids.index(b)} != {0, 1} or \
+                    any(a in pair or b in pair for pair in self.ties.values()):
+                continue
+            left, right = sorted((a, b), key=kids.index)
+            self.ties[i] = (left, right)
+            self.links.remove((i, a, b))
         for i, a, b in self.links:
             self.bottom[a].append(self._slot('link', self._chain(i, a), element=i, to=b))
         for i, a, b in self.links:                    # where a ring branch arrives
@@ -428,6 +451,9 @@ class Layout:
                      for k, t in enumerate((entry['label'], entry['note'])) if t]
             self.label_steps = getattr(self, 'label_steps', {})
             self.label_steps[bus] = math.ceil((max(texts, default=0.0) + 2.0) / G) + 1
+            for i, (left, right) in self.ties.items():
+                if bus == left:          # its label moves to its left end; the tie needs room
+                    self.label_steps[bus] = 5 * len(self._chain(i, left)) + 2
             bottom = 0
             for slot in self.bottom[bus]:
                 if slot['kind'] == 'tree':
@@ -539,6 +565,22 @@ class Layout:
             x += self.width_of[root] + 2
         self.right = x
         self._straighten()
+        self._tie()
+
+    def _tie(self):
+        for i, (left, right) in self.ties.items():
+            y = self.bar_y[left]
+            end = (self.bar_x[left][1], y)
+            for k, ref in enumerate(self._chain(i, left)):
+                entry = self._entry(ref)
+                centre = end[0] + 3
+                part = Part(ref[:2], entry['kind'], centre, y, ref[2], entry['label'],
+                            entry['note'], entry.get('supply'), entry.get('state'))
+                part.flat, part.above = True, k % 2 == 0
+                self.parts.append(part)
+                self.wires.append([end, (centre - 2, y)])
+                end = (centre + 2, y)
+            self.wires.append([end, (self.bar_x[right][0], y)])
 
     def _straighten(self):
         """A second branch to the bus one level below drops straight: the
@@ -575,6 +617,18 @@ class Layout:
             y = part.y * G
             lines = [(t, self.size if k == 0 else self.small)
                      for k, t in enumerate((part.label, part.note)) if t]
+            if part.flat:                    # over or under a part that lies on its side
+                high = sum(s * 1.2 for _, s in lines)
+                edge = part.symbol['half'] * G + 1.0
+                top = y - edge - high if part.above else y + edge
+                for text, size in lines:
+                    w = label_size(text, size)[0]
+                    out.append(dict(text=text, size=size, x=part.x * G, y=top + size * 0.85,
+                                    anchor='middle', part=part,
+                                    box=(part.x * G - w / 2, top, part.x * G + w / 2,
+                                         top + size * 1.15)))
+                    top += size * 1.2
+                continue
             top = y - sum(s for _, s in lines) * 0.6
             for text, size in lines:
                 w = label_size(text, size)[0]
@@ -587,8 +641,11 @@ class Layout:
             lines = [(t, self.size if k == 0 else self.small)
                      for k, t in enumerate((entry['label'], entry['note'])) if t]
             top = y - (lines[0][1] * 0.6 if lines else 0)
+            at_left = any(bus == left for left, _ in self.ties.values())
             for text, size in lines:
                 w = label_size(text, size)[0]
+                if at_left:                  # the right end carries the tie
+                    x = x0 * G - 1.5 - w
                 out.append(dict(text=text, size=size, x=x, y=top + size * 0.85, anchor='start',
                                 box=(x, top, x + w, top + size * 1.15), bus=bus))
                 top += size * 1.2
@@ -602,7 +659,7 @@ class Layout:
         grid = Grid((min(xs) - 6, -8, self.right + 8, self.bottom_y + 6 + 2 * len(self.links)))
         for part in self.parts:
             x0, y0, x1, y1 = part.box()
-            grid.block((math.floor(x0) - 1, y0, math.ceil(x1) + 1, y1))
+            grid.block((math.floor(x0) - 1, math.floor(y0), math.ceil(x1) + 1, math.ceil(y1)))
         for bus, (x0, x1) in self.bar_x.items():
             grid.block((x0 - 1, self.bar_y[bus], x1 + 1, self.bar_y[bus]))
         for label in self.labels:
@@ -723,23 +780,29 @@ def render(model, out_dir, stem, width_px=None, style='default', force_layout=Fa
         if width_px:
             for _ in range(12):                      # larger text widens the drawing a little
                 px = width_px / max(layout.width, 80.0)
-                if SMALL_SIZE * text_scale * px >= 9.0:
+                if LABEL_SIZE * text_scale * px >= TEXT_FLOOR_PX or text_scale > TEXT_CAP:
                     break
-                text_scale *= 9.0 / (SMALL_SIZE * text_scale * px) * 1.05
+                text_scale = min(text_scale * TEXT_FLOOR_PX / (LABEL_SIZE * text_scale * px)
+                                 * 1.05, TEXT_CAP + 0.01)
                 layout = Layout(model, text_scale)
             px = width_px / max(layout.width, 80.0)
             report['narrow'] = narrow = {
                 'width_px': width_px, 'text_scale': round(text_scale, 3),
-                'text_px': round(SMALL_SIZE * text_scale * px, 1),
+                'text_px': round(LABEL_SIZE * text_scale * px, 1),
+                'small_text_px': round(SMALL_SIZE * text_scale * px, 1),
+                'subscript_px': round(LABEL_SIZE * 0.72 * text_scale * px, 1),
                 'symbol_px': round(4 * G * px, 1),
-                # text much larger than the symbols it names no longer reads as a label
-                'fits': (SMALL_SIZE * text_scale * px >= 8.9 and 4 * G * px >= 14.0
-                         and text_scale <= 1.6)}
+                # labels at 11 px, notes at 9 px; text much larger than the symbols it
+                # names no longer reads as a label, so the scale has a cap
+                'fits': (LABEL_SIZE * text_scale * px >= TEXT_FLOOR_PX - 0.05
+                         and SMALL_SIZE * text_scale * px >= 8.95
+                         and 4 * G * px >= 14.0 and text_scale <= TEXT_CAP)}
             if not narrow['fits'] and not force_layout:
-                raise Refused(f'too wide for a column of {width_px} px: its text would have to '
-                              f'be {narrow["text_scale"]} times its size beside symbols '
-                              f'{narrow["symbol_px"]} px high; split the network or show it '
-                              'wider')
+                raise Refused(f'too wide for a column of {width_px} px: at the largest text '
+                              f'scale allowed ({TEXT_CAP}) its labels would be '
+                              f'{narrow["text_px"]} px, under {TEXT_FLOOR_PX:g} px, beside '
+                              f'symbols {narrow["symbol_px"]} px high; split the network or '
+                              'show it wider')
         svg = draw(layout, style)
     except Refused as exc:
         return reports.refuse(report, str(exc), LIMITATIONS)

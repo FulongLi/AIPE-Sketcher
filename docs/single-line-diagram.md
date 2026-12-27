@@ -20,8 +20,13 @@ The description is documented for agents in
   lower bar; the lower bus and all that hangs from it lie under that
   branch. What hangs from a bar does not start straight under the line
   that comes in from above, so that the two do not read as one line.
-- **Ring branches.** An element between two buses that are already joined
-  hangs from the higher of the two and is led to the other by search (the
+- **Ties.** An element between the first two buses under one parent (two
+  bus sections, two buses fed from one) lies on its side between the
+  facing ends of their bars, with its switchgear in the run in order from
+  the first bar; labels stand over and under the run in turn, and the
+  first bar's own label moves to its left end.
+- **Ring branches.** Any other element between two buses that are already
+  joined hangs from the higher of the two and is led to the other by search (the
   router of the block diagram): to its top when it lies lower, else round
   below. Where it goes to the bus one level below and nothing is in the
   way, the lower bar is made long enough to stand under it and the branch
@@ -30,10 +35,13 @@ The description is documented for agents in
 - **Labels.** To the right of the symbol, name over note; a bus's at the
   right end of its bar. Every slot is as wide as its symbols and labels
   need.
-- **Narrow edition.** Text is enlarged until it is 9 px in the column; a
-  drawing slimmer than 80 mm is not enlarged. A network whose text would
-  have to be more than 1.6 times its size, or whose symbols would be
-  under 14 px, is refused as too wide: it is not re-laid.
+- **Narrow edition.** Labels are held to 11 px in the column and notes to
+  9 px, as for every kind: the text is enlarged, up to 1.6 times (text
+  much larger than the symbols it names no longer reads as a label). A
+  network that does not reach 11 px at that scale, or whose symbols would
+  be under 14 px, is refused with the size it would have: it is not
+  re-laid. A drawing slimmer than 80 mm is not enlarged. The report gives
+  the label, note and subscript sizes in pixels.
 
 ## Symbols
 
@@ -67,14 +75,15 @@ afterwards: three tries had their DC bus declared, and one, a battery
 straight at an AC collector bus, is now refused at validation, as it
 should be; its test expects that refusal.) Looking at them, none was
 wrong; the five-bus mesh is correct but small and its ring lines take
-long ways round. In the narrow edition twelve of the fifteen that draw fit a 390 px
-column; three are refused as too wide (the five-bus mesh, and the
-examples of the DC plant and the substation with a bus section).
+long ways round. In the narrow edition, with labels held to 11 px, thirteen of the fifteen
+that draw fit a 390 px column; two are refused as too wide, both of them
+examples (the DC plant at 9.3 px and the substation with a bus section at
+10.7 px).
 
 Not drawn, and refused by name where there is one: three-winding
 transformers, bus couplers, instrument transformers, earthing switches,
 fuses, capacitor banks, shunt reactors, surge arresters. Also not drawn:
-a tie between two bars of one level straight between their facing ends
+a straight tie between bars that are not the first two under one parent
 (it is led round below), winding connections, trip lines from a relay to its breaker, double
 busbars, lines drawn between bars side by side. Rings are drawn.
 A bus fed from two networks puts the second network's bus at the bottom,
