@@ -24,6 +24,20 @@ MIN_STACK_OFFSET = config.MIN_STACK_OFFSET_MM
 GLYPH_W, LINE_H = config.GLYPH_W, config.LINE_H
 
 
+def _runs_beside(a, b):
+    """Two wire segments parallel, under one grid step apart, for over a step."""
+    a_flat = abs(a[0][1] - a[1][1]) < router.TOL
+    if a_flat != (abs(b[0][1] - b[1][1]) < router.TOL):
+        return False
+    axis, across = (0, 1) if a_flat else (1, 0)
+    gap = abs(a[0][across] - b[0][across])
+    if not router.TOL < gap < G - router.TOL:
+        return False
+    lo = max(min(a[0][axis], a[1][axis]), min(b[0][axis], b[1][axis]))
+    hi = min(max(a[0][axis], a[1][axis]), max(b[0][axis], b[1][axis]))
+    return hi - lo > G + router.TOL
+
+
 class Schematic:
     """A schematic view of Circuit IR, with automatic or expert planning."""
 
@@ -360,10 +374,7 @@ class Schematic:
         if tangled:
             card.sub['routing'] = max(0, card.sub['routing'] - 25 * len(tangled))
             card.cost += 20000 * len(tangled)
-            card.faults.extend(
-                f'net {net} is drawn with a detour ({bends} bends, {ratio:.1f} times '
-                'the direct distance): the engine found no direct place for it'
-                for net, bends, ratio in tangled)
+            card.faults.extend(tangled)
         card.raw['unplaced_labels'] = len(self.homeless_labels)
         if self.homeless_labels:
             card.sub['labelling'] = max(0, card.sub['labelling'] - 20 * len(self.homeless_labels))
@@ -373,15 +384,18 @@ class Schematic:
         return card
 
     def _tangled_nets(self):
-        """Rerouted nets that reach their terminals only by a detour.
+        """What is wrong with the nets the second routing pass had to place.
 
-        A net the second routing pass had to lead round other wires is
-        electrically right, but a drawing in which it wanders is not one a
-        reader should be handed as acceptable.  Returns
-        [(net, most bends in one wire, length over direct distance)].
+        A net led round other wires is electrically right, but a drawing in
+        which it wanders, or runs hard against another wire, is not one a
+        reader should be handed as acceptable.  Returns one sentence per
+        strained net; nets the trunk router placed are not judged here.
         """
         out = []
-        for net in getattr(self, 'rerouted_nets', ()):
+        rerouted = set(getattr(self, 'rerouted_nets', ()))
+        segments = {net: [seg for pts in wires for seg in router.path_segments(pts)]
+                    for net, wires in self.paths.items()}
+        for net in sorted(rerouted):
             wires = self.paths.get(net) or []
             if not wires:
                 continue
@@ -391,8 +405,16 @@ class Schematic:
             direct = (max(p[0] for p in pts) - min(p[0] for p in pts) +
                       max(p[1] for p in pts) - min(p[1] for p in pts))
             ratio = length / max(direct, G)
-            if bends > 2 or ratio > 1.5:
-                out.append((net, bends, ratio))
+            if bends >= 2 or ratio > 1.5:
+                out.append(f'net {net} is drawn with a detour ({bends} bends, '
+                           f'{ratio:.1f} times the direct distance): the engine '
+                           'found no direct place for it')
+                continue
+            close = sorted({other for other, others in segments.items() if other != net
+                            and any(_runs_beside(a, b) for a in segments[net] for b in others)})
+            if close:
+                out.append(f'net {net} runs less than one grid step beside net '
+                           f'{close[0]}: the engine found no clear place for it')
         return out
 
     def repair(self):

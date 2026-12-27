@@ -87,6 +87,9 @@ class Group:
     """A functional block: a run of slots with uniform internal pitch."""
 
     def __init__(self, gid, role, slots, pitch=None, gap_before=None):
+        # True when every label of the group stands on the right of its part
+        # and the placer leaves room for it before the next part.
+        self.label_room = False
         self.id = gid
         self.role = role
         self.slots = list(slots)

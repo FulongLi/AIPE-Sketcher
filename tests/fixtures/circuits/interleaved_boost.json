@@ -1,0 +1,95 @@
+{
+ "version": 1,
+ "name": "Two-phase interleaved boost",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "L2",
+   "kind": "ind"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "Q2",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "D2",
+   "kind": "diode"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "L1.a",
+   "L2.a"
+  ],
+  "S1": [
+   "L1.b",
+   "Q1.d",
+   "D1.a"
+  ],
+  "S2": [
+   "L2.b",
+   "Q2.d",
+   "D2.a"
+  ],
+  "OUT": [
+   "D1.k",
+   "D2.k",
+   "C1.a",
+   "R1.a"
+  ],
+  "RTN": [
+   "V1.n",
+   "Q1.s",
+   "Q2.s",
+   "C1.b",
+   "R1.b",
+   "GND1.t"
+  ],
+  "G1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "G2": [
+   "Q2.g",
+   "G2.t"
+  ]
+ }
+}

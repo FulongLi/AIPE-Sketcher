@@ -6,7 +6,36 @@ which a test keeps in step.
 
 ## Unreleased (towards 0.3.0)
 
+### Added
+
+- Many everyday circuits that 0.2.0 refused now draw, from placement rules
+  alone and with the connectivity read-back unchanged: flyback (three dot
+  arrangements) and forward converters, buck-boost, SEPIC and Cuk, single-phase
+  and three-phase diode rectifiers, a boost PFC stage, an interleaved boost,
+  a synchronous buck with input filter, a four-switch buck-boost, a
+  full-bridge LLC and an LLC with bridge rectifier, an H-bridge with LC
+  filter, three-phase inverters with output inductors or an RL load, a
+  three-phase source with star load, two sources feeding one node, RC
+  ladders and blocks of many parallel branches. The rules are listed in
+  [docs/layout-rules.md](docs/layout-rules.md); 30 such circuits are kept as
+  regression inputs in `tests/fixtures/circuits`.
+- A transformer's winding dots are drawn where the circuit puts them: the
+  symbol is turned over, or drawn with the dot of its secondary at the lower
+  end, so a flyback shows its dots at opposite ends. Circuit IR is unchanged:
+  `p1` and `s1` are the dotted terminals.
+- A second, net-aware routing pass for nets the first pass leaves touching
+  another net. The report lists them under `layout.rerouted_nets`.
+
 ### Changed
+
+- A drawing in which a rerouted net takes a detour, or runs less than one
+  grid step beside another net, is reported as not acceptable, with a fault
+  naming the net, instead of being written as a good drawing. Two known
+  cases: a flyback with an RCD clamp and a three-level NPC leg.
+- `parallel_rc_block` (reference circuit): the label of C1 no longer stands
+  between C1 and R1; with three or more parts in parallel every label goes
+  to the right of its part and the next part keeps clear of it. The other 13
+  reference drawings are byte-for-byte unchanged.
 
 - Rendering is several times faster: the symbol sheet is read once per run
   instead of once per layout candidate. All 14 reference circuits now render

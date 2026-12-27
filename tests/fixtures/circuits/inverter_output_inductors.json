@@ -1,0 +1,176 @@
+{
+ "version": 1,
+ "name": "Three-phase inverter with output inductors",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "Q1",
+   "kind": "igbt"
+  },
+  {
+   "ref": "Q2",
+   "kind": "igbt"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G2",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "La",
+   "kind": "ind"
+  },
+  {
+   "ref": "A",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "A"
+   }
+  },
+  {
+   "ref": "Q3",
+   "kind": "igbt"
+  },
+  {
+   "ref": "Q4",
+   "kind": "igbt"
+  },
+  {
+   "ref": "G3",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G4",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "Lb",
+   "kind": "ind"
+  },
+  {
+   "ref": "B",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "B"
+   }
+  },
+  {
+   "ref": "Q5",
+   "kind": "igbt"
+  },
+  {
+   "ref": "Q6",
+   "kind": "igbt"
+  },
+  {
+   "ref": "G5",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "G6",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "Lc",
+   "kind": "ind"
+  },
+  {
+   "ref": "C",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "C"
+   }
+  }
+ ],
+ "nets": {
+  "P": [
+   "V1.p",
+   "C1.a",
+   "Q1.c",
+   "Q3.c",
+   "Q5.c"
+  ],
+  "N": [
+   "V1.n",
+   "C1.b",
+   "GND1.t",
+   "Q2.e",
+   "Q4.e",
+   "Q6.e"
+  ],
+  "mA": [
+   "Q1.e",
+   "Q2.c",
+   "La.a"
+  ],
+  "oA": [
+   "La.b",
+   "A.t"
+  ],
+  "g1": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "g2": [
+   "Q2.g",
+   "G2.t"
+  ],
+  "mB": [
+   "Q3.e",
+   "Q4.c",
+   "Lb.a"
+  ],
+  "oB": [
+   "Lb.b",
+   "B.t"
+  ],
+  "g3": [
+   "Q3.g",
+   "G3.t"
+  ],
+  "g4": [
+   "Q4.g",
+   "G4.t"
+  ],
+  "mC": [
+   "Q5.e",
+   "Q6.c",
+   "Lc.a"
+  ],
+  "oC": [
+   "Lc.b",
+   "C.t"
+  ],
+  "g5": [
+   "Q5.g",
+   "G5.t"
+  ],
+  "g6": [
+   "Q6.g",
+   "G6.t"
+  ]
+ }
+}

@@ -65,6 +65,36 @@ geometry dropped it onto the rail. It is now 1.0 / 1.0, error 0.
 > anode belongs on the rail. Rebalancing it would lift it off the rail, which
 > is not how a buck is drawn.
 
+## Circuits beyond the reference shapes
+
+The same grammar draws circuits that are not reference circuits. The rules
+below are general: none looks at a circuit name or a designator, and each is
+pinned by a test in `tests/test_general_layout.py`.
+
+| situation | rule |
+|---|---|
+| a shunt block across the rails of a bridge, at the same distance from the source | it is that bridge's DC link and is drawn before the legs, never after them |
+| two devices that share only the reference node | not a leg: the node between the devices of a leg is a switching node (a Cuk converter's switch and diode both hang from their own nodes) |
+| a source across the midpoints of two legs | the legs stay a bridge (a rectifier), and source and bridge are level |
+| equivalent series paths (the phases of a three-phase circuit) | parallel **lanes**: each path on a row of its own, one component dimension apart, its members in shared columns |
+| equivalent sources that feed separate paths or the legs of one bridge | stacked in one column, each lying on its lane with its positive terminal towards the path; their common node is one vertical line, a reference hangs at its foot |
+| bridge midpoints that each feed, or are fed by, an equivalent series path | the window between the upper and lower devices is made tall enough for one lane per leg; a part feeding a midpoint is drawn on that midpoint's lane, so it meets the leg without a step |
+| equivalent parts fed from one node (interleaved phases without a bridge) | fan out onto lanes above the node |
+| a winding, a source or a load network between the two midpoints of a bridge | its two terminals meet their legs inside the midpoint window, half a dimension above and below the middle row; the series path into the upper terminal is drawn on that row |
+| a transformer fed through a series path | drawn after everything on that winding and aligned with the path |
+| a transformer winding with one terminal on the series path and one on a return | the path terminal is drawn on top. The symbol is turned over, or drawn with the dot of its secondary at the lower end, so the dots stay with `p1` and `s1` (a flyback) |
+| one switch closing a primary winding to the return | it hangs straight under the winding, in the transformer's column |
+| an upright part whose upper terminal as drawn belongs on the lower net | turned upside down about its own vertical axis (a diode with its cathode on the return) |
+| three or more parts in parallel | every label on the right of its part, and the next part keeps clear of it |
+
+When these rules do not place a circuit cleanly, the second routing pass
+(see [architecture.md](architecture.md)) leads the conflicting nets round the
+other wires. The drawing is then electrically right, but a net that takes a
+detour, with two or more bends in one wire or more than one and a half times
+the direct distance, or that runs less than one grid step beside another net,
+makes the layout **not acceptable**: `layout.faults` says which net, and the
+drawing is written only with `--force-layout`.
+
 ## Main power path
 
 A resonant converter's primary side -- switching node, Cr, Lr, transformer --

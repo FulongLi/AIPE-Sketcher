@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "name": "Voltage divider",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "OUT",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "VOUT"
+   }
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "R1.a"
+  ],
+  "O": [
+   "R1.b",
+   "R2.a",
+   "OUT.t"
+  ],
+  "N": [
+   "V1.n",
+   "R2.b",
+   "GND1.t"
+  ]
+ }
+}

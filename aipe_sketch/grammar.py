@@ -4,7 +4,7 @@ This is the only auto-planning layer that knows rows, orientations or spacing.
 No circuit name or reference designator has drawing significance here.
 """
 from .plan import Group, Item, LayoutPlan, ROWS, ROWS_TALL, Slot
-from .electrical import is_reference, power_ports
+from .electrical import ROLES, is_reference, power_ports
 from .analysis import POLARITY
 from .pins import PARTS, COARSE
 
@@ -227,6 +227,15 @@ def lower(plan, netlist):
         if slots:
             groups.append(Group(block.id, 'bridge' if motif == 'bridge' else
                                 'source' if motif == 'source' else 'filter', slots))
+            if motif in ('parallel_block', 'source') and len(slots) > 2 \
+                    and all(len(s.items) == 1 for s in slots):
+                # Between more than two parallel parts a label has no outer
+                # side to stand on: every label goes to the right of its
+                # part, and the next part keeps clear of it.
+                groups[-1].label_room = True
+                for s in slots:
+                    if ROLES.get(netlist.components[s.items[0].ref].kind) != 'source':
+                        s.items[0].label_side = 'right'
 
     # The common node of stacked sources is a vertical line through their
     # terminals; a reference on it hangs from the foot of that line.

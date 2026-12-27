@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "name": "Source, series R, parallel RLC",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "R2",
+   "kind": "res"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "A": [
+   "V1.p",
+   "R1.a"
+  ],
+  "B": [
+   "R1.b",
+   "R2.a",
+   "L1.a",
+   "C1.a"
+  ],
+  "N": [
+   "V1.n",
+   "R2.b",
+   "L1.b",
+   "C1.b",
+   "GND1.t"
+  ]
+ }
+}

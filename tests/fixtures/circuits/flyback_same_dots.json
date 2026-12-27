@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "name": "Flyback, secondary top to diode",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "T1",
+   "kind": "transformer"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "C2",
+   "kind": "cap"
+  },
+  {
+   "ref": "R1",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  },
+  {
+   "ref": "GND2",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "VIN": [
+   "V1.p",
+   "C1.a",
+   "T1.p1"
+  ],
+  "SW": [
+   "T1.p2",
+   "Q1.d"
+  ],
+  "RTN": [
+   "V1.n",
+   "C1.b",
+   "Q1.s",
+   "GND1.t"
+  ],
+  "G": [
+   "Q1.g",
+   "G1.t"
+  ],
+  "SEC": [
+   "T1.s1",
+   "D1.a"
+  ],
+  "OUT": [
+   "D1.k",
+   "C2.a",
+   "R1.a"
+  ],
+  "SRTN": [
+   "T1.s2",
+   "C2.b",
+   "R1.b",
+   "GND2.t"
+  ]
+ }
+}

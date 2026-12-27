@@ -159,6 +159,21 @@ def _visual_half_width(slot, netlist, specs, side, compact=False, text=None):
     return extent
 
 
+def _label_room(slot, netlist, specs, text=None):
+    """Grid steps a label standing to the right of a slot's parts needs."""
+    from .labels import text_size
+    from .presentation import text_for
+    from .config import LABEL_PAD_X_MM
+    widest = 0.0
+    for ref, spec, item in _bodies(slot, netlist, specs):
+        if item.label_side != 'right':
+            continue
+        style = (text or {}).get(ref, text_for(netlist.components[ref]))
+        if style.label:
+            widest = max(widest, text_size(style.label, style.sub)[0])
+    return (widest + LABEL_PAD_X_MM) / G if widest else 0.0
+
+
 def _visual_distance(left, right, netlist, specs, gap, text=None):
     compact = _linked_passives(left, right, netlist, specs)
     a = _slot_half_width(left, netlist, specs)
@@ -351,8 +366,10 @@ def place(plan, netlist, specs, text=None):
             else:
                 gap = pair_gap(group.slots[si - 1], slot,
                                netlist, specs, opts)
-                at = math.ceil(at + _visual_distance(group.slots[si - 1], slot,
-                                                    netlist, specs, gap, text))
+                room = _label_room(group.slots[si - 1], netlist, specs, text) \
+                    if group.label_room else 0.0
+                at = math.ceil(at + room + _visual_distance(group.slots[si - 1], slot,
+                                                           netlist, specs, gap, text))
                 columns.append(at)
 
         first = cursor

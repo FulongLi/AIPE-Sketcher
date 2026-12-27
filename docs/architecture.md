@@ -8,7 +8,8 @@ of the circuit: nothing downstream of Circuit IR may change connectivity.
 
 ```
 Circuit IR → graph analysis → coordinate-free AutoPlan
-           → drawing grammar → placement → Manhattan routing → global labels
+           → drawing grammar → placement → Manhattan routing
+           → net-aware rerouting of conflicting nets → global labels
            → score geometry candidates → connectivity validation → SVG
 ```
 
@@ -22,7 +23,7 @@ inputs. The master `assets/master/Inkscape_Symbols_All.svg` remains authoritativ
 | Graph planning | `analysis.py`, `planner.py` | Recognise motifs, infer power flow, describe relationships without coordinates |
 | Drawing grammar | `grammar.py`, `plan.py`, `config.py` | Translate relationships into rows, slots, orientations and spacing |
 | Symbol library | `parts.py`, `pins.py`, master SVG | Kind-to-symbol mapping, port geometry, margins and provenance |
-| Geometry | `placement.py`, `router.py`, `labels.py` | Visual cells, coordinates, paths and collision-free labels |
+| Geometry | `placement.py`, `router.py`, `netroute.py`, `labels.py` | Visual cells, coordinates, paths and collision-free labels |
 | Selection and validation | `candidates.py`, `score.py`, `validate.py` | Rank 12 deterministic geometry candidates; reject electrical mismatches |
 | Presentation | `presentation.py`, `pipeline.py` | Optional text styling and rendering |
 
@@ -78,10 +79,35 @@ This is what proves a visual crossing never became an electrical node. Two
 tests deliberately inject a short and a break to confirm the checker catches
 them.
 
+### Two routing passes, one judge
+
+`router.py` draws each net on its own: a rail as a trunk with stubs, a bridge
+midpoint as a vertical line, a two-terminal net as the straightest clear path.
+That is how these nets should look, but the trunk router cannot see the wires
+of other nets. `netroute.conflicts` therefore looks at the result for nets
+that touch another net, pass over a port of another net or run through a
+body, and `netroute.reroute` routes those nets again on a lattice, with every
+other wire, foreign port and body as an obstacle. Its rules are the read-back's
+rules seen from the router's side: a wire may cross another net at right
+angles in the interior of both, and never turns, ends or branches at the
+crossing; it never lies along, touches the end of or ends on a wire of another
+net.
+
+The second pass decides nothing about correctness. Its result goes through
+`validate.check` like every other drawing, a net it cannot route is left as it
+was for that check to refuse, and a rerouted net that only reaches its
+terminals by a detour, or hard against another wire, makes the layout not
+acceptable (`layout.faults` names it, `layout.rerouted_nets` lists every net
+the pass placed). No reference circuit needs the second pass.
+
 ## Regression coverage
 
 Seven reference converters and seven synthetic circuits exercise the default
-path. Tests also rename every component and net, reverse insertion order,
+path, and 30 further circuits in `tests/fixtures/circuits` (flyback, forward,
+SEPIC, Cuk, bridge and three-phase rectifiers, PFC, interleaved boost,
+full-bridge LLC, inverters with filters and loads, passive networks) exercise
+the rules for circuits beyond the reference shapes
+(`tests/test_general_layout.py`). Tests also rename every component and net, reverse insertion order,
 verify isolated net partitions, compare manual connectivity, and inject shorts.
 [Regression results](auto-planning-results.md) record automatic/manual
 scores and validity. A passing score is not a proof that every arbitrary graph
@@ -93,7 +119,11 @@ will have an acceptable layout; the renderer rejects invalid candidates.
   simulation. Multi-source, cyclic and disconnected graphs may have ambiguous
   ordering; deterministic tie-breaking is reported in plan diagnostics.
 * The current bridge grammar recognises two-device legs. Arbitrary multilevel
-  stacks and overlapping motifs need additional general grammar rules.
+  stacks (a three-level NPC leg), a clamp or snubber network beside a winding,
+  and overlapping motifs need additional grammar rules. Such circuits are
+  drawn with the second routing pass, electrically right, and reported as
+  not acceptable when their wires take detours; `tests/fixtures/circuits`
+  keeps two of them as known limits.
 * Twelve candidates explore small adjacent/bridge spacing and shunt-position
   changes. They do not exhaust group permutations, routing corridors or every
   symmetric orientation. Some candidates may be identical for a simple graph.

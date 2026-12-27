@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "name": "Three-phase source and star load",
+ "components": [
+  {
+   "ref": "Va",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Vb",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Vc",
+   "kind": "vsource"
+  },
+  {
+   "ref": "La",
+   "kind": "ind"
+  },
+  {
+   "ref": "Lb",
+   "kind": "ind"
+  },
+  {
+   "ref": "Lc",
+   "kind": "ind"
+  },
+  {
+   "ref": "Ra",
+   "kind": "res"
+  },
+  {
+   "ref": "Rb",
+   "kind": "res"
+  },
+  {
+   "ref": "Rc",
+   "kind": "res"
+  },
+  {
+   "ref": "GND1",
+   "kind": "gnd"
+  }
+ ],
+ "nets": {
+  "N": [
+   "Va.n",
+   "Vb.n",
+   "Vc.n",
+   "GND1.t"
+  ],
+  "A1": [
+   "Va.p",
+   "La.a"
+  ],
+  "B1": [
+   "Vb.p",
+   "Lb.a"
+  ],
+  "C1": [
+   "Vc.p",
+   "Lc.a"
+  ],
+  "A2": [
+   "La.b",
+   "Ra.a"
+  ],
+  "B2": [
+   "Lb.b",
+   "Rb.a"
+  ],
+  "C2": [
+   "Lc.b",
+   "Rc.a"
+  ],
+  "NL": [
+   "Ra.b",
+   "Rb.b",
+   "Rc.b"
+  ]
+ }
+}

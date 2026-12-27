@@ -177,6 +177,7 @@ def _layout(schematic, card, log, forced):
     return {'acceptable': card.acceptable, 'forced': forced and not card.acceptable,
             'overall_score': card.overall, 'scores': dict(card.sub),
             'faults': list(card.faults), 'checklist_attention': attention,
+            'rerouted_nets': list(getattr(schematic, 'rerouted_nets', ())),
             'selected_candidate': schematic.selected_candidate,
             'candidates_evaluated': len(schematic.candidate_report) or 1,
             'notes': list(log)}

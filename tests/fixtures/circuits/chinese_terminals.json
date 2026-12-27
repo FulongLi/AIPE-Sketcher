@@ -1,0 +1,73 @@
+{
+ "version": 1,
+ "name": "降压变换器",
+ "components": [
+  {
+   "ref": "V1",
+   "kind": "vsource"
+  },
+  {
+   "ref": "Q1",
+   "kind": "nmos"
+  },
+  {
+   "ref": "G1",
+   "kind": "terminal",
+   "interface": "control"
+  },
+  {
+   "ref": "D1",
+   "kind": "diode"
+  },
+  {
+   "ref": "L1",
+   "kind": "ind"
+  },
+  {
+   "ref": "C1",
+   "kind": "cap"
+  },
+  {
+   "ref": "OUT",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "输出"
+   }
+  },
+  {
+   "ref": "RET",
+   "kind": "terminal",
+   "interface": "power",
+   "attrs": {
+    "name": "地"
+   }
+  }
+ ],
+ "nets": {
+  "IN": [
+   "V1.p",
+   "Q1.d"
+  ],
+  "SW": [
+   "Q1.s",
+   "D1.k",
+   "L1.a"
+  ],
+  "OUT": [
+   "L1.b",
+   "C1.a",
+   "OUT.t"
+  ],
+  "RTN": [
+   "V1.n",
+   "D1.a",
+   "C1.b",
+   "RET.t"
+  ],
+  "G": [
+   "Q1.g",
+   "G1.t"
+  ]
+ }
+}
