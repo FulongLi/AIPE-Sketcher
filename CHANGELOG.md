@@ -8,6 +8,10 @@ which a test keeps in step.
 
 ### Added
 
+- Ten more reference circuits (24 in all): `flyback`, `forward`, `sepic`,
+  `cuk`, `synchronous_buck`, `bridge_rectifier`, `totem_pole_pfc`,
+  `full_bridge_llc`, `three_phase_inverter_rl`, `three_phase_source_load`.
+  Their assumptions are listed in the skill's reference-circuits page.
 - Component kinds, each the symbol sheet's own symbol: `schottky`, `zener`,
   `led`, `thyristor`, `npn`, `pnp`, `fuse`, `varistor`, `chassis_ground`; and
   `vsource_ac`, the sheet's source circle with a sine drawn over it.

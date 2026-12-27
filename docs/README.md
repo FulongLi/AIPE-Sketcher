@@ -5,7 +5,7 @@
 | [plugins.md](plugins.md) | Codex and Claude Code installation, updates, verification, and the packaging convention for AIPE plugins |
 | [cli.md](cli.md) | `aipe-sketcher` commands, exit codes, the JSON report, and the Python API |
 | [../skills/schematic/references/circuit-ir.md](../skills/schematic/references/circuit-ir.md) | Circuit IR format, component kinds and ports, modelling conventions |
-| [../skills/schematic/references/reference-circuits.md](../skills/schematic/references/reference-circuits.md) | The 14 reference circuits and the assumptions each carries |
+| [../skills/schematic/references/reference-circuits.md](../skills/schematic/references/reference-circuits.md) | The 24 reference circuits and the assumptions each carries |
 | [architecture.md](architecture.md) | Pipeline, layer ownership, connectivity validation, regression coverage, known limits, and the Circuit IR migration audit |
 | [layout-rules.md](layout-rules.md) | Spacing, motifs, main power path, scale, terminals, labels, drawing metrics and the cost function |
 | [symbol-library.md](symbol-library.md) | Master symbol sheet, extraction, registry, provenance and the transformer history |

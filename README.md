@@ -8,8 +8,8 @@ in an AIPE-Core Engineering State with hash-linked provenance.
 
 ## Features
 
-- Explicit, validated Circuit IR input; 14 reference circuits from buck and boost to dual active bridge,
-  LLC resonant and three-phase inverter
+- Explicit, validated Circuit IR input; 24 reference circuits from buck, boost and flyback to dual active
+  bridge, LLC resonant, totem-pole PFC and three-phase inverter
 - SVG output with the CC0 UPB-LEA symbol library and conventional layout rules
 - JSON report: electrical validation, connectivity read back from the wires, layout quality, assumptions
   and limitations

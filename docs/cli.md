@@ -23,7 +23,7 @@ sheet as package data, so the CLI works from any directory. Set
 | --- | --- |
 | `aipe-sketcher validate FILE.json` | Electrical checks on Circuit IR plus a check that every kind can be drawn. Draws nothing. `--no-symbols` skips the symbol check |
 | `aipe-sketcher render FILE.json -o DIR` | Writes `DIR/<name>.svg` and `DIR/<name>.report.json`. `--output PATH.svg` names the file; `--name`, `--title`, `--candidates 1-12`, `--force-layout` |
-| `aipe-sketcher examples --list` | Lists the 14 reference circuits |
+| `aipe-sketcher examples --list` | Lists the 24 reference circuits |
 | `aipe-sketcher examples NAME... -o DIR` | Renders reference circuits (`--all` for every one) |
 | `aipe-sketcher examples NAME --ir-only -o DIR` | Writes their Circuit IR JSON instead |
 | `aipe-sketcher kinds` | Component kinds, ports, aliases and whether each can be drawn |

@@ -28,7 +28,7 @@ summary.
 | Command | Purpose |
 | --- | --- |
 | `kinds --json` | Supported component kinds, ports and aliases |
-| `examples --list` | The 14 reference circuits |
+| `examples --list` | The 24 reference circuits |
 | `examples NAME --ir-only -o DIR` | Write a reference circuit's exact Circuit IR |
 | `validate FILE.json --json` | Electrical and symbol checks; draws nothing |
 | `render FILE.json -o DIR --json` | `DIR/<name>.svg` plus `DIR/<name>.report.json` |
@@ -40,7 +40,9 @@ Exit status: 0 success, 1 circuit or drawing failed validation, 2 bad input.
 
 1. **Choose the source of connectivity.**
    - *Named reference topology* (buck, boost, half_bridge, full_bridge,
-     three_phase_inverter, dab, llc_resonant): run `examples --list`, then
+     three_phase_inverter, dab, llc_resonant, flyback, forward, sepic, cuk,
+     synchronous_buck, bridge_rectifier, totem_pole_pfc, full_bridge_llc,
+     three_phase_inverter_rl, three_phase_source_load): run `examples --list`, then
      `examples NAME --ir-only -o DIR`, and use that file unchanged. Tell the
      user which reference configuration it is, using the assumptions listed
      in [references/reference-circuits.md](references/reference-circuits.md)

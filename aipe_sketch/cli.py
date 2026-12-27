@@ -88,9 +88,10 @@ def _svg_is_wellformed(path):
 
 
 def _catalogue():
+    from .reference import CIRCUITS as MORE
     from .synthetic import CIRCUITS as SYNTHETIC
     from .topologies import CIRCUITS as CONVERTERS
-    return dict(CONVERTERS, **SYNTHETIC)
+    return {**CONVERTERS, **MORE, **SYNTHETIC}
 
 
 # ------------------------------------------------------------- operations
@@ -296,9 +297,9 @@ def cmd_render(args):
 def cmd_examples(args):
     catalogue = _catalogue()
     if args.list or not (args.names or args.all):
-        from .topologies import CIRCUITS as CONVERTERS
+        from .synthetic import CIRCUITS as SYNTHETIC
         rows = [{'name': name, 'title': build().name,
-                 'group': 'converter' if name in CONVERTERS else 'synthetic'}
+                 'group': 'synthetic' if name in SYNTHETIC else 'converter'}
                 for name, build in catalogue.items()]
         if args.json:
             print(json.dumps(rows, indent=2))

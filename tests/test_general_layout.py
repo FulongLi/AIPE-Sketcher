@@ -789,14 +789,37 @@ class Lattice(unittest.TestCase):
         self.assertEqual(validate.check(Circuit(), placed, result), [])
 
 
+class ReferenceCircuitsAsCircuitIR(unittest.TestCase):
+    def test_each_is_valid_acceptable_and_drawn_by_rules(self):
+        from aipe_sketch import reference
+        self.assertEqual(len(reference.CIRCUITS), 10)
+        for name, build in reference.CIRCUITS.items():
+            with self.subTest(name):
+                schematic = Schematic.from_netlist(build())
+                if not schematic.paths:
+                    schematic.route()
+                    schematic.build_labels()
+                self.assertEqual(schematic.rerouted_nets, ())
+                self.assertTrue(schematic.evaluate().acceptable)
+
+    def test_ir_only_writes_the_stored_document(self):
+        from aipe_sketch import cli, reference
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(cli.main(['examples', 'flyback', '--ir-only', '-o', tmp, '--json']), 0)
+            with open(os.path.join(tmp, 'flyback.json'), encoding='utf-8') as fh:
+                written = json.load(fh)
+        self.assertEqual(written, reference.CIRCUITS['flyback']().to_dict())
+        self.assertEqual(written['name'], 'Flyback Converter')
+
+
 class TrackedDrawings(unittest.TestCase):
     def test_every_reference_circuit_matches_its_tracked_drawing(self):
         """A layout change that alters a reference drawing must be deliberate:
         regenerate ``out/<name>.svg`` and say so in the changelog."""
-        from aipe_sketch.synthetic import CIRCUITS as SYNTHETIC
-        from aipe_sketch.topologies import CIRCUITS
+        from aipe_sketch.cli import _catalogue
+        self.assertEqual(len(_catalogue()), 24)
         with tempfile.TemporaryDirectory() as tmp:
-            for name, build in {**CIRCUITS, **SYNTHETIC}.items():
+            for name, build in _catalogue().items():
                 with self.subTest(name):
                     path = os.path.join(tmp, name + '.svg')
                     Schematic.from_netlist(build()).render(path)

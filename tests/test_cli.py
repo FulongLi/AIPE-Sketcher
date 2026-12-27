@@ -310,11 +310,11 @@ class TestDiscovery(unittest.TestCase):
         self.assertEqual(kinds['transformer']['ports'], ['p1', 'p2', 's1', 's2'])
         self.assertTrue(all(r['renderable'] for r in rows))
 
-    def test_examples_list_has_the_fourteen_reference_circuits(self):
+    def test_examples_list_has_the_reference_circuits(self):
         status, rows = run_json('examples', '--list')
         self.assertEqual(status, 0)
-        self.assertEqual(len(rows), 14)
-        self.assertEqual(sum(r['group'] == 'converter' for r in rows), 7)
+        self.assertEqual(len(rows), 24)
+        self.assertEqual(sum(row['group'] == 'converter' for row in rows), 17)
 
     def test_version(self):
         from aipe_sketch import __version__
