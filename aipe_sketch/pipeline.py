@@ -48,8 +48,9 @@ class Schematic:
     MARGIN = 2 * G          # breathing room around the drawn content
 
     def __init__(self, source, netlist, plan=None, size=None, title=None, text=None,
-                 show_values=True):
+                 show_values=True, text_scale=1.0):
         self.show_values = show_values
+        self.text_scale = text_scale    # label text relative to the sheet's own size
         self.source = source
         self.netlist = netlist
         self.fixed_size = size            # None means fit the sheet to content
@@ -70,12 +71,13 @@ class Schematic:
             from .planner import auto_plan
             from .grammar import lower
             self.semantic_plan = auto_plan(netlist, self.analysis)
-            plan = lower(self.semantic_plan, netlist)
+            plan = lower(self.semantic_plan, netlist, text_scale)
         else:
             self.semantic_plan = getattr(plan, 'semantic', None)
         self.plan = plan
         self.placed, self.extents = placement.place(plan, netlist, self.specs, text=text,
-                                                    show_values=show_values)
+                                                    show_values=show_values,
+                                                    text_scale=text_scale)
         self._coalesce_gate_interfaces()
 
         if text:
@@ -105,6 +107,7 @@ class Schematic:
         self._notes = []          # free annotations, kept across label rebuilds
         self.homeless_labels = []
         self.rerouted_nets = ()
+        self.narrow = None          # set by for_width
         self.gate_marks = True      # open ring on a gate lead that goes nowhere
 
     def _coalesce_gate_interfaces(self):
@@ -139,17 +142,56 @@ class Schematic:
 
     @classmethod
     def from_netlist(cls, circuit, *, source=None, plan=None, text=None,
-                     size=None, title=None, candidates=12, gate_marks=True, values=True):
+                     size=None, title=None, candidates=12, gate_marks=True, values=True,
+                     text_scale=1.0):
         """Generate a schematic view; manual geometry is an optional override."""
         from .paths import master_path
         if not 1 <= candidates <= 12:
             raise ValueError('candidate count must be between 1 and 12')
         schematic = cls(source or master_path(), circuit, plan, size=size, title=title, text=text,
-                        show_values=values)
+                        show_values=values, text_scale=text_scale)
         schematic.gate_marks = gate_marks
         if plan is None and candidates > 1:
             from .candidates import select
             return select(schematic, candidates, text=text)
+        return schematic
+
+    @classmethod
+    def for_width(cls, circuit, width_px=390, min_text_px=9.0, max_scale=2.4,
+                  min_symbol_px=16.0, **options):
+        """A schematic whose text is still readable in a column ``width_px`` wide.
+
+        The drawing itself is not rearranged: its label text is enlarged,
+        and the room the placer reserves for labels with it, until a
+        designator is at least ``min_text_px`` high when the whole drawing is
+        shown ``width_px`` wide.  ``narrow`` on the result records the scale
+        and what it achieves; ``narrow['fits']`` is False when even
+        ``max_scale`` leaves the text too small, or when a symbol (one
+        component dimension) would be under ``min_symbol_px`` high: larger
+        text does not make a symbol legible.  Either means the circuit is too
+        wide for such a column and should be split or shown wider.
+        """
+        scale, schematic = 1.0, None
+        for _ in range(4):
+            schematic = cls.from_netlist(circuit, text_scale=scale, **options)
+            if not schematic.paths:
+                schematic.route()
+            if not schematic.labels:
+                schematic.build_labels()
+            schematic.resolve_markers()
+            x0, _, x1, _ = schematic.content_box()
+            width_mm = (x1 - x0) + 2 * schematic.MARGIN
+            text_px = LABEL_SIZE * scale * width_px / width_mm
+            if text_px >= min_text_px - 0.05 or scale >= max_scale:
+                break
+            scale = min(max_scale, round(scale * min_text_px / text_px + 0.005, 2))
+        symbol_px = config.CELL_MM * width_px / width_mm
+        schematic.narrow = dict(width_px=width_px, text_px=round(text_px, 1),
+                                symbol_px=round(symbol_px, 1),
+                                text_scale=scale, min_text_px=min_text_px,
+                                min_symbol_px=min_symbol_px,
+                                fits=(text_px >= min_text_px - 0.05
+                                      and symbol_px >= min_symbol_px - 0.05))
         return schematic
 
     # -------------------------------------------------------------- routing
@@ -257,7 +299,7 @@ class Schematic:
                      if r in self.placed]
             junctions += router.junction_points(net_paths, terms)
 
-        placer = LabelPlacer(self.placed, self.paths, junctions)
+        placer = LabelPlacer(self.placed, self.paths, junctions, self.text_scale)
         for note in self._notes:
             placer.reserve(note['key'], note['box'])
 
@@ -279,7 +321,8 @@ class Schematic:
                 # the part's value, upright, on the line under its designator
                 self.texts.append(dict(x=item['x'], y=item['value_y'], text=item['value'],
                                        sub=None, anchor=item['anchor'],
-                                       size=config.VALUE_SIZE, italic=False))
+                                       size=config.VALUE_SIZE * self.text_scale,
+                                       italic=False))
         for note in self._notes:
             self.texts.append(note['text_op'])
             self.labels.append((note['key'], note['box']))

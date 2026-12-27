@@ -4,6 +4,7 @@ A fix is not complete if it solves one converter while breaking another, so
 every check here runs across the whole catalogue.
 """
 import os
+import re
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -439,3 +440,70 @@ class Values(unittest.TestCase):
                 placed = Schematic.from_netlist(load_circuit(json.load(fh))).placed
             rows[name] = round((placed['Lb'].y - placed['La'].y) / COARSE)
         self.assertEqual(rows, {'inverter_rl_load': 4, 'inverter_with_values': 5})
+
+
+class NarrowEdition(unittest.TestCase):
+    """Text enlarged so a wide drawing is readable in a 390 px column."""
+
+    def narrow(self, netlist, **options):
+        from aipe_sketch import Schematic
+        return Schematic.for_width(netlist, **options)
+
+    def test_small_drawing_needs_no_change(self):
+        from aipe_sketch.topologies import CIRCUITS
+        schematic = self.narrow(CIRCUITS['half_bridge']())
+        self.assertEqual(schematic.narrow['text_scale'], 1.0)
+        self.assertTrue(schematic.narrow['fits'])
+        self.assertGreaterEqual(schematic.narrow['text_px'], 9.0)
+
+    def test_wide_drawing_gets_larger_text_and_stays_acceptable(self):
+        import tempfile
+        from aipe_sketch import validate
+        from aipe_sketch.topologies import CIRCUITS
+        for name in ('dab', 'llc_resonant', 'three_phase_inverter'):
+            schematic = self.narrow(CIRCUITS[name]())
+            info = schematic.narrow
+            self.assertGreater(info['text_scale'], 1.0, name)
+            self.assertTrue(info['fits'], name)
+            self.assertGreaterEqual(info['text_px'], 8.95, name)
+            self.assertGreaterEqual(info['symbol_px'], 16.0, name)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, 'n.svg')
+                card, _ = schematic.render(path)
+                root = ET.parse(path).getroot()
+            self.assertTrue(card.acceptable, (name, card.faults))
+            self.assertEqual(validate.check(schematic.netlist, schematic.placed,
+                                            schematic.paths), [])
+            sizes = {float(m) for el in root.iter() if el.tag.endswith('text')
+                     for m in re.findall(r'font-size:([0-9.]+)px', el.get('style') or '')}
+            self.assertAlmostEqual(max(sizes), 2.82222 * info['text_scale'], places=2)
+            # what is claimed is what is drawn
+            width = float(root.get('viewBox').split()[2])
+            self.assertAlmostEqual(max(sizes) * 390 / width, info['text_px'], delta=0.3)
+
+    def test_labels_are_kept_clear_at_the_larger_size(self):
+        from aipe_sketch.topologies import CIRCUITS
+        schematic = self.narrow(CIRCUITS['dab']())
+        self.assertEqual(schematic.homeless_labels, [])
+        boxes = dict(schematic.labels)
+        refs = sorted(boxes)
+        for i, a in enumerate(refs):
+            for b in refs[i + 1:]:
+                self.assertFalse(overlaps(boxes[a], boxes[b]), (a, b))
+            for part in schematic.placed.values():
+                if part.ref != a and part.interface != 'control' and not part.spec.is_terminal:
+                    self.assertFalse(overlaps(boxes[a], part.bbox), (a, part.ref))
+
+    def test_too_wide_a_circuit_is_said_to_be_too_wide(self):
+        import json
+        from aipe_sketch.circuit_io import load_circuit
+        path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits', 'cllc.json')
+        with open(path, encoding='utf-8') as fh:
+            schematic = self.narrow(load_circuit(json.load(fh)))
+        self.assertFalse(schematic.narrow['fits'])
+        self.assertLess(schematic.narrow['symbol_px'], 16.0)
+
+    def test_default_text_size_is_unchanged(self):
+        from aipe_sketch import Schematic
+        from aipe_sketch.topologies import CIRCUITS
+        self.assertEqual(Schematic.from_netlist(CIRCUITS['dab']()).text_scale, 1.0)

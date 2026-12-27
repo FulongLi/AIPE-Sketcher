@@ -8,6 +8,12 @@ which a test keeps in step.
 
 ### Added
 
+- Narrow edition: `--narrow` (390 px) or `--width-px PX` enlarges the label
+  text, and the room reserved for it, so that a wide drawing is still
+  readable in a narrow column; the report says what text and symbol size it
+  achieves, and a circuit too wide for the column is refused with that
+  reason. Of the 24 reference circuits, 10 need larger text (up to 1.8
+  times) and all fit.
 - Ten more reference circuits (24 in all): `flyback`, `forward`, `sepic`,
   `cuk`, `synchronous_buck`, `bridge_rectifier`, `totem_pole_pfc`,
   `full_bridge_llc`, `three_phase_inverter_rl`, `three_phase_source_load`.

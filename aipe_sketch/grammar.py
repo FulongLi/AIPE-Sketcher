@@ -16,7 +16,7 @@ def specs_offset(kind, port, rot=0):
     return _transform(PARTS[kind]['pins'][port], rot, False)[0] / COARSE
 
 
-def lower(plan, netlist):
+def lower(plan, netlist, text_scale=1.0):
     repeated_legs = max((len(b.legs) for b in plan.blocks), default=0)
     seeds, centred, standing, late = _winding_rows(plan, netlist)
     all_mids = {mid for b in plan.blocks for _, _, mid in b.legs}
@@ -382,6 +382,9 @@ def lower(plan, netlist):
                 if any(net == l[2] for b in plan.blocks for l in b.legs)]
         taps = {net: rows['mid'] + 2 * i - (len(mids) - 1)
                 for i, net in enumerate(sorted(set(mids)))}
+        if text_scale > 1.03 and len(taps) > 1:
+            # enlarged terminal names need more than two steps between taps
+            taps = dict(zip(sorted(taps), _window_lanes(rows, len(taps), 3)))
         for ref, net in plan.power_interfaces:
             row = taps.get(net, row_for(net))
             component = netlist.components[ref]

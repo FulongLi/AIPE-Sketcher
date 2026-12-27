@@ -260,6 +260,21 @@ class TestValidate(TempDir):
             self.assertEqual('1 k\u03a9' in svg, shown)
             self.assertEqual('100 nF' in svg, shown)
 
+    def test_narrow_edition_option(self):
+        ir = self.write('dab.json', CIRCUITS['dab']().to_dict())
+        status, report = run_json('render', ir, '-o', self.dir, '--narrow')
+        self.assertEqual(status, 0)
+        self.assertEqual(report['narrow']['width_px'], 390)
+        self.assertTrue(report['narrow']['fits'])
+        self.assertGreater(report['narrow']['text_scale'], 1.0)
+        status, report = run_json('render', ir, '-o', self.dir, '--width-px', '200')
+        self.assertEqual(status, 1)
+        self.assertFalse(report['narrow']['fits'])
+        self.assertIn('too wide for a column of 200 px', report['error'])
+        self.assertNotIn('svg', report['outputs'])
+        status, report = run_json('render', ir, '-o', self.dir)
+        self.assertNotIn('narrow', report)
+
     def test_acceptable_layout_gives_no_reason(self):
         status, report = run_json('render', self.write('c.json', CUSTOM), '-o', self.dir)
         self.assertEqual(status, 0)

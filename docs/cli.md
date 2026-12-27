@@ -38,6 +38,16 @@ arguments, a missing file or malformed JSON.
 `--bare-gate-leads` (also on `examples`) leaves a gate lead that goes nowhere
 bare instead of ending it in a small open ring.
 
+`--narrow` makes the narrow edition, for a column 390 px wide (a phone);
+`--width-px PX` does the same for another width. The drawing is not
+rearranged: its label text is enlarged, and the room reserved for labels
+with it, until a designator is at least 9 px high when the whole drawing is
+shown that wide. The report's `narrow` object gives `text_scale`, `text_px`
+and `symbol_px`. A circuit whose text would stay under 9 px at 2.4 times its
+size, or whose symbols would be under 16 px high, is refused as too wide for
+the column (written with `--force-layout`); split it or show it wider. In
+Python: `Schematic.for_width(circuit, width_px=390)`.
+
 `--no-values` draws designators only. By default a part's value, from
 `attrs.value` or a numeric attribute such as `resistance_ohm`, is drawn as a
 second line under its designator.

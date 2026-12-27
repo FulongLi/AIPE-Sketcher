@@ -119,7 +119,7 @@ def validate_document(data, symbols=True):
 
 
 def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
-                   title=None, gate_marks=True, values=True):
+                   title=None, gate_marks=True, values=True, width_px=None):
     """Render a validated Netlist; write ``<stem>.svg`` and ``<stem>.report.json``."""
     from .circuit_io import symbol_problems
     from .pipeline import Schematic
@@ -139,9 +139,20 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
     schematic = None
     if not unsupported:
         try:
-            schematic = Schematic.from_netlist(circuit, candidates=candidates,
-                                               title=title, gate_marks=gate_marks,
-                                               values=values)
+            options = dict(candidates=candidates, title=title, gate_marks=gate_marks,
+                           values=values)
+            if width_px:
+                schematic = Schematic.for_width(circuit, width_px, **options)
+                report['narrow'] = dict(schematic.narrow)
+                if not schematic.narrow['fits'] and not force_layout:
+                    raise ValueError(
+                        f'too wide for a column of {width_px} px: its text would be '
+                        f'{schematic.narrow["text_px"]} px and a symbol '
+                        f'{schematic.narrow["symbol_px"]} px high (text scale '
+                        f'{schematic.narrow["text_scale"]}); split the circuit or '
+                        'show it wider')
+            else:
+                schematic = Schematic.from_netlist(circuit, **options)
             card, log = schematic.render(svg, force=force_layout)
         except (RuntimeError, ValueError) as exc:
             message = str(exc)
@@ -155,7 +166,7 @@ def render_circuit(circuit, out_dir, stem, candidates=12, force_layout=False,
                 if hints.strip():
                     report['drawing_connectivity']['engine_hints'] = [
                         h.strip() for h in hints.splitlines() if h.strip()]
-            elif schematic is not None:
+            elif schematic is not None and not message.startswith('too wide'):
                 report['drawing_connectivity']['status'] = 'passed'
                 report['layout'] = _layout(schematic, schematic.evaluate(), [], False)
             card = None
@@ -247,9 +258,17 @@ def _human_validation(report):
         if layout['checklist_attention']:
             lines.append(f'  ({len(layout["checklist_attention"])} item(s) of the review '
                          'checklist need a look; see layout.checklist_attention in the report)')
-    if report.get('error') and 'drawing_connectivity' in report and \
+    if report.get('error', '').startswith('too wide'):
+        lines.append('error: ' + report['error'])
+    elif report.get('error') and 'drawing_connectivity' in report and \
             report['drawing_connectivity']['status'] != 'failed':
         lines.append('error: ' + report['error'].splitlines()[0])
+    if report.get('narrow'):
+        narrow = report['narrow']
+        lines.append(f'narrow edition:        text {narrow["text_px"]} px, a symbol '
+                     f'{narrow["symbol_px"]} px high at {narrow["width_px"]} px wide '
+                     f'(text scale {narrow["text_scale"]})'
+                     + ('' if narrow['fits'] else ' -- too small'))
     if report.get('outputs', {}).get('svg'):
         lines.append(f'svg:    {report["outputs"]["svg"]}')
     if report.get('outputs', {}).get('report'):
@@ -289,7 +308,8 @@ def cmd_render(args):
     report = render_circuit(circuit, out_dir, stem, candidates=args.candidates,
                             force_layout=args.force_layout, title=args.title,
                             gate_marks=not args.bare_gate_leads,
-                            values=not args.no_values)
+                            values=not args.no_values,
+                            width_px=args.width_px or (390 if args.narrow else None))
     _emit(args, report, _human_validation)
     return EXIT_OK if report['status'] == 'ok' else EXIT_INVALID
 
@@ -420,6 +440,11 @@ def build_parser():
     p.add_argument('--bare-gate-leads', action='store_true',
                    help='leave a gate lead that goes nowhere bare instead of '
                         'ending it in a small open ring')
+    p.add_argument('--narrow', action='store_true',
+                   help='narrow edition: enlarge the text so that it is readable '
+                        'when the drawing is shown 390 px wide')
+    p.add_argument('--width-px', type=int, metavar='PX',
+                   help='like --narrow, for a column PX wide')
     p.add_argument('--no-values', action='store_true',
                    help='draw designators only, without the values given in attrs')
     p.set_defaults(func=cmd_render)
