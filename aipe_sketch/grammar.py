@@ -3,6 +3,7 @@
 This is the only auto-planning layer that knows rows, orientations or spacing.
 No circuit name or reference designator has drawing significance here.
 """
+from .electrical import TRANSFORMERS
 from .plan import Group, Item, LayoutPlan, ROWS, ROWS_TALL, Slot
 from .electrical import (DIODES, DOTTED_SWITCHES, ROLES, SOURCES, SWITCHES,
                          is_reference, power_ports)
@@ -216,7 +217,7 @@ def lower(plan, netlist, text_scale=1.0):
             if upper_p == 'p2':
                 body.rot, body.mirror = 180, True
             if (upper_p == 'p1') != (upper_s == 's1'):
-                body.variant = '_transformer_secondary_reversed'
+                body.variant = f'_{netlist.components[body.ref].kind}_secondary_reversed'
             if not between_bridges:
                 body.align_port = upper_p
             for p in (upper_p, upper_s):
@@ -369,7 +370,7 @@ def lower(plan, netlist, text_scale=1.0):
         dotted = DOTTED_SWITCHES
         target = next((r for r in candidates if netlist.components[r].kind in DIODES),
                       next((r for r in reversed(candidates)
-                            if netlist.components[r].kind not in dotted + ('transformer',)),
+                            if netlist.components[r].kind not in dotted + TRANSFORMERS),
                            next((r for r in candidates
                                  if netlist.components[r].kind in dotted), candidates[-1])))
         locations[target].items.append(Item(ref, 'dc_neg'))
@@ -612,7 +613,7 @@ def _winding_rows(plan, netlist):
             if ends[upper] != upper:
                 late[block.members] = upper
     for ref, component in sorted(netlist.components.items()):
-        if component.kind == 'transformer':
+        if component.kind in TRANSFORMERS:
             nets = {p: netlist.net_of(ref, p) for p in ('p1', 'p2', 's1', 's2')}
             if any(set(nets.values()) <= mids for mids in bridges):
                 continue                # between two bridges: already centred

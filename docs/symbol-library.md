@@ -211,7 +211,12 @@ measured from the sheet: `schottky` (`Schottky_Diode`), `zener` (`Z-Diode`),
 square the sheet frames it in. One mark is drawn here and comes from nowhere
 else: the sine inside `vsource_ac`, sixteen short strokes over the sheet's
 plain source circle, because the sheet's own AC source drags in neighbouring
-geometry. The sheet has a mechanical switch and an op-amp too; they are not
+geometry. `coupled_inductors` is the sheet's
+transformer (`g7138`) without its two core lines. One kind is not from the
+sheet: `pmos`, a p-channel MOSFET drawn here from thirteen strokes (gate
+plate, a channel in three pieces, leads, and the arrow on the body
+connection pointing away from the channel), source at the top, because the
+sheet has only n-channel devices. The sheet has a mechanical switch and an op-amp too; they are not
 kinds yet because the layout has no rule for them.
 
 The transformer comes from the sheet as well — `g7138`, cleaned to its own six

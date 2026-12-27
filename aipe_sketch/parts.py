@@ -38,6 +38,24 @@ COMPOUND = {
                      reason='the sheet has no open-circle interface marker; '
                             'its only lone circles are filled GND glyphs'),
 
+    # A p-channel enhancement MOSFET, source at the top.  The sheet has only
+    # n-channel devices, so this is drawn here from plain strokes: the gate
+    # plate, a channel in three pieces, the leads, and the arrow on the body
+    # connection pointing away from the channel.
+    'pmos': dict(role='power_switch', symbols=[],
+                 strokes=[((-6.615, -2.6465), (-2.75, -2.6465)),      # gate lead
+                          ((-2.75, -2.75), (-2.75, 2.75)),            # gate plate
+                          ((-1.95, -3.25), (-1.95, -1.85)),           # channel
+                          ((-1.95, -0.7), (-1.95, 0.7)),
+                          ((-1.95, 1.85), (-1.95, 3.25)),
+                          ((-1.95, -2.55), (0.0, -2.55)), ((0.0, -2.55), (0.0, -H)),   # source
+                          ((-1.95, 2.55), (0.0, 2.55)), ((0.0, 2.55), (0.0, H)),       # drain
+                          ((-1.95, 0.0), (0.0, 0.0)), ((0.0, 0.0), (0.0, -2.55)),      # body
+                          ((-1.25, -0.5), (-0.55, 0.0)), ((-1.25, 0.5), (-0.55, 0.0))],
+                 ports={'s': (0.0, -H), 'd': (0.0, H), 'g': (-6.615, -2.6465)},
+                 bbox=(-6.615, -H, 0.2, H),
+                 source=CUSTOM,
+                 reason='the sheet has no p-channel MOSFET'),
 }
 
 # ------------------------------------------------------------------ decoration
@@ -65,10 +83,12 @@ DECOR['vsource_ac'] = dict(strokes=[(tuple(round(v, 4) for v in a), tuple(round(
 # 0.168 mm outline, 1.984 mm from the axis and 4.498 mm from the middle.
 _WINDING_DOT = (1.984, 4.498, 0.529)
 DECOR['_transformer_secondary_reversed'] = dict(dots=[_WINDING_DOT])
+DECOR['_coupled_inductors_secondary_reversed'] = dict(dots=[_WINDING_DOT])
 
 # Drawing variants of a kind.  They are chosen by the layout, never named in
 # Circuit IR, and are left out of every listing of kinds.
-VARIANT_OF = {'_transformer_secondary_reversed': 'transformer'}
+VARIANT_OF = {'_transformer_secondary_reversed': 'transformer',
+              '_coupled_inductors_secondary_reversed': 'coupled_inductors'}
 
 # ------------------------------------------------------------------ roles
 from .electrical import ROLES, SYMMETRIC_PORTS, canonical_port

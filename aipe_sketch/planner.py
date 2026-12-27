@@ -6,6 +6,7 @@ A transformer is an energy-transfer edge, never an electrical net union.
 Ambiguous order is deterministic and reported in diagnostics.
 """
 from __future__ import annotations
+from .electrical import TRANSFORMERS
 from collections import defaultdict, deque
 from dataclasses import dataclass
 
@@ -127,7 +128,7 @@ def graph_analysis(netlist):
     # two legs of a two-switch forward converter carry its primary winding.
     def joined(a, b):
         for r, c in n.components.items():
-            if c.kind == 'transformer':
+            if c.kind in TRANSFORMERS:
                 pairs = [('p1', 'p2'), ('s1', 's2')]
             elif len(power_ports(c)) == 2 and c.kind not in POLARITY and r not in sources:
                 pairs = [tuple(power_ports(c))]
@@ -248,7 +249,7 @@ def graph_analysis(netlist):
         c = n.components[r]
         nets = {n.net_of(r, p) for p in power_ports(c)}
         motif = ('source' if r in sources else
-                 'isolation' if c.kind == 'transformer' else
+                 'isolation' if c.kind in TRANSFORMERS else
                  'shunt_branch' if nets & returns else
                  'rectifier' if c.kind in DIODES else 'series_chain')
         add(motif, [r])
@@ -397,7 +398,7 @@ def graph_analysis(netlist):
         ('bridge_leg', tuple((hi, lo) for b in result for hi, lo, mid in b.legs)),
         ('repeated_bridge_legs', tuple(b.members for b in result if len(b.legs) > 1)),
         ('parallel_block', tuple(b.members for b in result if b.motif == 'parallel_block')),
-        ('isolation', tuple(r for r, c in sorted(n.components.items()) if c.kind == 'transformer')),
+        ('isolation', tuple(r for r, c in sorted(n.components.items()) if c.kind in TRANSFORMERS)),
         ('rectifier_stage', tuple(sorted(r for r, c in n.components.items() if c.kind in DIODES))),
         ('load', tuple(r for b in result if b.motif in ('parallel_block', 'shunt_branch')
                        for r in b.members if n.components[r].kind == 'res' or n.components[r].role == 'load')),

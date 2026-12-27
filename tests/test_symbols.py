@@ -90,7 +90,7 @@ class TestLookupPriority(unittest.TestCase):
 
     def test_custom_geometry_is_a_last_resort_and_justified(self):
         custom = [k for k, s in registry().items() if s.source == CUSTOM]
-        self.assertEqual(custom, ['terminal'],
+        self.assertEqual(sorted(custom), ['pmos', 'terminal'],
                          f'unexpected custom geometry: {custom}')
         for kind in custom:
             self.assertTrue(registry()[kind].reason,
@@ -318,10 +318,47 @@ class KindsAddedIn030(unittest.TestCase):
         self.assertLess(max(abs(y) for y in ys), 1.0)
         self.assertNotIn('texts', spec.decor)                          # no + and -: it has no polarity
 
+    def test_p_channel_mosfet_is_drawn_here_from_strokes(self):
+        spec = registry()['pmos']
+        self.assertEqual(spec.source, CUSTOM)
+        self.assertIn('no p-channel', spec.reason)
+        self.assertIsNone(spec.symbol_id)                              # nothing from the sheet
+        self.assertLess(spec.ports['s'][1], spec.ports['d'][1])        # source on top
+        self.assertEqual(spec.port_side('g'), 'left')
+        self.assertAlmostEqual(spec.ports['g'][1], -registry()['nmos'].ports['g'][1], places=3)
+        ends = {p for stroke in spec.decor['strokes'] for p in stroke}
+        for port in spec.ports.values():                               # every lead reaches its terminal
+            self.assertIn(tuple(port), ends)
+        x0, y0, x1, y1 = spec.bbox
+        for x, y in ends:
+            self.assertTrue(x0 - 1e-6 <= x <= x1 + 1e-6 and y0 - 1e-6 <= y <= y1 + 1e-6)
+
+    def test_coupled_inductors_are_the_sheet_transformer_without_its_core(self):
+        from aipe_sketch.pins import PARTS
+        self.assertEqual(registry()['coupled_inductors'].symbol_id, 'g7138')
+        self.assertEqual(registry()['coupled_inductors'].ports, registry()['transformer'].ports)
+        dropped = set(PARTS['transformer']['keep']) - set(PARTS['coupled_inductors']['keep'])
+        self.assertEqual(dropped, {'path5742', 'path5744'})            # the two core lines
+        self.assertNotIn('_coupled_inductors_secondary_reversed', list(registry()))
+
+    def test_coupled_inductors_show_a_flyback_s_dots_at_opposite_ends(self):
+        import json, os
+        from aipe_sketch import Schematic
+        from aipe_sketch.circuit_io import load_circuit
+        path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits',
+                            'flyback_coupled_inductors.json')
+        with open(path, encoding='utf-8') as fh:
+            schematic = Schematic.from_netlist(load_circuit(json.load(fh)))
+        part = schematic.placed['T1']
+        self.assertEqual(part.symbol, '_coupled_inductors_secondary_reversed')
+        self.assertLess(part.port('p1')[1], part.port('p2')[1])
+        self.assertGreater(part.port('s1')[1], part.port('s2')[1])
+
     def test_aliases_resolve(self):
         from aipe_sketch import Netlist
         n = Netlist('aliases')
         for ref, alias, kind in (('D1', 'schottky_diode', 'schottky'), ('D2', 'zener_diode', 'zener'),
                                  ('T1', 'scr', 'thyristor'), ('Q1', 'bjt', 'npn'),
-                                 ('V1', 'ac_source', 'vsource_ac'), ('E1', 'chassis', 'chassis_ground')):
+                                 ('V1', 'ac_source', 'vsource_ac'), ('E1', 'chassis', 'chassis_ground'),
+                                 ('Q2', 'p_mosfet', 'pmos'), ('T2', 'coupled_inductor', 'coupled_inductors')):
             self.assertEqual(n.add(ref, alias).kind, kind)

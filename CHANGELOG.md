@@ -26,7 +26,9 @@ which a test keeps in step.
   Their assumptions are listed in the skill's reference-circuits page.
 - Component kinds, each the symbol sheet's own symbol: `schottky`, `zener`,
   `led`, `thyristor`, `npn`, `pnp`, `fuse`, `varistor`, `chassis_ground`; and
-  `vsource_ac`, the sheet's source circle with a sine drawn over it.
+  `vsource_ac`, the sheet's source circle with a sine drawn over it;
+  `coupled_inductors`, the sheet's transformer without its core; and `pmos`,
+  a p-channel MOSFET, which the sheet lacks and which is drawn here.
 - Values: a part's value is drawn as a second line under its designator,
   from `attrs.value` as written or from `resistance_ohm`, `capacitance_f`,
   `inductance_h`, `voltage_v` or `current_a` with an SI prefix. `--no-values`
