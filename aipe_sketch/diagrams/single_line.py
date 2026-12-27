@@ -187,6 +187,12 @@ def check(document):
             entry.update(buses=[row['at']], devices=[[]])
         elif kind in SERIES:
             pair = row.get('between')
+            missing = [b for b in pair if b not in bus_index] \
+                if isinstance(pair, list) and all(isinstance(b, str) for b in pair) else []
+            if missing:
+                problems.append(f'{where}: "between" names '
+                                f'{" and ".join(repr(b) for b in missing)}, which is not a bus')
+                continue
             if not (isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]
                     and all(b in bus_index for b in pair)):
                 problems.append(f'{where}: a {kind} lies between two different buses; '
@@ -200,6 +206,10 @@ def check(document):
                                 f'{" and ".join(f"{b!r} ({k.upper()})" for b, k in zip(pair, kinds))}; '
                                 'only a converter joins an AC and a DC bus, and a transformer '
                                 'joins two AC buses')
+                continue
+            if kind == 'converter' and kinds[0] == kinds[1]:
+                problems.append(f'{where}: a converter lies between an AC and a DC bus; '
+                                f'{pair[0]!r} and {pair[1]!r} are both {kinds[0].upper()}')
                 continue
             if kind == 'converter':
                 supply = row.get('supply')
@@ -528,6 +538,33 @@ class Layout:
             place(root, x)
             x += self.width_of[root] + 2
         self.right = x
+        self._straighten()
+
+    def _straighten(self):
+        """A second branch to the bus one level below drops straight: the
+        lower bar is made long enough to stand under it, where nothing else
+        is in the way."""
+        for bus in self.bottom:
+            for slot in self.bottom[bus]:
+                if slot['kind'] != 'link':
+                    continue
+                to, x = slot['to'], slot['x']
+                if self.level[to] != self.level[bus] + 1 or \
+                        self.attach[(slot['element'], to)][1] != 'top':
+                    continue
+                x0, x1 = self.bar_x[to]
+                lo, hi = min(x0, x - 2), max(x1, x + 2)
+                y = self.bar_y[to]
+                others = [self.bar_x[b] for b in self.bar_x
+                          if b != to and self.bar_y[b] == y]
+                room = self.label_steps[to] + 1
+                if any(lo - 1 <= b1 and b0 <= hi + room for b0, b1 in others):
+                    continue                     # another bar of that level is in the way
+                if any(lo <= p.x <= hi and abs(p.y - y) <= 3 and p.x != x for p in self.parts
+                       if not (x0 <= p.x <= x1)):
+                    continue                     # so is something that hangs there
+                self.bar_x[to] = (lo, hi)
+                self.attach[(slot['element'], to)] = (x, 'top')
 
     # -- 5. branches that close a ring ----------------------------------------
     def _label_boxes(self):

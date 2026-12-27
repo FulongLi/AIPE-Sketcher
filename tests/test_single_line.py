@@ -69,7 +69,7 @@ class Description(unittest.TestCase):
             ([{'name': 'X', 'kind': 'load', 'at': 'B1', 'x': 4}], "unknown field(s) ['x'] for a load"),
             ([{'name': 'T1', 'kind': 'load', 'at': 'B1'}], "element 'T1': the name is used twice"),
             ([{'name': 'X', 'kind': 'converter', 'between': ['B1', 'B2'], 'supply': ['dc', '~']}],
-             'supply names the kind of supply on each side'),
+             'a converter lies between an AC and a DC bus'),
         ]
         for extra, sentence in cases:
             with self.subTest(sentence):
@@ -91,6 +91,10 @@ class Description(unittest.TestCase):
             ([{'name': 'Q', 'kind': 'breaker', 'in': 'N', 'state': 'tripped'}],
              'state must be "closed" (the default) or "open"'),
             ([{'name': 'X', 'kind': 'load', 'at': 'B3'}], "\"at\" names 'B3', which is not a bus"),
+            ([{'name': 'L', 'kind': 'line', 'between': ['B1', 'B3']}],
+             "element 'L': \"between\" names 'B3', which is not a bus"),
+            ([{'name': 'C', 'kind': 'converter', 'between': ['B1', 'B4']}],
+             "\"between\" names 'B4', which is not a bus"),
         ]
         base = [{'name': 'N', 'kind': 'grid', 'at': 'B1'}]
         for extra, sentence in cases:
@@ -144,6 +148,24 @@ class Placement(unittest.TestCase):
         model, layout, svg = drawn(RING)
         self.assertEqual([model['elements'][i]['name'] for i, _, _ in layout.links], ['c'])
         self.assertEqual(layout.level, {'1': 0, '2': 1, '3': 1})
+        self.assertEqual(single_line_check.read_back(model, svg)[0], [])
+
+    def test_a_converter_between_two_buses_of_one_kind_is_refused(self):
+        text = '\n'.join(single_line.check({
+            'version': 1, 'diagram': 'single_line', 'buses': [{'name': 'a'}, {'name': 'b'}],
+            'elements': [{'name': 'N', 'kind': 'grid', 'at': 'a'},
+                         {'name': 'C', 'kind': 'converter', 'between': ['a', 'b']}]})[1])
+        self.assertIn("a converter lies between an AC and a DC bus; 'a' and 'b' are both AC", text)
+
+    def test_a_second_branch_to_the_bus_below_drops_straight(self):
+        with open(os.path.join(ROOT, 'tests', 'fixtures', 'diagrams',
+                               'single_line_two_transformers_parallel.json'),
+                  encoding='utf-8') as fh:
+            model, layout, svg = drawn(json.load(fh))
+        t2 = next(p for p in layout.parts if p.ref == ('element', 2))
+        self.assertTrue(layout.bar_x['L'][0] <= t2.x <= layout.bar_x['L'][1])
+        for wire in layout.wires:                       # every line of it is upright
+            self.assertEqual(len({x for x, _ in wire}), 1)
         self.assertEqual(single_line_check.read_back(model, svg)[0], [])
 
     def test_nothing_hangs_straight_under_the_line_that_comes_in(self):

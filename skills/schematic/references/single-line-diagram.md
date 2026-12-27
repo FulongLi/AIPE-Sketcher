@@ -34,7 +34,7 @@ An element has `name` (unique among buses and elements), `kind`, and:
 | Kinds | Connection | Meaning |
 | --- | --- | --- |
 | `grid`, `generator`, `motor`, `load`, `battery`, `pv` | `"at": bus` | Stands at one bus. `grid` is the network that feeds the diagram. `grid`, `generator` and `motor` stand at an AC bus, `battery` and `pv` at a DC bus, a `load` at either |
-| `line`, `transformer`, `converter`, `impedance` | `"between": [bus, bus]` | Lies between two different buses. Only a `converter` joins an AC and a DC bus; a `transformer` joins two AC buses. A converter shows the supply on each side from the kinds of its buses; `"supply": ["3~", "="]` (in the order of `between`; `=`, `~` or `3~`) says it more exactly and must agree with them |
+| `line`, `transformer`, `converter`, `impedance` | `"between": [bus, bus]` | Lies between two different buses. Only a `converter` joins an AC and a DC bus, and it joins nothing else; a `transformer` joins two AC buses. A converter shows the supply on each side from the kinds of its buses; `"supply": ["3~", "="]` (in the order of `between`; `=`, `~` or `3~`) says it more exactly and must agree with them |
 | `breaker`, `disconnector`, `relay` | `"in": element`, `"side": bus` | A device in the branch of that element, on the side of that bus (`side` is left out for an element at one bus: the breaker of a generator or a load). Several devices on one side are listed from the bus towards the element. A `breaker` or `disconnector` has `"state": "closed"` (the default) or `"open"`. A `relay` is a small circle on the line, named by its label (`"I>"`); no trip lines are drawn |
 
 `label` (default the name; a device has none unless given) and `note` (a

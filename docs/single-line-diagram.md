@@ -23,7 +23,10 @@ The description is documented for agents in
 - **Ring branches.** An element between two buses that are already joined
   hangs from the higher of the two and is led to the other by search (the
   router of the block diagram): to its top when it lies lower, else round
-  below. Lines cross only straight through and never run along each other.
+  below. Where it goes to the bus one level below and nothing is in the
+  way, the lower bar is made long enough to stand under it and the branch
+  drops straight (two transformers in parallel). Lines cross only
+  straight through and never run along each other.
 - **Labels.** To the right of the symbol, name over note; a bus's at the
   right end of its bar. Every slot is as wide as its symbols and labels
   need.
@@ -71,7 +74,8 @@ examples of the DC plant and the substation with a bus section).
 Not drawn, and refused by name where there is one: three-winding
 transformers, bus couplers, instrument transformers, earthing switches,
 fuses, capacitor banks, shunt reactors, surge arresters. Also not drawn:
-winding connections, trip lines from a relay to its breaker, double
+a tie between two bars of one level straight between their facing ends
+(it is led round below), winding connections, trip lines from a relay to its breaker, double
 busbars, lines drawn between bars side by side. Rings are drawn.
 A bus fed from two networks puts the second network's bus at the bottom,
 which is faithful but not how one would draw it by hand.
