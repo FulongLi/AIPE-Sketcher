@@ -27,7 +27,7 @@ or routing hints; the engine decides all geometry.
 | --- | --- | --- |
 | `version` | yes | Always `1` |
 | `name` | no | Circuit name; also the drawing title |
-| `components[].ref` | yes | Unique designator. The label is drawn from it: first letter plus subscript (`Q1` -> Q<sub>1</sub>, `Lr` -> L<sub>r</sub>) |
+| `components[].ref` | yes | Unique designator. The label is drawn from it: a letter followed by up to five letters or digits is the letter with a subscript (`Q1` -> Q<sub>1</sub>, `Lr` -> L<sub>r</sub>, `Cout` -> C<sub>out</sub>); `R_sense` asks for the subscript with an underscore; any other name (`Rsense_shunt_1`, a name in Chinese) is drawn whole and upright. The only source of a circuit, when its ref is a plain one (`V1`, `Vin`, `I1`), is drawn V<sub>in</sub> or I<sub>in</sub>; a source among several, or one with a name of its own, keeps its designator |
 | `components[].kind` | yes | A kind or alias from the table below |
 | `components[].ports` | no | Defaults to the kind's ports; must match them for built-in kinds |
 | `components[].interface` | terminals only | `"power"` (drawn with an open boundary circle) or `"control"` |

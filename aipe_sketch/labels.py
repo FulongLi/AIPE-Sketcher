@@ -9,6 +9,7 @@ Topology definitions do not choose label positions.  They describe the
 circuit; this decides where its labels go.
 """
 import math
+import unicodedata
 
 from . import config, router
 from .config import (GLYPH_W, LABEL_FALLBACK, LABEL_OWN_CLEARANCE_MM,
@@ -26,8 +27,13 @@ SIDE_VECTOR = {'right': (1.0, 0.0), 'left': (-1.0, 0.0),
 # ------------------------------------------------------------------ geometry
 def text_size(text, sub=None, size=LABEL_SIZE):
     """Estimated ink extent of a designator.  Deliberately pessimistic."""
-    glyphs = len(text) + (len(sub) * SUBSCRIPT if sub else 0)
-    return glyphs * size * GLYPH_W, size * LINE_H
+    # A wide (East Asian) character takes a full em, not the width of a
+    # Latin letter; counting it as one keeps the estimate pessimistic.
+    def ems(run):
+        return sum(1.0 if unicodedata.east_asian_width(ch) in 'WF' else GLYPH_W
+                   for ch in run)
+    width = ems(text) + (ems(sub) * SUBSCRIPT if sub else 0)
+    return width * size, size * LINE_H
 
 
 def text_bbox(x, y, text, sub=None, anchor='start', size=LABEL_SIZE,

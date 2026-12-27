@@ -32,6 +32,13 @@ which a test keeps in step.
   grid step beside another net, is reported as not acceptable, with a fault
   naming the net, instead of being written as a good drawing. Two known
   cases: a flyback with an RCD clamp and a three-level NPC leg.
+- Labels: a source keeps its own designator when the circuit has several
+  sources or when the user named it (three sources no longer all read
+  V<sub>in</sub>); the only source with a plain ref (`V1`, `Vin`) is still
+  drawn V<sub>in</sub>. A designator that is a word (`Rsense_shunt_1`) or does
+  not begin with a Latin letter (a Chinese name) is drawn whole and upright
+  instead of as one character with the rest as a subscript. `R_sense` asks for
+  a subscript with an underscore.
 - `parallel_rc_block` (reference circuit): the label of C1 no longer stands
   between C1 and R1; with three or more parts in parallel every label goes
   to the right of its part and the next part keeps clear of it. The other 13

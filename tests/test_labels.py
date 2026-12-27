@@ -255,3 +255,93 @@ class TestTypography(unittest.TestCase):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     unittest.main(verbosity=2)
+
+
+class DesignatorText(unittest.TestCase):
+    """What is drawn beside a part comes from its designator, whole."""
+
+    def text(self, ref):
+        from aipe_sketch.presentation import designator
+        style = designator(ref)
+        return style.label, style.sub, style.italic
+
+    def test_letter_with_a_short_subscript(self):
+        self.assertEqual(self.text('Q1'), ('Q', '1', True))
+        self.assertEqual(self.text('Lr'), ('L', 'r', True))
+        self.assertEqual(self.text('Cout'), ('C', 'out', True))
+        self.assertEqual(self.text('Rsense'), ('R', 'sense', True))
+        self.assertEqual(self.text('Qh1'), ('Q', 'h1', True))
+        self.assertEqual(self.text('L'), ('L', None, True))
+
+    def test_underscore_asks_for_the_subscript(self):
+        self.assertEqual(self.text('R_sense'), ('R', 'sense', True))
+        self.assertEqual(self.text('V_bus2'), ('V', 'bus2', True))
+
+    def test_a_word_is_drawn_whole_and_upright(self):
+        self.assertEqual(self.text('Rsense_shunt_1'), ('Rsense_shunt_1', None, False))
+        self.assertEqual(self.text('Lfilter_common'), ('Lfilter_common', None, False))
+        self.assertEqual(self.text('\u7535\u611f'), ('\u7535\u611f', None, False))
+        self.assertEqual(self.text('1R'), ('1R', None, False))
+
+    def test_wide_characters_are_measured_as_wide(self):
+        from aipe_sketch.labels import text_size
+        self.assertAlmostEqual(text_size('\u7535\u611f')[0] / text_size('RL')[0],
+                               1 / 0.62, places=2)
+        self.assertEqual(text_size('C', '1'), text_size('C', '2'))
+
+
+class SourceNames(unittest.TestCase):
+    """The only source is the input; any other source keeps its name."""
+
+    def circuit(self, *sources):
+        from aipe_sketch import Netlist
+        n = Netlist('sources')
+        for ref in sources:
+            n.add(ref, 'vsource')
+            n.add('R' + ref, 'resistor')
+            n.connect('p' + ref, f'{ref}.p', f'R{ref}.a')
+            n.connect('n', f'{ref}.n', f'R{ref}.b')
+        return n
+
+    def drawn(self, n):
+        from aipe_sketch import Schematic
+        placed = Schematic.from_netlist(n).placed
+        return {ref: (p.label, p.sub) for ref, p in placed.items()
+                if p.spec.role == 'source'}
+
+    def test_lone_plain_source_is_the_input(self):
+        self.assertEqual(self.drawn(self.circuit('V1')), {'V1': ('V', 'in')})
+        self.assertEqual(self.drawn(self.circuit('Vin')), {'Vin': ('V', 'in')})
+
+    def test_lone_named_source_keeps_its_name(self):
+        self.assertEqual(self.drawn(self.circuit('Vbus')), {'Vbus': ('V', 'bus')})
+        self.assertEqual(self.drawn(self.circuit('Vsupply_main')),
+                         {'Vsupply_main': ('Vsupply_main', None)})
+
+    def test_several_sources_each_keep_their_own_name(self):
+        names = self.drawn(self.circuit('V1', 'V2', 'Va'))
+        self.assertEqual(names, {'V1': ('V', '1'), 'V2': ('V', '2'), 'Va': ('V', 'a')})
+        self.assertEqual(len(set(names.values())), 3)
+
+    def test_reference_circuits_still_name_their_input(self):
+        from aipe_sketch import Schematic
+        from aipe_sketch.topologies import CIRCUITS
+        for name, build in CIRCUITS.items():
+            placed = Schematic.from_netlist(build()).placed
+            sources = [(p.label, p.sub) for p in placed.values() if p.spec.role == 'source']
+            self.assertEqual(sources, [('V', 'in')], name)
+
+    def test_stacked_sources_are_named_above_their_circles(self):
+        import json
+        from aipe_sketch import Schematic
+        from aipe_sketch.circuit_io import load_circuit
+        path = os.path.join(os.path.dirname(__file__), 'fixtures', 'circuits',
+                            'three_phase_source_load.json')
+        with open(path, encoding='utf-8') as fh:
+            schematic = Schematic.from_netlist(load_circuit(json.load(fh)))
+        if not schematic.labels:
+            schematic.route()
+            schematic.build_labels()
+        self.assertEqual({schematic.placed[r].label_side for r in ('Va', 'Vb', 'Vc')}, {'above'})
+        self.assertEqual({(schematic.placed[r].label, schematic.placed[r].sub)
+                          for r in ('Va', 'Vb', 'Vc')}, {('V', 'a'), ('V', 'b'), ('V', 'c')})

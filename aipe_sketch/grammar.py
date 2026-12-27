@@ -97,9 +97,11 @@ def lower(plan, netlist):
                 stacked[r] = source_rows[live[0]]
                 if shared is None:
                     slots = [slot(r, source_rows[live[0]], rot=90)]
+                    slots[0].items[0].label_side = 'above'
                     lane_slots[family[r]] = (slots[0], None)
                 else:
-                    shared.items.append(Item(r, source_rows[live[0]], rot=90))
+                    shared.items.append(Item(r, source_rows[live[0]], rot=90,
+                                             label_side='above'))
                     locations[r] = shared
                     slots = []
             else:
@@ -304,6 +306,7 @@ def lower(plan, netlist):
 
 
 LANE_PITCH = 4      # one component dimension between neighbouring lanes
+SOURCE_LANE_PITCH = 5   # stacked sources: room for each name above its circle
 
 
 def _series_feed(netlist, net, exclude):
@@ -342,7 +345,7 @@ def _source_lanes(plan, netlist, family, rows):
         bridge = next((b for b in plan.blocks
                        if b.legs and set(nets) == {mid for _, _, mid in b.legs}), None)
         if bridge is not None:
-            lanes = _window_lanes(rows, len(nets))
+            lanes = _window_lanes(rows, len(nets), SOURCE_LANE_PITCH)
             for net, row in zip(nets, lanes):
                 out[net] = mids[net] = row
         elif all(_series_feed(netlist, net, {r for r, _ in netlist.nets[net]
@@ -350,23 +353,23 @@ def _source_lanes(plan, netlist, family, rows):
                                                ('vsource', 'isource', 'battery')})
                  for net in nets):
             for i, net in enumerate(nets):
-                out[net] = rows['dc_pos'] - LANE_PITCH * (len(nets) - 1 - i)
+                out[net] = rows['dc_pos'] - SOURCE_LANE_PITCH * (len(nets) - 1 - i)
     return out, mids
 
 
-def _window_lanes(rows, count):
+def _window_lanes(rows, count, pitch=LANE_PITCH):
     """``count`` lane rows between the upper and lower devices of a bridge.
 
     The window is made tall enough for them, a component dimension apart
     and clear of both devices.
     """
     first = rows['high'] + 4
-    last = first + LANE_PITCH * (count - 1)
+    last = first + pitch * (count - 1)
     rows['mid'] = (first + last) / 2
     rows['low'] = max(rows['low'], last + 4)
     rows['gate_low'] = rows['low'] + 1
     rows['dc_neg'] = rows['low'] + 2
-    return [first + LANE_PITCH * i for i in range(count)]
+    return [first + pitch * i for i in range(count)]
 
 
 def _midpoint_lanes(block, plan, netlist, family, rows):

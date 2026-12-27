@@ -152,7 +152,7 @@ def _visual_half_width(slot, netlist, specs, side, compact=False, text=None):
     for ref, spec, item in _bodies(slot, netlist, specs):
         margin = CHAIN_FACING_MARGIN_G if compact else spec.visual_margin[side]
         extent = max(extent, half + margin)
-        style = (text or {}).get(ref, text_for(netlist.components[ref]))
+        style = (text or {}).get(ref, text_for(netlist.components[ref], netlist))
         if style.label and (item.rot % 180 or spec.label_side in ('above', 'below')):
             width, _ = text_size(style.label, style.sub)
             extent = max(extent, (width / 2 + LABEL_PAD_X_MM) / G)
@@ -168,7 +168,7 @@ def _label_room(slot, netlist, specs, text=None):
     for ref, spec, item in _bodies(slot, netlist, specs):
         if item.label_side != 'right':
             continue
-        style = (text or {}).get(ref, text_for(netlist.components[ref]))
+        style = (text or {}).get(ref, text_for(netlist.components[ref], netlist))
         if style.label:
             widest = max(widest, text_size(style.label, style.sub)[0])
     return (widest + LABEL_PAD_X_MM) / G if widest else 0.0
@@ -393,8 +393,9 @@ def place(plan, netlist, specs, text=None):
                              spec)
                 obj.symbol = item.variant or comp.kind
                 obj.group, obj.slot, obj.row = group.id, si, item.row
-                obj.label, obj.sub = comp.label, comp.sub
-                obj.italic = comp.italic
+                from .presentation import text_for
+                style = text_for(comp, netlist)
+                obj.label, obj.sub, obj.italic = style.label, style.sub, style.italic
                 obj.interface = comp.interface
                 if item.label_side is not None:
                     obj.label_side_local = item.label_side

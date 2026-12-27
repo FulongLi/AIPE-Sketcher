@@ -210,8 +210,18 @@ A net may be *called* `VOUT` for analysis without that implying any rendered
 text. Semantic net name and drawn label are separate concerns, and nothing
 creates a label merely because a circuit has an input and an output.
 
-**Input.** When a circuit has an explicit source, the source carries the name
+**Input.** When a circuit has one source, the source carries the name
 itself — labelled `V_in`, not `V1` with a second `VIN` annotation beside it.
+That holds for a source with a plain designator (`V1`, `Vin`, `I1`). A source
+the user named (`Vbus`), and every source of a circuit that has several, keeps
+its own designator: three sources must not all read `V_in`.
+
+**Designators.** A letter with up to five letters or digits is drawn as the
+letter in italics with a subscript (`Cout`, `Rsense`, `Qh1`); an underscore
+asks for the subscript (`R_sense`). A longer name, or one that does not begin
+with a Latin letter, is the user's own word and is drawn whole and upright.
+Wide (East Asian) characters are measured a full em wide when label room is
+reserved.
 
 **Output.** No output port is appended just to say "this is the output". A
 converter that ends in `Cout + RL` simply ends there. A port appears only
