@@ -4,6 +4,15 @@ What a user of AIPE Sketcher would notice, newest first. Version numbers are
 those of the package, the two plugin manifests, `aipe.yaml` and the README,
 which a test keeps in step.
 
+## Unreleased
+
+### Fixed
+
+- `aipe.yaml` names single-line, block and phasor diagrams among its
+  capabilities, inputs and outputs, so an agent that matches on them finds
+  the tool. In 0.4.0 only its description did. Every earlier id is
+  unchanged, and a test now holds the lists to the kinds the package draws.
+
 ## 0.4.0
 
 ### Added
