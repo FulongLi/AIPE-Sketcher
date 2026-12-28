@@ -42,6 +42,52 @@ def frontmatter(path):
     return fields, body[match.end():]
 
 
+def manifest_ids(manifest, section):
+    """The names listed in one top-level section of aipe.yaml.  Read as text:
+    the tests need no YAML parser, and tools/check_manifest.py parses it."""
+    inline = re.search(rf'^{section}: \[(.*)\]$', manifest, re.M)
+    if inline:
+        return [name.strip() for name in inline.group(1).split(',')]
+    block = re.search(rf'^{section}:\n((?:  - .*\n)+)', manifest, re.M)
+    return re.findall(r'^  - \{name: ([a-z0-9-]+),', block.group(1), re.M)
+
+
+class TestCapabilityManifest(unittest.TestCase):
+    """aipe.yaml is how an agent finds the tool: it must name every kind of
+    diagram the package dispatches on, and no kind it does not."""
+
+    def setUp(self):
+        from aipe_sketch import diagrams
+        self.manifest = text('aipe.yaml')
+        # the id stem of each kind; a schematic's ids predate the others
+        self.stems = {kind: 'schematic' if kind == diagrams.SCHEMATIC
+                      else kind.replace('_', '-') + '-diagram' for kind in diagrams.KINDS}
+
+    def test_every_kind_is_a_capability_and_an_output(self):
+        capabilities = manifest_ids(self.manifest, 'capabilities')
+        self.assertEqual({c for c in capabilities if c.endswith('-generation')},
+                         {stem + '-generation' for stem in self.stems.values()})
+        outputs = manifest_ids(self.manifest, 'outputs')
+        self.assertEqual({o for o in outputs if o.endswith('-svg')},
+                         {stem + '-svg' for stem in self.stems.values()})
+
+    def test_every_description_form_is_an_input(self):
+        inputs = manifest_ids(self.manifest, 'inputs')
+        wanted = {stem + '-description' for kind, stem in self.stems.items()
+                  if kind != 'schematic'}
+        self.assertEqual({i for i in inputs if i.endswith('-description')}, wanted)
+        for kind in self.stems:
+            if kind != 'schematic':
+                self.assertIn(f'"diagram": "{kind}"', self.manifest)
+
+    def test_ids_published_earlier_are_kept(self):
+        for section, names in (
+                ('capabilities', ['schematic-generation', 'circuit-connectivity-validation']),
+                ('inputs', ['circuit-ir', 'engineering-state']),
+                ('outputs', ['schematic-svg', 'validation-report', 'provenance'])):
+            self.assertLessEqual(set(names), set(manifest_ids(self.manifest, section)), section)
+
+
 class TestManifests(unittest.TestCase):
     def test_portable_manifest_for_codex(self):
         m = load('plugin.json')
