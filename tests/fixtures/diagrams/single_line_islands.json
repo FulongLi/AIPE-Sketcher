@@ -1,0 +1,35 @@
+{
+ "buses": [
+  {
+   "name": "p"
+  },
+  {
+   "name": "q"
+  }
+ ],
+ "elements": [
+  {
+   "name": "g",
+   "kind": "generator",
+   "at": "p"
+  },
+  {
+   "name": "l",
+   "kind": "load",
+   "at": "p"
+  },
+  {
+   "name": "h",
+   "kind": "generator",
+   "at": "q"
+  },
+  {
+   "name": "m",
+   "kind": "motor",
+   "at": "q"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "islands"
+}

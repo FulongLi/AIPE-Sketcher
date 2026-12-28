@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aipe-sketcher",
-  "version": "0.3.0",
-  "description": "AI-powered electrical schematic generation for power electronics and circuit engineering: turns a circuit description into explicit Circuit IR, renders an SVG schematic with the bundled Python engine and checks that every drawn connection matches the circuit. No API key, cloud service or Python packages required.",
+  "version": "0.4.0",
+  "description": "AI-powered electrical drawings for power electronics and power engineering: turns a description into an explicit document, renders an SVG circuit schematic, single-line diagram, control block diagram or phasor diagram with the bundled Python engine, and reads each drawing back to check that it matches the description. No API key, cloud service or Python packages required.",
   "author": {
     "name": "AIPE Labs / Spirit Connect",
     "url": "https://github.com/FulongLi"
@@ -15,8 +15,8 @@
     "com.openai": {
       "interface": {
         "displayName": "AIPE Sketcher",
-        "shortDescription": "Connectivity-checked SVG circuit schematics",
-        "longDescription": "AIPE Sketcher generates electrical schematics for power electronics and general circuits. Describe a circuit, name a reference converter (buck, boost, half or full bridge, dual active bridge, LLC resonant, three-phase inverter) or supply Circuit IR JSON; the skill writes explicit Circuit IR, validates components, ports and nets, renders an SVG with a standard symbol library and reads the drawing back to prove it matches the circuit. It reports assumptions and limitations: connectivity checks do not establish ratings, safety or performance. Runs locally with Python 3.9+; no API key and no packages to install. Open source under the MIT License.",
+        "shortDescription": "Schematics, single-line, block and phasor diagrams, each read back",
+        "longDescription": "AIPE Sketcher draws circuit schematics, single-line diagrams, control block diagrams and phasor diagrams for power electronics and power engineering, and reads every drawing back to prove it matches its description. Describe a circuit, name a reference converter (buck, boost, half or full bridge, dual active bridge, LLC resonant, three-phase inverter) or supply Circuit IR JSON; the skill writes explicit Circuit IR, validates components, ports and nets, renders an SVG with a standard symbol library and reads the drawing back to prove it matches the circuit. It reports assumptions and limitations: connectivity checks do not establish ratings, safety or performance. Runs locally with Python 3.9+; no API key and no packages to install. Open source under the MIT License.",
         "developerName": "AIPE Labs / Spirit Connect",
         "category": "Engineering",
         "capabilities": ["Read", "Write"],

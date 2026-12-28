@@ -1,0 +1,64 @@
+{
+ "buses": [
+  {
+   "name": "N"
+  },
+  {
+   "name": "S"
+  },
+  {
+   "name": "M",
+   "label": "load bus"
+  }
+ ],
+ "elements": [
+  {
+   "name": "GN",
+   "kind": "grid",
+   "at": "N",
+   "label": "north"
+  },
+  {
+   "name": "GS",
+   "kind": "grid",
+   "at": "S",
+   "label": "south"
+  },
+  {
+   "name": "LN",
+   "kind": "line",
+   "between": [
+    "N",
+    "M"
+   ]
+  },
+  {
+   "name": "LS",
+   "kind": "line",
+   "between": [
+    "S",
+    "M"
+   ]
+  },
+  {
+   "name": "QN",
+   "kind": "breaker",
+   "in": "LN",
+   "side": "M"
+  },
+  {
+   "name": "QS",
+   "kind": "breaker",
+   "in": "LS",
+   "side": "M"
+  },
+  {
+   "name": "D",
+   "kind": "load",
+   "at": "M"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "double_feed"
+}

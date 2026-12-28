@@ -5,7 +5,7 @@ id: aipe.sketch
 name: AIPE Sketcher
 type: tool
 domains: [power-electronics, circuit-documentation]
-description: AI-powered electrical schematic generation for power electronics and circuit engineering. Renders explicit Circuit IR into connectivity-checked SVG schematics with validation reports and provenance; installable as a Codex and Claude Code plugin.
+description: AI-powered electrical drawings for power electronics and power engineering. Renders explicit descriptions into SVG circuit schematics, single-line diagrams, control block diagrams and phasor diagrams, each read back from the drawing and checked against its description, with validation reports and provenance; installable as a Codex and Claude Code plugin.
 status: active
 maturity: usable
 repository: https://github.com/FulongLi/AIPE-Sketcher
@@ -46,7 +46,7 @@ documentation:
   - THIRD_PARTY_NOTICES.md
 extensions:
   aipe.sketch:
-    package: aipe-sketcher 0.3.0
+    package: aipe-sketcher 0.4.0
     python_package: aipe_sketch
     python: ">=3.9"
     runtime_requirements: {required: [], optional: {}}

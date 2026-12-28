@@ -1,0 +1,105 @@
+{
+ "buses": [
+  {
+   "name": "1"
+  },
+  {
+   "name": "2"
+  },
+  {
+   "name": "3"
+  },
+  {
+   "name": "4"
+  },
+  {
+   "name": "5"
+  }
+ ],
+ "elements": [
+  {
+   "name": "G1",
+   "kind": "generator",
+   "at": "1"
+  },
+  {
+   "name": "G2",
+   "kind": "generator",
+   "at": "2"
+  },
+  {
+   "name": "l12",
+   "kind": "line",
+   "between": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "name": "l13",
+   "kind": "line",
+   "between": [
+    "1",
+    "3"
+   ]
+  },
+  {
+   "name": "l23",
+   "kind": "line",
+   "between": [
+    "2",
+    "3"
+   ]
+  },
+  {
+   "name": "l24",
+   "kind": "line",
+   "between": [
+    "2",
+    "4"
+   ]
+  },
+  {
+   "name": "l25",
+   "kind": "line",
+   "between": [
+    "2",
+    "5"
+   ]
+  },
+  {
+   "name": "l34",
+   "kind": "line",
+   "between": [
+    "3",
+    "4"
+   ]
+  },
+  {
+   "name": "l45",
+   "kind": "line",
+   "between": [
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "d3",
+   "kind": "load",
+   "at": "3"
+  },
+  {
+   "name": "d4",
+   "kind": "load",
+   "at": "4"
+  },
+  {
+   "name": "d5",
+   "kind": "load",
+   "at": "5"
+  }
+ ],
+ "version": 1,
+ "diagram": "single_line",
+ "name": "five_bus_mesh"
+}

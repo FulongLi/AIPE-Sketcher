@@ -218,6 +218,13 @@ plate, a channel in three pieces, leads, and the arrow on the body
 connection pointing away from the channel), source at the top, because the
 sheet has only n-channel devices.
 
+### Symbols of the other kinds of diagram
+
+Single-line diagrams do not use the sheet: it has circuit symbols only.
+Their symbols are this project's own drawings, listed in
+[single-line-diagram.md](single-line-diagram.md). Block and phasor
+diagrams have no symbols beyond boxes, circles and arrows.
+
 ### Not yet drawn
 
 - A mechanical switch and an op-amp: the sheet has both, but the layout has

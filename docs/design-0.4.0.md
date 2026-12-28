@@ -3,8 +3,7 @@
 0.4.0 adds phasor diagrams, control block diagrams and single-line
 diagrams beside the schematic. This page fixes what the kinds share and
 the form of each description, so that the forms can be read before code
-depends on them. The phasor and block forms are implemented; the single-line form is the
-intended form and may change in its pull request.
+depends on them. All three forms are implemented as described here.
 
 ## What every kind shares
 
@@ -64,7 +63,9 @@ each forward path on a line and leads returns and links round them. Read-back, f
 signal's source and set of sinks, and every sign at every summing point,
 equal the description.
 
-## Single-line diagram (intended form)
+## Single-line diagram (implemented)
+
+See [single-line-diagram.md](single-line-diagram.md).
 
 ```json
 {"version": 1, "diagram": "single_line", "name": "Two-bus feeder",
@@ -73,17 +74,15 @@ equal the description.
    {"name": "G1", "kind": "generator", "at": "B1"},
    {"name": "T1", "kind": "transformer", "between": ["B1", "B2"]},
    {"name": "Q1", "kind": "breaker", "in": "T1", "side": "B1"},
-   {"name": "L1", "kind": "line", "between": ["B2", "B3"]},
    {"name": "Ld1", "kind": "load", "at": "B2"}]}
 ```
 
 A bus is one node however long it is drawn. An element hangs `at` one bus
-or lies `between` two; a switching or measuring device sits `in` a branch
-on the side of one bus. Read-back, from the drawn lines with each busbar
-as one node: the connectivity equals the description. Symbols come from
-the CC0 sheet where it has them, otherwise they are this project's own
-drawings in common usage (adapted from AIPE Academy's kit where it has
-them); no standard's symbol table is copied.
+or lies `between` two; a switching device sits `in` a branch on the side
+of one bus. Read-back, from the drawn lines with each busbar
+as one node: the connectivity equals the description. The symbols are this project's own drawings in common usage, most adapted
+from AIPE Academy's kit; the CC0 sheet has none of the single-line forms;
+no standard's symbol table is copied.
 
 ## Order
 

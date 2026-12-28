@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "diagram": "single_line",
+ "name": "A feeder with protection",
+ "buses": [
+  {
+   "name": "B1",
+   "label": "110 kV"
+  },
+  {
+   "name": "B2",
+   "label": "20 kV"
+  }
+ ],
+ "elements": [
+  {
+   "name": "Grid",
+   "kind": "grid",
+   "at": "B1",
+   "label": "network"
+  },
+  {
+   "name": "T1",
+   "kind": "transformer",
+   "between": [
+    "B1",
+    "B2"
+   ],
+   "note": "40 MVA"
+  },
+  {
+   "name": "Q1",
+   "kind": "breaker",
+   "in": "T1",
+   "side": "B1",
+   "label": "Q1"
+  },
+  {
+   "name": "Q2",
+   "kind": "breaker",
+   "in": "T1",
+   "side": "B2",
+   "label": "Q2"
+  },
+  {
+   "name": "F1",
+   "kind": "load",
+   "at": "B2",
+   "label": "feeder 1"
+  },
+  {
+   "name": "QS1",
+   "kind": "disconnector",
+   "in": "F1"
+  },
+  {
+   "name": "Q3",
+   "kind": "breaker",
+   "in": "F1",
+   "label": "Q3"
+  },
+  {
+   "name": "F2",
+   "kind": "load",
+   "at": "B2",
+   "label": "feeder 2"
+  },
+  {
+   "name": "Q4",
+   "kind": "breaker",
+   "in": "F2",
+   "label": "Q4",
+   "state": "open"
+  },
+  {
+   "name": "M1",
+   "kind": "motor",
+   "at": "B2",
+   "label": "M_1"
+  },
+  {
+   "name": "Q5",
+   "kind": "breaker",
+   "in": "M1",
+   "label": "Q5"
+  },
+  {
+   "name": "R1",
+   "kind": "relay",
+   "in": "F1",
+   "label": "I>"
+  }
+ ]
+}
