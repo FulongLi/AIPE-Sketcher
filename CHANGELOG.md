@@ -4,6 +4,27 @@ What a user of AIPE Sketcher would notice, newest first. Version numbers are
 those of the package, the two plugin manifests, `aipe.yaml` and the README,
 which a test keeps in step.
 
+## Unreleased (to be 0.4.0)
+
+### Added
+
+- Kinds of diagram. A document may name its kind in a top-level `diagram`
+  field; without it a document is a schematic, as before. `validate`,
+  `render`, `kinds --diagram KIND` and `examples --diagram KIND` dispatch on
+  it, `--narrow` and `--style light` apply to every kind, and every report
+  carries the same keys (`diagram`, `description`, `validation`,
+  `read_back`, `layout`, `outputs`, `status`); a schematic's report keeps
+  its older keys beside them.
+- Phasor diagrams (`"diagram": "phasor"`): complex values as arrows. The
+  description gives each phasor's value and scale, the sums that close and
+  the angles to mark; the engine finds scales and origin and places the
+  names. The drawing is read back from its SVG and written only if every
+  drawn tip equals its value at the stated scale and every sum closes.
+  Five examples (`examples --diagram phasor`). The placement of names and
+  arcs is adapted from the phasor kit of AIPE Academy (MIT, same owner).
+- `examples --list` now also lists the examples of other kinds, each row
+  with its `diagram`; `examples --all` renders them too.
+
 ## 0.3.0
 
 ### Added

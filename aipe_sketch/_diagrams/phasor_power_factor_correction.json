@@ -1,0 +1,58 @@
+{
+ "version": 1,
+ "diagram": "phasor",
+ "name": "Power-factor correction with a shunt capacitor",
+ "phasors": [
+  {
+   "name": "V",
+   "value": 230,
+   "scale": "voltage"
+  },
+  {
+   "name": "I_L",
+   "value": {
+    "re": 8.485281,
+    "im": -8.485281
+   },
+   "scale": "current"
+  },
+  {
+   "name": "I_C",
+   "value": {
+    "re": 0.0,
+    "im": 5.0
+   },
+   "scale": "current"
+  },
+  {
+   "name": "I",
+   "value": {
+    "re": 8.485281,
+    "im": -3.485281
+   },
+   "scale": "current"
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "I_L",
+    "I_C"
+   ],
+   "equals": "I"
+  }
+ ],
+ "angles": [
+  {
+   "from": "I_L",
+   "to": "V",
+   "label": "phi_1"
+  },
+  {
+   "from": "I",
+   "to": "V",
+   "label": "phi_2"
+  }
+ ],
+ "axis": true
+}

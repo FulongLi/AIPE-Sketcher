@@ -1,0 +1,117 @@
+{
+ "version": 1,
+ "diagram": "phasor",
+ "name": "An unbalanced three-phase set as the sum of its sequence sets",
+ "phasors": [
+  {
+   "name": "V_a1",
+   "value": {
+    "re": 100.0,
+    "im": 0.0
+   }
+  },
+  {
+   "name": "V_a2",
+   "value": {
+    "re": 22.981333,
+    "im": 19.283628
+   }
+  },
+  {
+   "name": "V_a0",
+   "value": {
+    "re": 6.840403,
+    "im": -18.793852
+   }
+  },
+  {
+   "name": "V_a",
+   "value": {
+    "re": 129.821736,
+    "im": 0.489776
+   }
+  },
+  {
+   "name": "V_b1",
+   "value": {
+    "re": -50.0,
+    "im": -86.60254
+   }
+  },
+  {
+   "name": "V_b2",
+   "value": {
+    "re": -28.190779,
+    "im": 10.260604
+   }
+  },
+  {
+   "name": "V_b0",
+   "value": {
+    "re": 6.840403,
+    "im": -18.793852
+   }
+  },
+  {
+   "name": "V_b",
+   "value": {
+    "re": -71.350376,
+    "im": -95.135788
+   }
+  },
+  {
+   "name": "V_c1",
+   "value": {
+    "re": -50.0,
+    "im": 86.60254
+   }
+  },
+  {
+   "name": "V_c2",
+   "value": {
+    "re": 5.209445,
+    "im": -29.544233
+   }
+  },
+  {
+   "name": "V_c0",
+   "value": {
+    "re": 6.840403,
+    "im": -18.793852
+   }
+  },
+  {
+   "name": "V_c",
+   "value": {
+    "re": -37.950152,
+    "im": 38.264455
+   }
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "V_a1",
+    "V_a2",
+    "V_a0"
+   ],
+   "equals": "V_a"
+  },
+  {
+   "sum": [
+    "V_b1",
+    "V_b2",
+    "V_b0"
+   ],
+   "equals": "V_b"
+  },
+  {
+   "sum": [
+    "V_c1",
+    "V_c2",
+    "V_c0"
+   ],
+   "equals": "V_c"
+  }
+ ]
+}

@@ -43,7 +43,10 @@ def _document_problems(data):
         problems.append('components: must be a nonempty list')
     if not isinstance(data.get('nets'), dict) or not data['nets']:
         problems.append('nets: must be a nonempty object of net name -> ["REF.port", ...]')
-    unknown = set(data) - {'version', 'name', 'components', 'nets', 'annotations'}
+    if data.get('diagram', 'schematic') != 'schematic':
+        problems.append(f"diagram: {data.get('diagram')!r} is not a schematic; this check "
+                        'reads Circuit IR')
+    unknown = set(data) - {'version', 'diagram', 'name', 'components', 'nets', 'annotations'}
     if unknown:
         problems.append(f'document: unknown field(s) {sorted(unknown)}')
     return problems

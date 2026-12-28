@@ -328,7 +328,7 @@ class TestDiscovery(unittest.TestCase):
     def test_examples_list_has_the_reference_circuits(self):
         status, rows = run_json('examples', '--list')
         self.assertEqual(status, 0)
-        self.assertEqual(len(rows), 24)
+        self.assertEqual(sum(row['diagram'] == 'schematic' for row in rows), 24)
         self.assertEqual(sum(row['group'] == 'converter' for row in rows), 17)
 
     def test_version(self):
