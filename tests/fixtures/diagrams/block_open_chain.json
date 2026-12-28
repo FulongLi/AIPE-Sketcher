@@ -1,0 +1,48 @@
+{
+ "blocks": [
+  {
+   "name": "a",
+   "label": "ADC"
+  },
+  {
+   "name": "b",
+   "label": "filter"
+  },
+  {
+   "name": "c",
+   "label": "PWM"
+  }
+ ],
+ "signals": [
+  {
+   "name": "v",
+   "from": null,
+   "to": [
+    "a"
+   ]
+  },
+  {
+   "from": "a",
+   "to": [
+    "b"
+   ]
+  },
+  {
+   "name": "d",
+   "from": "b",
+   "to": [
+    "c"
+   ]
+  },
+  {
+   "name": "g",
+   "from": "c",
+   "to": [
+    null
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "open_chain"
+}

@@ -1,0 +1,97 @@
+{
+ "blocks": [
+  {
+   "name": "sv",
+   "kind": "sum"
+  },
+  {
+   "name": "pv",
+   "label": "PI",
+   "sub": "voltage"
+  },
+  {
+   "name": "sd",
+   "kind": "sum"
+  },
+  {
+   "name": "pd",
+   "label": "PI"
+  },
+  {
+   "name": "gd",
+   "label": "1/(R + sL)"
+  },
+  {
+   "name": "dc",
+   "label": "1/(sC)"
+  }
+ ],
+ "signals": [
+  {
+   "name": "V_dc_ref",
+   "label": "V_dc *",
+   "from": null,
+   "to": [
+    {
+     "block": "sv",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sv",
+   "to": [
+    "pv"
+   ]
+  },
+  {
+   "name": "i_d_ref",
+   "label": "i_d *",
+   "from": "pv",
+   "to": [
+    {
+     "block": "sd",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sd",
+   "to": [
+    "pd"
+   ]
+  },
+  {
+   "name": "u_d",
+   "from": "pd",
+   "to": [
+    "gd"
+   ]
+  },
+  {
+   "name": "i_d",
+   "from": "gd",
+   "to": [
+    "dc",
+    {
+     "block": "sd",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "name": "V_dc",
+   "from": "dc",
+   "to": [
+    null,
+    {
+     "block": "sv",
+     "sign": "-"
+    }
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "voltage_outer_dq"
+}

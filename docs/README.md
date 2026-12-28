@@ -10,6 +10,7 @@
 | [layout-rules.md](layout-rules.md) | Spacing, motifs, main power path, scale, terminals, labels, drawing metrics and the cost function |
 | [symbol-library.md](symbol-library.md) | Master symbol sheet, extraction, registry, provenance and the transformer history |
 | [phasor-diagram.md](phasor-diagram.md) | Phasor diagrams: drawing rules, refusals and how far they have been tried |
+| [block-diagram.md](block-diagram.md) | Block diagrams: drawing rules, refusals and how far they have been tried |
 | [design-0.4.0.md](design-0.4.0.md) | Kinds of diagram in 0.4.0: what they share and the form of each description |
 | [engineering-state.md](engineering-state.md) | AIPE Core Engineering State mode, provenance sidecar, and stable identifiers |
 | [auto-planning-results.md](auto-planning-results.md) | Automatic versus manual layout scores (`python3 tools/compare_plans.py`) |

@@ -1,0 +1,60 @@
+{
+ "phasors": [
+  {
+   "name": "I",
+   "value": [
+    4.698463,
+    -1.710101
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "V_R",
+   "value": [
+    46.984631,
+    -17.101007
+   ]
+  },
+  {
+   "name": "V_L",
+   "value": [
+    30.781813,
+    84.572336
+   ]
+  },
+  {
+   "name": "V_C",
+   "value": [
+    -11.970705,
+    -32.889242
+   ]
+  },
+  {
+   "name": "V",
+   "value": [
+    65.795739,
+    34.582087
+   ]
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "V_R",
+    "V_L",
+    "V_C"
+   ],
+   "equals": "V"
+  }
+ ],
+ "angles": [
+  {
+   "from": "I",
+   "to": "V",
+   "label": "phi"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "series_rlc"
+}

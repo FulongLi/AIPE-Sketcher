@@ -1,0 +1,112 @@
+{
+ "blocks": [
+  {
+   "name": "s1",
+   "kind": "sum"
+  },
+  {
+   "name": "s2",
+   "kind": "sum"
+  },
+  {
+   "name": "C",
+   "label": "C(s)"
+  },
+  {
+   "name": "P",
+   "label": "G(s) e^-sT",
+   "sub": "plant"
+  },
+  {
+   "name": "M",
+   "label": "G(s)",
+   "sub": "model"
+  },
+  {
+   "name": "D",
+   "label": "e^-sT",
+   "sub": "model delay"
+  },
+  {
+   "name": "s3",
+   "kind": "sum"
+  }
+ ],
+ "signals": [
+  {
+   "name": "r",
+   "from": null,
+   "to": [
+    {
+     "block": "s1",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "s1",
+   "to": [
+    {
+     "block": "s2",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "s2",
+   "to": [
+    "C"
+   ]
+  },
+  {
+   "name": "u",
+   "from": "C",
+   "to": [
+    "P",
+    "M"
+   ]
+  },
+  {
+   "name": "y",
+   "from": "P",
+   "to": [
+    null,
+    {
+     "block": "s3",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "M",
+   "to": [
+    "D",
+    {
+     "block": "s2",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "from": "D",
+   "to": [
+    {
+     "block": "s3",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "from": "s3",
+   "to": [
+    {
+     "block": "s1",
+     "sign": "-"
+    }
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "smith_predictor"
+}

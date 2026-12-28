@@ -1,0 +1,52 @@
+{
+ "phasors": [
+  {
+   "name": "I_a",
+   "value": [
+    2.083778,
+    -11.817693
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "I_b",
+   "value": [
+    -0.866025,
+    -0.5
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "I_c",
+   "value": [
+    0.0,
+    1.0
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "V_a",
+   "value": [
+    0.3,
+    0.0
+   ]
+  },
+  {
+   "name": "V_b",
+   "value": [
+    -0.5,
+    -0.866025
+   ]
+  },
+  {
+   "name": "V_c",
+   "value": [
+    -0.5,
+    0.866025
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "fault_currents"
+}

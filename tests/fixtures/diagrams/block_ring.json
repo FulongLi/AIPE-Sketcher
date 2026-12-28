@@ -1,0 +1,40 @@
+{
+ "blocks": [
+  {
+   "name": "a",
+   "label": "oscillator"
+  },
+  {
+   "name": "b",
+   "label": "delay"
+  },
+  {
+   "name": "c",
+   "label": "gain"
+  }
+ ],
+ "signals": [
+  {
+   "from": "a",
+   "to": [
+    "b"
+   ]
+  },
+  {
+   "from": "b",
+   "to": [
+    "c"
+   ]
+  },
+  {
+   "name": "x",
+   "from": "c",
+   "to": [
+    "a"
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "ring"
+}

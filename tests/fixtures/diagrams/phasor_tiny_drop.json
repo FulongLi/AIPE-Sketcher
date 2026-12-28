@@ -1,0 +1,42 @@
+{
+ "phasors": [
+  {
+   "name": "V_r",
+   "value": 230
+  },
+  {
+   "name": "I",
+   "value": [
+    9.848078,
+    -1.736482
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "RI",
+   "value": [
+    0.492404,
+    -0.086824
+   ]
+  },
+  {
+   "name": "V_s",
+   "value": [
+    230.492404,
+    -0.086824
+   ]
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "V_r",
+    "RI"
+   ],
+   "equals": "V_s"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "tiny_drop"
+}

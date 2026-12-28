@@ -1,0 +1,135 @@
+{
+ "blocks": [
+  {
+   "name": "sp",
+   "kind": "sum"
+  },
+  {
+   "name": "Cp",
+   "label": "P",
+   "sub": "position"
+  },
+  {
+   "name": "sw",
+   "kind": "sum"
+  },
+  {
+   "name": "Cw",
+   "label": "PI",
+   "sub": "speed"
+  },
+  {
+   "name": "si",
+   "kind": "sum"
+  },
+  {
+   "name": "Ci",
+   "label": "PI",
+   "sub": "current"
+  },
+  {
+   "name": "E",
+   "label": "1/(R + sL)"
+  },
+  {
+   "name": "M",
+   "label": "K_t/(Js)"
+  },
+  {
+   "name": "Int",
+   "label": "1/s"
+  }
+ ],
+ "signals": [
+  {
+   "name": "theta_ref",
+   "label": "theta *",
+   "from": null,
+   "to": [
+    {
+     "block": "sp",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sp",
+   "to": [
+    "Cp"
+   ]
+  },
+  {
+   "from": "Cp",
+   "to": [
+    {
+     "block": "sw",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "sw",
+   "to": [
+    "Cw"
+   ]
+  },
+  {
+   "from": "Cw",
+   "to": [
+    {
+     "block": "si",
+     "sign": "+"
+    }
+   ]
+  },
+  {
+   "from": "si",
+   "to": [
+    "Ci"
+   ]
+  },
+  {
+   "name": "u",
+   "from": "Ci",
+   "to": [
+    "E"
+   ]
+  },
+  {
+   "name": "i",
+   "from": "E",
+   "to": [
+    "M",
+    {
+     "block": "si",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "name": "omega",
+   "from": "M",
+   "to": [
+    "Int",
+    {
+     "block": "sw",
+     "sign": "-"
+    }
+   ]
+  },
+  {
+   "name": "theta",
+   "from": "Int",
+   "to": [
+    null,
+    {
+     "block": "sp",
+     "sign": "-"
+    }
+   ]
+  }
+ ],
+ "version": 1,
+ "diagram": "block",
+ "name": "three_loops"
+}

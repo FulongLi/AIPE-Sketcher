@@ -10,8 +10,8 @@ in an AIPE-Core Engineering State with hash-linked provenance.
 
 - Explicit, validated Circuit IR input; 24 reference circuits from buck, boost and flyback to dual active
   bridge, LLC resonant, totem-pole PFC and three-phase inverter
-- Phasor diagrams from complex values, read back arrow by arrow (more kinds of diagram are on the way to
-  0.4.0; see [docs/design-0.4.0.md](docs/design-0.4.0.md))
+- Phasor diagrams from complex values and control block diagrams from signals, each read back from its
+  drawing (single-line diagrams are on the way to 0.4.0; see [docs/design-0.4.0.md](docs/design-0.4.0.md))
 - SVG output with the CC0 UPB-LEA symbol library and conventional layout rules
 - JSON report: electrical validation, connectivity read back from the wires, layout quality, assumptions
   and limitations
@@ -69,7 +69,8 @@ ratings, safety or performance.
   [Command line, report format and Python API](docs/cli.md)
 - [Circuit IR format](skills/schematic/references/circuit-ir.md) ·
   [Reference circuits](skills/schematic/references/reference-circuits.md) ·
-  [Phasor diagram description](skills/schematic/references/phasor-diagram.md)
+  [Phasor diagram description](skills/schematic/references/phasor-diagram.md) ·
+  [Block diagram description](skills/schematic/references/block-diagram.md)
 - [Architecture, validation and known limits](docs/architecture.md) · [Layout rules](docs/layout-rules.md) ·
   [Symbol library](docs/symbol-library.md)
 - [Engineering State integration](docs/engineering-state.md) ·

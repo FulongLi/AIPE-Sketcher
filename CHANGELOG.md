@@ -22,6 +22,18 @@ which a test keeps in step.
   drawn tip equals its value at the stated scale and every sum closes.
   Five examples (`examples --diagram phasor`). The placement of names and
   arcs is adapted from the phasor kit of AIPE Academy (MIT, same owner).
+- Block diagrams (`"diagram": "block"`): blocks, summing points and
+  signals. The description gives each signal's source and sinks and the
+  sign each carries at a summing point; the engine finds the forward
+  paths, leads returns and links at right angles and places signs and
+  names. The drawing is read back from its SVG as geometry and written
+  only if every drawn arrow has exactly the source, sinks and signs
+  described. A layout score with a floor keeps a faithful but sprawling
+  drawing from being written. The narrow edition runs a long path top to
+  bottom and holds main text to 11 px. Kinds: block, summing point, gain,
+  limiter. Five
+  examples (`examples --diagram block`). The conventions are those of the
+  block kit of AIPE Academy; placement, routing and read-back are new.
 - `examples --list` now also lists the examples of other kinds, each row
   with its `diagram`; `examples --all` renders them too.
 

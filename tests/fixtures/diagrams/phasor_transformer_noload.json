@@ -1,0 +1,56 @@
+{
+ "phasors": [
+  {
+   "name": "V_1",
+   "value": [
+    0,
+    240
+   ]
+  },
+  {
+   "name": "I_m",
+   "value": [
+    0.8,
+    0
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "I_c",
+   "value": [
+    0,
+    0.2
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "I_0",
+   "value": [
+    0.8,
+    0.2
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "Phi",
+   "label": "Phi",
+   "value": [
+    1,
+    0
+   ],
+   "scale": "flux"
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "I_m",
+    "I_c"
+   ],
+   "equals": "I_0"
+  }
+ ],
+ "version": 1,
+ "diagram": "phasor",
+ "name": "transformer_noload"
+}

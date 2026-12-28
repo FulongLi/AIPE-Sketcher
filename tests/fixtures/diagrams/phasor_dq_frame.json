@@ -1,0 +1,59 @@
+{
+ "phasors": [
+  {
+   "name": "i_d",
+   "value": [
+    -3,
+    0
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "i_q",
+   "value": [
+    0,
+    8
+   ],
+   "scale": "current",
+   "on": "i_d"
+  },
+  {
+   "name": "i_s",
+   "value": [
+    -3,
+    8
+   ],
+   "scale": "current"
+  },
+  {
+   "name": "psi_m",
+   "value": [
+    1,
+    0
+   ],
+   "scale": "flux"
+  },
+  {
+   "name": "u_s",
+   "value": [
+    -60,
+    25
+   ]
+  }
+ ],
+ "closes": [
+  {
+   "sum": [
+    "i_d",
+    "i_q"
+   ],
+   "equals": "i_s"
+  }
+ ],
+ "axis": {
+  "label": "d"
+ },
+ "version": 1,
+ "diagram": "phasor",
+ "name": "dq_frame"
+}
